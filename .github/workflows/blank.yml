@@ -27,23 +27,20 @@ jobs:
 
       - name: Generate Debug Keystore & Build APK
         run: |
-          if [ ! -f "debug.keystore" ]; then
-            STORE_PASS=$(grep -oP 'storePassword\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
-            KEY_ALIAS=$(grep -oP 'keyAlias\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
-            KEY_PASS=$(grep -oP 'keyPassword\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
-            STORE_PASS=${STORE_PASS:-android}
-            KEY_ALIAS=${KEY_ALIAS:-androiddebugkey}
-            KEY_PASS=${KEY_PASS:-$STORE_PASS}
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass "$STORE_PASS" \
-              -alias "$KEY_ALIAS" \
-              -keypass "$KEY_PASS" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
+          rm -f debug.keystore
+          STORE_PASS=$(grep -oP 'storePassword\s*=\s*["\x27]\K[^"\x27]+' app/build.gradle.kts | head -n 1)
+          KEY_PASS=$(grep -oP 'keyPassword\s*=\s*["\x27]\K[^"\x27]+' app/build.gradle.kts | head -n 1)
+          STORE_PASS=${STORE_PASS:-android}
+          KEY_PASS=${KEY_PASS:-$STORE_PASS}
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -storepass "$STORE_PASS" \
+            -alias androiddebugkey \
+            -keypass "$KEY_PASS" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
           if [ ! -f "./gradlew" ]; then
             gradle wrapper
           fi
