@@ -1,0 +1,6 @@
+{
+  "name": "DEUA",
+  "description": "Aplikasi Android terhubung langsung ke layanan web tanpa tampilan browser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

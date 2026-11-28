@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">DEUA</string>
+    <string name="loading_message">Memuat layanan web…</string>
+    <string name="error_title">Koneksi Terputus</string>
+    <string name="error_description">Tidak dapat terhubung ke halaman web. Periksa koneksi internet Anda lalu coba lagi.</string>
+    <string name="error_retry">Coba Lagi</string>
+    <string name="popup_close">Tutup</string>
+    <string name="file_chooser_error">Tidak dapat membuka pemilih berkas.</string>
+    <string name="download_started">Mengunduh %1$s…</string>
+    <string name="download_failed">Gagal mengunduh berkas.</string>
+    <string name="external_app_unavailable">Tidak ada aplikasi yang dapat membuka tautan ini.</string>
+</resources>
