@@ -25,15 +25,9 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Generate Gradle Wrapper & Build Debug APK
+      - name: Force Gradle 8.11.1 & Build Debug APK
         run: |
-          if [ ! -f "./gradlew" ]; then
-            if [ -f "gradle/wrapper/gradle-wrapper.properties" ]; then
-              gradle wrapper
-            else
-              gradle wrapper --gradle-version 8.11.1
-            fi
-          fi
+          gradle wrapper --gradle-version 8.11.1
           chmod +x ./gradlew
           ./gradlew assembleDebug --stacktrace
 
