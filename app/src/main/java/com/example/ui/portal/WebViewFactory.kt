@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Environment
 import android.os.Message
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
@@ -40,6 +41,7 @@ interface WebViewCallbacks {
 fun createConfiguredWebView(
   context: Context,
   callbacks: WebViewCallbacks,
+  backgroundColor: Int,
   isPopup: Boolean = false,
 ): WebView {
   val webView =
@@ -49,6 +51,14 @@ fun createConfiguredWebView(
           ViewGroup.LayoutParams.MATCH_PARENT,
           ViewGroup.LayoutParams.MATCH_PARENT,
         )
+      setBackgroundColor(backgroundColor)
+      setLayerType(View.LAYER_TYPE_HARDWARE, null)
+      scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
+      isScrollbarFadingEnabled = true
+      isHorizontalScrollBarEnabled = false
+      isNestedScrollingEnabled = true
+      overScrollMode = View.OVER_SCROLL_NEVER
+      setInitialScale(0)
     }
 
   val cookieManager = CookieManager.getInstance()
@@ -61,13 +71,17 @@ fun createConfiguredWebView(
     databaseEnabled = true
     javaScriptCanOpenWindowsAutomatically = true
     setSupportMultipleWindows(true)
-    loadWithOverviewMode = true
+    loadWithOverviewMode = false
     useWideViewPort = true
-    builtInZoomControls = false
+    textZoom = 100
+    builtInZoomControls = true
     displayZoomControls = false
-    setSupportZoom(false)
+    setSupportZoom(true)
     allowFileAccess = true
     allowContentAccess = true
+    loadsImagesAutomatically = true
+    blockNetworkImage = false
+    offscreenPreRaster = true
     mediaPlaybackRequiresUserGesture = false
     mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
     cacheMode = WebSettings.LOAD_DEFAULT
@@ -95,11 +109,13 @@ fun createConfiguredWebView(
         if (!isPopup) {
           callbacks.onHistoryUpdated(view?.canGoBack() == true)
         }
+        dismissAppsScriptWarningBanner(view, url)
       }
 
       override fun onPageFinished(view: WebView?, url: String?) {
         super.onPageFinished(view, url)
         CookieManager.getInstance().flush()
+        dismissAppsScriptWarningBanner(view, url)
         if (!isPopup) {
           callbacks.onPageFinished(view?.canGoBack() == true)
         }
@@ -149,6 +165,7 @@ fun createConfiguredWebView(
           createConfiguredWebView(
             context = context,
             callbacks = callbacks,
+            backgroundColor = backgroundColor,
             isPopup = true,
           )
         transport.webView = popupWebView
@@ -266,4 +283,146 @@ private fun enqueueDownload(
     .onFailure {
       callbacks.onNotifyMessage(context.getString(R.string.download_failed))
     }
+}
+
+private fun dismissAppsScriptWarningBanner(view: WebView?, url: String?) {
+  if (view == null || url.isNullOrBlank()) return
+  if (!url.contains("script.google.com", ignoreCase = true)) return
+
+  val script =
+    """
+    (function() {
+      function ensureMobileViewport() {
+        var head = document.head || document.getElementsByTagName('head')[0] || document.documentElement;
+        if (!head) return;
+        var meta = document.querySelector('meta[name="viewport"]');
+        if (!meta) {
+          meta = document.createElement('meta');
+          meta.name = 'viewport';
+          head.appendChild(meta);
+        }
+        if (!meta.content || meta.content.indexOf('width=device-width') === -1) {
+          meta.content = 'width=device-width, initial-scale=1.0, viewport-fit=cover';
+        }
+      }
+
+      ensureMobileViewport();
+
+      if (window.__deuaBannerObserverInstalled) {
+        if (typeof window.__deuaDismissBanner === 'function') {
+          window.__deuaDismissBanner();
+        }
+        return;
+      }
+      window.__deuaBannerObserverInstalled = true;
+
+      function isBannerText(text) {
+        if (!text) return false;
+        var t = text.toLowerCase();
+        return t.indexOf('google apps script') !== -1 &&
+          (t.indexOf('laporkan penyalahgunaan') !== -1 ||
+           t.indexOf('report abuse') !== -1 ||
+           t.indexOf('pelajari lebih lanjut') !== -1 ||
+           t.indexOf('learn more') !== -1);
+      }
+
+      function findBannerContainer() {
+        var known = document.querySelector(
+          '#warning, #warning-bar, #warning-bar-table, .warning-bar, [data-warning-bar]'
+        );
+        if (known && !known.querySelector('iframe')) {
+          return known;
+        }
+        var candidates = document.querySelectorAll(
+          'body > div, body > header, body > section, body > table, div'
+        );
+        var best = null;
+        for (var i = 0; i < candidates.length; i++) {
+          var el = candidates[i];
+          if (!el || el.querySelector('iframe')) continue;
+          var rect = el.getBoundingClientRect();
+          if (rect.height <= 0 || rect.height > 140 || rect.top > 80) continue;
+          if (isBannerText(el.innerText || el.textContent)) {
+            best = el;
+          }
+        }
+        return best;
+      }
+
+      function clickDismissInside(banner) {
+        var directDismiss = banner.querySelector(
+          '#warning-bar-dismiss, #warning-bar-close, #dismiss-button, ' +
+          '[aria-label*="tutup" i], [aria-label*="close" i], [aria-label*="dismiss" i], ' +
+          '[title*="tutup" i], [title*="close" i], [title*="dismiss" i]'
+        );
+        if (directDismiss) {
+          directDismiss.click();
+          return true;
+        }
+        var clickables = banner.querySelectorAll('button, [role="button"], a, span, div, svg');
+        var bestTarget = null;
+        var maxRight = -1;
+        for (var i = 0; i < clickables.length; i++) {
+          var item = clickables[i];
+          var label = (item.innerText || item.textContent || '').trim().toLowerCase();
+          if (label.indexOf('laporkan') !== -1 || label.indexOf('report') !== -1 ||
+              label.indexOf('pelajari') !== -1 || label.indexOf('learn') !== -1 ||
+              label.indexOf('google apps script') !== -1) {
+            continue;
+          }
+          var r = item.getBoundingClientRect();
+          if (r.width > 0 && r.width <= 64 && r.height > 0 && r.height <= 64 && r.right >= maxRight) {
+            maxRight = r.right;
+            bestTarget = item;
+          }
+        }
+        if (bestTarget) {
+          if (typeof bestTarget.click === 'function') {
+            bestTarget.click();
+          } else {
+            bestTarget.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+          }
+          return true;
+        }
+        return false;
+      }
+
+      function dismissBanner() {
+        ensureMobileViewport();
+        var banner = findBannerContainer();
+        if (!banner) return false;
+        if (banner.dataset && banner.dataset.deuaDismissed === '1') return true;
+        if (banner.dataset) banner.dataset.deuaDismissed = '1';
+        clickDismissInside(banner);
+        banner.style.setProperty('display', 'none', 'important');
+        banner.style.setProperty('height', '0px', 'important');
+        banner.style.setProperty('overflow', 'hidden', 'important');
+        var frame = document.getElementById('sandboxFrame');
+        if (frame) {
+          frame.style.setProperty('top', '0px', 'important');
+          frame.style.setProperty('height', '100%', 'important');
+          if (frame.parentElement) {
+            frame.parentElement.style.setProperty('top', '0px', 'important');
+            frame.parentElement.style.setProperty('padding-top', '0px', 'important');
+            frame.parentElement.style.setProperty('margin-top', '0px', 'important');
+            frame.parentElement.style.setProperty('height', '100%', 'important');
+          }
+        }
+        return true;
+      }
+
+      window.__deuaDismissBanner = dismissBanner;
+      dismissBanner();
+
+      if (document.body && typeof MutationObserver !== 'undefined') {
+        var observer = new MutationObserver(function() {
+          dismissBanner();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        setTimeout(function() { observer.disconnect(); }, 15000);
+      }
+    })();
+    """.trimIndent()
+
+  view.evaluateJavascript(script, null)
 }

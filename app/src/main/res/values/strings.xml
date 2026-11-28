@@ -1,6 +1,9 @@
 <resources>
     <string name="app_name">DEUA</string>
-    <string name="loading_message">Memuat layanan web…</string>
+    <string name="loading_tagline">PORTAL DIGITAL</string>
+    <string name="loading_connecting">Menghubungkan ke server…</string>
+    <string name="loading_rendering">Memuat antarmuka web…</string>
+    <string name="loading_almost_ready">Menyiapkan tampilan…</string>
     <string name="error_title">Koneksi Terputus</string>
     <string name="error_description">Tidak dapat terhubung ke halaman web. Periksa koneksi internet Anda lalu coba lagi.</string>
     <string name="error_retry">Coba Lagi</string>
