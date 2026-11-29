@@ -12,4 +12,21 @@
     <string name="download_started">Mengunduh %1$s…</string>
     <string name="download_failed">Gagal mengunduh berkas.</string>
     <string name="external_app_unavailable">Tidak ada aplikasi yang dapat membuka tautan ini.</string>
+    <string name="watermark_text">@fhhmi.r</string>
+    <string name="update_available_title">Pembaruan Aplikasi Tersedia</string>
+    <string name="update_available_message">Versi terbaru (%1$s) sudah tersedia. Unduh pembaruan untuk mendapatkan versi terkini.</string>
+    <string name="update_download_action">Unduh Pembaruan</string>
+    <string name="update_later_action">Nanti</string>
+    <string name="notification_channel_general_name">Pembaruan Web</string>
+    <string name="notification_channel_general_desc">Notifikasi sinkronisasi langsung dari layanan web DEUA</string>
+    <string name="notification_channel_important_name">Peringatan Penting</string>
+    <string name="notification_channel_important_desc">Notifikasi mendesak dengan getar kuat dari layanan web DEUA</string>
+    <string name="web_alert_title_important">Peringatan Penting</string>
+    <string name="web_alert_title">Informasi</string>
+    <string name="web_alert_confirm">OK</string>
+    <string name="web_confirm_cancel">Batal</string>
+    <string name="web_prompt_hint">Masukkan teks</string>
+    <string name="copied_to_clipboard">Disalin ke papan klip</string>
+    <string name="save_file_success">Berkas berhasil disimpan</string>
+    <string name="save_file_failed">Gagal menyimpan berkas</string>
 </resources>

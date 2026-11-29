@@ -8,6 +8,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme =
@@ -50,9 +51,11 @@ private val LightColorScheme =
 fun PortalWebTheme(
   darkTheme: Boolean = isSystemInDarkTheme(),
   dynamicColor: Boolean = true,
+  websiteBackground: Color? = null,
+  websitePrimary: Color? = null,
   content: @Composable () -> Unit,
 ) {
-  val colorScheme =
+  val baseScheme =
     when {
       dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
         val context = LocalContext.current
@@ -62,5 +65,14 @@ fun PortalWebTheme(
       else -> LightColorScheme
     }
 
-  MaterialTheme(colorScheme = colorScheme, typography = Typography, content = content)
+  val syncedScheme =
+    baseScheme.copy(
+      background = websiteBackground ?: baseScheme.background,
+      surface = websiteBackground ?: baseScheme.surface,
+      primary = websitePrimary ?: baseScheme.primary,
+      onBackground = if (darkTheme) OnSurfaceDark else OnSurfaceLight,
+      onSurface = if (darkTheme) OnSurfaceDark else OnSurfaceLight,
+    )
+
+  MaterialTheme(colorScheme = syncedScheme, typography = Typography, content = content)
 }

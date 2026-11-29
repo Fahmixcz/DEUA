@@ -16,8 +16,11 @@ android {
     applicationId = "com.aistudio.portalweb.k7m2px"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+    val githubRepo = (System.getenv("GITHUB_REPOSITORY") ?: "").replace("\"", "").trim()
+    versionCode = ciRunNumber ?: 1
+    versionName = if (ciRunNumber != null) "1.0.$ciRunNumber" else "1.0.0"
+    buildConfigField("String", "GITHUB_REPOSITORY", "\"$githubRepo\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -91,7 +94,7 @@ dependencies {
   // implementation(libs.androidx.camera.core)
   // implementation(libs.androidx.camera.lifecycle)
   // implementation(libs.androidx.camera.view)
-  implementation(libs.androidx.compose.material.icons.core)
+  // implementation(libs.androidx.compose.material.icons.core)
   // implementation(libs.androidx.compose.material.icons.extended)
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.ui)
