@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, Notification, clipboard, dialog, ipcMain, session, shell, net } = require('electron');
+const { app, BrowserWindow, Menu, Notification, clipboard, dialog, ipcMain, nativeTheme, screen, session, shell, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -61,6 +61,8 @@ const HANDLER = {
     if (!win || win.isDestroyed()) return;
     const warna = /^#[0-9a-f]{6}$/i.test(bg || '') ? bg : isDark ? '#0f172a' : '#f8fafc';
     try { win.setBackgroundColor(warna); } catch (e) {}
+    // Bar judul Windows ikut gelap/terang sesuai mode di web.
+    try { nativeTheme.themeSource = isDark ? 'dark' : 'light'; } catch (e) {}
   },
   async saveDataUrl(dataUrl, fileName) {
     if (!win || win.isDestroyed()) return;
@@ -133,16 +135,134 @@ async function cekPembaruan() {
   } catch (e) {}
 }
 
+// ---------- Posisi & ukuran jendela diingat ----------
+const berkasState = () => path.join(app.getPath('userData'), 'window-state.json');
+function bacaState() {
+  const bawaan = { width: 1280, height: 820, maximized: false };
+  try {
+    const st = JSON.parse(fs.readFileSync(berkasState(), 'utf8'));
+    const width = Math.max(380, Number(st.width) || bawaan.width);
+    const height = Math.max(560, Number(st.height) || bawaan.height);
+    const hasil = { width, height, maximized: !!st.maximized };
+    if (Number.isFinite(st.x) && Number.isFinite(st.y)) {
+      const terlihat = screen.getAllDisplays().some((d) => {
+        const a = d.workArea;
+        return st.x < a.x + a.width - 80 && st.x + width > a.x + 80 && st.y >= a.y - 10 && st.y < a.y + a.height - 80;
+      });
+      if (terlihat) { hasil.x = st.x; hasil.y = st.y; }
+    }
+    return hasil;
+  } catch (e) {
+    return bawaan;
+  }
+}
+function simpanState() {
+  if (!win || win.isDestroyed()) return;
+  try {
+    const b = win.getNormalBounds();
+    fs.writeFileSync(berkasState(), JSON.stringify({ ...b, maximized: win.isMaximized() }));
+  } catch (e) {}
+}
+
+// ---------- Layar pembuka ----------
+let splash = null;
+function bukaSplash() {
+  splash = new BrowserWindow({
+    width: 480,
+    height: 320,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    center: true,
+    hasShadow: false,
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  splash.once('ready-to-show', () => { if (splash && !splash.isDestroyed()) splash.show(); });
+  splash.on('closed', () => { splash = null; });
+  splash.loadFile(path.join(__dirname, 'splash.html')).catch(() => {});
+}
+function tutupSplash() {
+  if (splash && !splash.isDestroyed()) splash.close();
+}
+
+// ---------- Hilangkan banner "Aplikasi ini dibuat oleh pengguna Google Apps Script" ----------
+const SKRIP_BANNER = `(function () {
+  if (window.__deuaBanner) { window.__deuaBanner(); return; }
+  function teksBanner(t) {
+    t = (t || '').toLowerCase();
+    return t.indexOf('google apps script') !== -1 && (t.indexOf('laporkan penyalahgunaan') !== -1 || t.indexOf('report abuse') !== -1 || t.indexOf('pelajari lebih lanjut') !== -1 || t.indexOf('learn more') !== -1);
+  }
+  function cari() {
+    var known = document.querySelector('#warning, #warning-bar, #warning-bar-table, .warning-bar, [data-warning-bar]');
+    if (known && !known.querySelector('iframe')) return known;
+    var c = document.querySelectorAll('body > div, body > header, body > section, body > table, div'), best = null;
+    for (var i = 0; i < c.length; i++) {
+      var el = c[i];
+      if (!el || el.querySelector('iframe')) continue;
+      var r = el.getBoundingClientRect();
+      if (r.height <= 0 || r.height > 140 || r.top > 80) continue;
+      if (teksBanner(el.innerText || el.textContent)) best = el;
+    }
+    return best;
+  }
+  function pinFrame() {
+    var f = document.getElementById('sandboxFrame');
+    if (!f) return;
+    f.style.setProperty('top', '0px', 'important');
+    f.style.setProperty('height', '100%', 'important');
+    var p = f.parentElement;
+    if (p && p !== document.body && p !== document.documentElement) {
+      ['top', 'padding-top', 'margin-top'].forEach(function (k) { p.style.setProperty(k, '0px', 'important'); });
+      p.style.setProperty('height', '100%', 'important');
+    }
+  }
+  function hilang() {
+    pinFrame();
+    var b = cari();
+    if (!b) return false;
+    if (b.dataset && b.dataset.deuaDismissed === '1') return true;
+    if (b.dataset) b.dataset.deuaDismissed = '1';
+    var x = b.querySelector('#warning-bar-dismiss, #warning-bar-close, #dismiss-button, [aria-label*="tutup" i], [aria-label*="close" i], [aria-label*="dismiss" i], [title*="tutup" i], [title*="close" i]');
+    if (x) { try { x.click(); } catch (e) {} }
+    b.style.setProperty('display', 'none', 'important');
+    b.style.setProperty('height', '0px', 'important');
+    pinFrame();
+    return true;
+  }
+  window.__deuaBanner = hilang;
+  hilang();
+  if (document.body && typeof MutationObserver !== 'undefined') {
+    var mo = new MutationObserver(hilang);
+    mo.observe(document.body, { childList: true, subtree: true });
+    setTimeout(function () { mo.disconnect(); }, 20000);
+  }
+})();`;
+function sembunyikanBanner(wc) {
+  try {
+    if (!wc || wc.isDestroyed()) return;
+    if (!/^https:\/\/script\.google\.com\//.test(wc.getURL())) return;
+    wc.executeJavaScript(SKRIP_BANNER, false).catch(() => {});
+  } catch (e) {}
+}
+
 // ---------- Jendela ----------
 function buatJendela() {
+  const st = bacaState();
+  const gelap = nativeTheme.shouldUseDarkColors;
   win = new BrowserWindow({
-    width: 1280,
-    height: 820,
+    width: st.width,
+    height: st.height,
+    x: st.x,
+    y: st.y,
     minWidth: 380,
     minHeight: 560,
     show: false,
     title: 'DEUA',
-    backgroundColor: '#0f172a',
+    backgroundColor: gelap ? '#0f172a' : '#f8fafc',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -152,10 +272,31 @@ function buatJendela() {
       spellcheck: false,
     },
   });
-  win.once('ready-to-show', () => win.show());
-  win.on('closed', () => { win = null; });
+  if (st.maximized) win.maximize();
+  win.on('close', simpanState);
+  win.on('closed', () => { win = null; tutupSplash(); });
 
   const wc = win.webContents;
+
+  // Tampilkan jendela utama setelah isi web (frame Apps Script) siap, lalu tutup layar pembuka.
+  let tampil = false;
+  const munculkan = () => {
+    if (tampil || !win || win.isDestroyed()) return;
+    tampil = true;
+    win.show();
+    tutupSplash();
+  };
+  wc.on('did-frame-finish-load', (e, isMainFrame) => {
+    if (!isMainFrame) setTimeout(munculkan, 600);
+  });
+  wc.on('did-finish-load', () => {
+    const url = wc.getURL();
+    if (url.startsWith('file://')) munculkan();   // halaman error
+    else setTimeout(munculkan, 7000);             // jaga-jaga bila frame tidak melapor
+    sembunyikanBanner(wc);
+  });
+  wc.on('dom-ready', () => sembunyikanBanner(wc));
+  setTimeout(munculkan, 20000);
 
   // Tautan baru: selalu buka di browser, tidak di jendela ini.
   wc.setWindowOpenHandler(({ url }) => {
@@ -232,6 +373,7 @@ if (!app.requestSingleInstanceLock()) {
       cb(permission === 'clipboard-sanitized-write' || permission === 'fullscreen');
     });
 
+    bukaSplash();
     buatJendela();
     setTimeout(cekPembaruan, 6000);
     setInterval(cekPembaruan, 6 * 60 * 60 * 1000);

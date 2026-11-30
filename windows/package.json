@@ -19,7 +19,7 @@
     "appId": "com.deua.windows",
     "productName": "DEUA",
     "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "error.html", "package.json"],
+    "files": ["main.js", "preload.js", "error.html", "splash.html", "build/icon.png", "package.json"],
     "win": {
       "icon": "build/icon.png",
       "target": [
