@@ -29,4 +29,5 @@
     <string name="copied_to_clipboard">Disalin ke papan klip</string>
     <string name="save_file_success">Berkas berhasil disimpan</string>
     <string name="save_file_failed">Gagal menyimpan berkas</string>
+    <string name="webview_restarted">Tampilan terhenti, memuat ulang…</string>
 </resources>

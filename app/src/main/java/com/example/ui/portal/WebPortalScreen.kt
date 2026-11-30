@@ -110,6 +110,8 @@ private fun WebPortalScreenContent(
   var customViewEntry by
     remember { mutableStateOf<Pair<View, WebChromeClient.CustomViewCallback>?>(null) }
   val activePopupRef = remember { mutableStateOf<WebView?>(null) }
+  // Naik 1 setiap kali proses render WebView mati, supaya WebView baru dibuat dan halaman dimuat ulang.
+  var webViewGeneration by remember { mutableStateOf(0) }
 
   val notificationPermissionLauncher =
     rememberLauncherForActivityResult(
@@ -265,13 +267,25 @@ private fun WebPortalScreenContent(
         override fun onNotifyMessage(message: String) {
           viewModel.showMessage(message)
         }
+
+        override fun onRenderProcessGone(webView: WebView?, isPopup: Boolean, didCrash: Boolean) {
+          if (isPopup) {
+            if (webView != null && activePopupRef.value === webView) {
+              activePopupRef.value = null
+            }
+            return
+          }
+          viewModel.onRetry()
+          viewModel.showMessage(context.getString(R.string.webview_restarted))
+          webViewGeneration += 1
+        }
       }
     }
 
   val surfaceColorArgb = MaterialTheme.colorScheme.surface.toArgb()
 
   val mainWebView =
-    remember(context) {
+    remember(context, webViewGeneration) {
       createConfiguredWebView(
           context = context,
           callbacks = webViewCallbacks,
@@ -376,10 +390,12 @@ private fun WebPortalScreenContent(
           .padding(innerPadding)
           .background(MaterialTheme.colorScheme.surface)
     ) {
-      AndroidView(
-        factory = { mainWebView },
-        modifier = Modifier.fillMaxSize().testTag("portal_webview"),
-      )
+      key(webViewGeneration) {
+        AndroidView(
+          factory = { mainWebView },
+          modifier = Modifier.fillMaxSize().testTag("portal_webview"),
+        )
+      }
 
       if (uiState.hasLoadedInitialPage && uiState.isLoading && !uiState.isError) {
         LinearProgressIndicator(

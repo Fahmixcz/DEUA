@@ -26,6 +26,11 @@ object NotificationHelper {
   private val IMPORTANT_AMPLITUDES = intArrayOf(0, 220, 0, 255)
   private val notificationSeq = AtomicInteger(1000)
 
+  // Cegah notifikasi dobel: pesan yang sama dalam beberapa detik hanya ditampilkan sekali.
+  private const val DUPLICATE_WINDOW_MS = 8_000L
+  private var lastNotificationKey: String = ""
+  private var lastNotificationAt: Long = 0L
+
   private val IMPORTANT_KEYWORDS =
     listOf(
       "penting",
@@ -122,6 +127,12 @@ object NotificationHelper {
       title?.trim()?.takeIf { it.isNotEmpty() } ?: context.getString(R.string.app_name)
     val safeBody = body?.trim()?.takeIf { it.isNotEmpty() } ?: safeTitle
     val isImportant = forceImportant || isImportantMessage(safeTitle, safeBody)
+
+    val key = "$safeTitle|$safeBody"
+    val now = android.os.SystemClock.elapsedRealtime()
+    if (key == lastNotificationKey && now - lastNotificationAt < DUPLICATE_WINDOW_MS) return
+    lastNotificationKey = key
+    lastNotificationAt = now
 
     ensureChannels(context)
 

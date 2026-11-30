@@ -25,7 +25,9 @@ import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -54,6 +56,7 @@ interface WebViewCallbacks {
   fun onOpenPopupWindow(popupWebView: WebView)
   fun onClosePopupWindow(popupWebView: WebView)
   fun onNotifyMessage(message: String)
+  fun onRenderProcessGone(webView: WebView?, isPopup: Boolean, didCrash: Boolean)
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -71,7 +74,6 @@ fun createConfiguredWebView(
           ViewGroup.LayoutParams.MATCH_PARENT,
         )
       setBackgroundColor(backgroundColor)
-      setLayerType(View.LAYER_TYPE_SOFTWARE, null)
       scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
       isScrollbarFadingEnabled = true
       isHorizontalScrollBarEnabled = false
@@ -98,8 +100,8 @@ fun createConfiguredWebView(
     builtInZoomControls = true
     displayZoomControls = false
     setSupportZoom(true)
-    allowFileAccess = true
-    allowContentAccess = true
+    allowFileAccess = false
+    allowContentAccess = false
     loadsImagesAutomatically = true
     blockNetworkImage = false
     mediaPlaybackRequiresUserGesture = false
@@ -119,8 +121,11 @@ fun createConfiguredWebView(
       },
       onToastMessage = { msg -> callbacks.onNotifyMessage(msg) },
     )
-  webView.addJavascriptInterface(bridge, "DeuaNative")
-  webView.addJavascriptInterface(bridge, "AndroidBridge")
+  // Jendela popup (mis. tautan eksternal) tidak diberi jembatan: hanya halaman utama yang dipercaya.
+  if (!isPopup) {
+    webView.addJavascriptInterface(bridge, "DeuaNative")
+    webView.addJavascriptInterface(bridge, "AndroidBridge")
+  }
 
   var initialTitleObserved = false
   var lastNotifiedTitle: String? = null
@@ -131,7 +136,15 @@ fun createConfiguredWebView(
         view: WebView?,
         request: WebResourceRequest?,
       ): Boolean {
-        val url = request?.url?.toString() ?: return false
+        val req = request ?: return false
+        val url = req.url?.toString() ?: return false
+        // Frame di dalam halaman (iframe Apps Script) dibiarkan memuat sendiri.
+        if (!req.isForMainFrame) return false
+        // Situs non-Google dibuka di browser, bukan di WebView yang memiliki jembatan.
+        if (WebPortalConfig.isWebUrl(url) && !WebPortalConfig.isTrustedHost(url)) {
+          launchExternalIntent(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)), callbacks)
+          return true
+        }
         return handleUrlNavigation(context, view, url, callbacks)
       }
 
@@ -139,6 +152,11 @@ fun createConfiguredWebView(
         super.onPageStarted(view, url, favicon)
         if (!isPopup) {
           callbacks.onPageStarted(view?.canGoBack() == true)
+        } else if (view != null && WebPortalConfig.isWebUrl(url) && !WebPortalConfig.isTrustedHost(url)) {
+          // Popup yang menuju situs luar: buka di browser lalu tutup popup-nya.
+          view.stopLoading()
+          launchExternalIntent(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)), callbacks)
+          view.post { callbacks.onClosePopupWindow(view) }
         }
       }
 
@@ -179,6 +197,24 @@ fun createConfiguredWebView(
             callbacks.onMainFrameError(error?.description?.toString())
           }
         }
+      }
+
+      override fun onReceivedHttpError(
+        view: WebView?,
+        request: WebResourceRequest?,
+        errorResponse: WebResourceResponse?,
+      ) {
+        super.onReceivedHttpError(view, request, errorResponse)
+        val status = errorResponse?.statusCode ?: 0
+        if (!isPopup && request?.isForMainFrame == true && status >= 500) {
+          callbacks.onMainFrameError("HTTP $status")
+        }
+      }
+
+      // Proses render WebView mati (kehabisan memori / crash). Tanpa penanganan ini seluruh aplikasi ikut tertutup.
+      override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+        callbacks.onRenderProcessGone(view, isPopup, detail?.didCrash() == true)
+        return true
       }
     }
 
@@ -224,7 +260,7 @@ fun createConfiguredWebView(
         if (result == null) return false
         val body = message?.trim().orEmpty()
         val isImportant = NotificationHelper.isImportantMessage(null, body)
-        if (body.isNotEmpty()) {
+        if (body.isNotEmpty() && isImportant) {
           NotificationHelper.showWebSyncedNotification(
             context = context,
             title =
