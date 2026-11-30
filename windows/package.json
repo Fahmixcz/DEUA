@@ -2,9 +2,11 @@
   "name": "deua-windows",
   "productName": "DEUA",
   "version": "1.0.0",
-  "description": "DEUA untuk Windows: portal kelas X DKV 2 dalam jendela desktop.",
+  "description": "DEUA - Portal Kelas X DKV 2. Aplikasi aman, tanpa iklan dan pelacak.",
   "main": "main.js",
-  "author": "Fahmixcz",
+  "author": {
+    "name": "Fahmixcz"
+  },
   "license": "UNLICENSED",
   "private": true,
   "scripts": {
@@ -18,22 +20,54 @@
   "build": {
     "appId": "com.deua.windows",
     "productName": "DEUA",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "error.html", "splash.html", "build/icon.png", "package.json"],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "error.html",
+      "splash.html",
+      "build/icon.png",
+      "package.json"
+    ],
     "win": {
       "icon": "build/icon.png",
       "target": [
-        { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] }
-      ]
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "legalTrademarks": "DEUA - aplikasi aman, bukan virus",
+      "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "DEUA",
-      "artifactName": "DEUA-Setup-${version}.exe"
+      "artifactName": "DEUA-Setup-${version}.exe",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/installerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "license": "build/license-id.txt",
+      "include": "build/installer.nsh",
+      "language": "1057",
+      "deleteAppDataOnUninstall": false
     },
-    "portable": { "artifactName": "DEUA-Portable-${version}.exe" }
+    "portable": {
+      "artifactName": "DEUA-Portable-${version}.exe"
+    },
+    "copyright": "Copyright (c) 2026 Fahmixcz. Aplikasi gratis untuk kelas X DKV 2 SMKN 9 Bandung, tanpa iklan dan tanpa pelacak."
   }
 }

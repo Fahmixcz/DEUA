@@ -2,6 +2,8 @@
 const { app, BrowserWindow, Menu, Notification, clipboard, dialog, ipcMain, nativeTheme, screen, session, shell, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
 
 const TARGET_URL =
   'https://script.google.com/macros/s/AKfycbycqOT1PR3s36QSPw6upN8OSfbQdrsjqlYKj3z89prwyFNvXap3W65BlnxrrLedSBq6/exec';
@@ -110,28 +112,113 @@ function lebihBaru(a, b) {
   return false;
 }
 let sudahTanya = '';
-async function cekPembaruan() {
+let pembaruanBerjalan = false;
+
+async function cariRilis() {
+  const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`, {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'DEUA-Windows' },
+  });
+  if (!res.ok) return null;   // mis. repo privat: lewati diam-diam
+  const daftar = await res.json();
+  const rilis = daftar.find((r) => !r.draft && !r.prerelease && String(r.tag_name).startsWith(TAG_PREFIX));
+  if (!rilis || !lebihBaru(rilis.tag_name, app.getVersion())) return null;
+  const portabel = !!process.env.PORTABLE_EXECUTABLE_FILE;
+  const pola = portabel ? /^DEUA-Portable-.*\.exe$/i : /^DEUA-Setup-.*\.exe$/i;
+  const aset = (rilis.assets || []).find((a) => pola.test(a.name)) || null;
+  return { versi: String(rilis.tag_name).slice(TAG_PREFIX.length), aset, html: rilis.html_url, portabel };
+}
+
+function tunggu(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+async function unduhDanPasang(info) {
+  if (!info.aset) { bukaLuar(info.html); return; }
+  pembaruanBerjalan = true;
+  const tujuan = path.join(app.getPath('temp'), 'DEUA-update', info.aset.name);
+  const judulAsli = win && !win.isDestroyed() ? win.getTitle() : 'DEUA';
   try {
-    const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases?per_page=20`, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'DEUA-Windows' },
+    fs.mkdirSync(path.dirname(tujuan), { recursive: true });
+    const res = await net.fetch(info.aset.browser_download_url, { headers: { 'User-Agent': 'DEUA-Windows' } });
+    if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+    const total = Number(res.headers.get('content-length')) || Number(info.aset.size) || 0;
+    const hash = crypto.createHash('sha256');
+    const out = fs.createWriteStream(tujuan);
+    let terunduh = 0;
+    const reader = res.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      hash.update(value);
+      terunduh += value.length;
+      if (!out.write(value)) await new Promise((r) => out.once('drain', r));
+      if (total && win && !win.isDestroyed()) {
+        const p = Math.min(terunduh / total, 1);
+        win.setProgressBar(p);
+        win.setTitle('DEUA - Mengunduh pembaruan ' + Math.round(p * 100) + '%');
+      }
+    }
+    await new Promise((resolve, reject) => { out.on('error', reject); out.end(resolve); });
+
+    // Periksa keutuhan berkas bila GitHub menyediakan checksum (digest sha256).
+    const diharapkan = String(info.aset.digest || '').replace(/^sha256:/i, '').toLowerCase();
+    if (diharapkan && diharapkan !== hash.digest('hex')) throw new Error('Checksum tidak cocok');
+  } catch (e) {
+    try { fs.rmSync(tujuan, { force: true }); } catch (e2) {}
+    pembaruanBerjalan = false;
+    if (win && !win.isDestroyed()) { win.setProgressBar(-1); win.setTitle(judulAsli); }
+    const p = await dialog.showMessageBox(win, {
+      type: 'warning', buttons: ['Buka Halaman Unduhan', 'Tutup'], defaultId: 0, cancelId: 1,
+      title: 'Pembaruan gagal', message: 'Pembaruan belum berhasil diunduh.',
+      detail: 'Periksa koneksi internet Anda, atau unduh manual dari halaman rilis.',
     });
-    if (!res.ok) return;   // mis. repo privat: lewati diam-diam
-    const daftar = await res.json();
-    const rilis = daftar.find((r) => !r.draft && !r.prerelease && String(r.tag_name).startsWith(TAG_PREFIX));
-    if (!rilis || !lebihBaru(rilis.tag_name, app.getVersion()) || sudahTanya === rilis.tag_name) return;
-    sudahTanya = rilis.tag_name;
-    const aset = (rilis.assets || []).find((a) => /^DEUA-Setup-.*\.exe$/i.test(a.name));
-    const url = aset ? aset.browser_download_url : rilis.html_url;
+    if (p.response === 0) bukaLuar(info.html);
+    return;
+  }
+
+  if (win && !win.isDestroyed()) { win.setProgressBar(-1); win.setTitle(judulAsli); }
+  pembaruanBerjalan = false;
+
+  if (info.portabel) {   // versi portabel tidak bisa memasang diri sendiri
+    const simpan = path.join(app.getPath('downloads'), info.aset.name);
+    try { fs.copyFileSync(tujuan, simpan); shell.showItemInFolder(simpan); } catch (e) { bukaLuar(info.html); }
+    await dialog.showMessageBox(win, {
+      type: 'info', buttons: ['OK'], title: 'Pembaruan diunduh',
+      message: 'Versi ' + info.versi + ' tersimpan di folder Unduhan.',
+      detail: 'Tutup DEUA, lalu jalankan berkas baru tersebut.',
+    });
+    return;
+  }
+
+  const pilih = await dialog.showMessageBox(win, {
+    type: 'question', buttons: ['Pasang & Mulai Ulang', 'Nanti'], defaultId: 0, cancelId: 1,
+    title: 'Pembaruan siap', message: 'DEUA versi ' + info.versi + ' siap dipasang.',
+    detail: 'Aplikasi akan ditutup sebentar, dipasang otomatis, lalu terbuka kembali.',
+  });
+  if (pilih.response !== 0) return;
+  try {
+    spawn(tujuan, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
+    setTimeout(() => app.quit(), 400);
+  } catch (e) {
+    bukaLuar(info.html);
+  }
+}
+
+async function cekPembaruan() {
+  if (pembaruanBerjalan) return;
+  try {
+    const info = await cariRilis();
+    if (!info || sudahTanya === info.versi) return;
+    // Tunggu sampai jendela terlihat supaya dialog tidak muncul di balik layar pembuka.
+    for (let i = 0; i < 30 && !(win && !win.isDestroyed() && win.isVisible()); i++) await tunggu(2000);
+    if (!win || win.isDestroyed()) return;
+    sudahTanya = info.versi;
+    HANDLER.notify('Pembaruan DEUA tersedia', 'Versi ' + info.versi + ' siap diunduh.');
     const pilih = await dialog.showMessageBox(win, {
-      type: 'info',
-      buttons: ['Unduh Pembaruan', 'Nanti'],
-      defaultId: 0,
-      cancelId: 1,
+      type: 'info', buttons: ['Perbarui Sekarang', 'Nanti'], defaultId: 0, cancelId: 1,
       title: 'Pembaruan Tersedia',
-      message: 'Versi terbaru DEUA (' + String(rilis.tag_name).slice(TAG_PREFIX.length) + ') sudah tersedia.',
-      detail: 'Unduh lalu jalankan pemasangnya; versi lama otomatis diganti.',
+      message: 'Versi terbaru DEUA (' + info.versi + ') sudah tersedia.',
+      detail: 'Perbarui sekarang? Unduhannya otomatis diperiksa keutuhannya sebelum dipasang.',
     });
-    if (pilih.response === 0) bukaLuar(url);
+    if (pilih.response === 0) await unduhDanPasang(info);
   } catch (e) {}
 }
 

@@ -24,6 +24,9 @@ jobs:
         working-directory: windows
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # Tanda tangan digital (opsional): isi secret WIN_CSC_LINK (base64 .pfx) dan WIN_CSC_PASSWORD bila sudah punya sertifikat.
+      CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+      CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_PASSWORD }}
 
     steps:
       - name: Checkout repository

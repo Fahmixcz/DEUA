@@ -1,0 +1,24 @@
+DEUA - PERNYATAAN APLIKASI
+
+Aplikasi ini dirancang untuk hal yang baik: membantu siswa kelas X DKV 2 SMKN 9 Bandung
+membuka portal kelas dengan lebih nyaman di Windows.
+
+Yang dilakukan aplikasi ini:
+  - Membuka portal kelas (web Google Apps Script) di dalam jendela sendiri.
+  - Menyimpan berkas yang Anda unduh dari portal, hanya ke lokasi yang Anda pilih.
+  - Menampilkan pemberitahuan saat ada versi baru, lalu memasangnya bila Anda setuju.
+
+Yang TIDAK dilakukan aplikasi ini:
+  - Tidak mengandung virus, malware, iklan, atau pelacak.
+  - Tidak membaca, menyalin, atau mengirim berkas pribadi Anda.
+  - Tidak meminta hak administrator dan tidak mengubah pengaturan sistem Windows.
+  - Tidak berjalan diam-diam di latar belakang setelah jendelanya ditutup.
+
+Mengapa Windows mungkin menampilkan peringatan "Windows protected your PC":
+Peringatan itu muncul untuk setiap aplikasi baru yang belum punya sertifikat tanda tangan
+digital berbayar, bukan karena aplikasi ini berbahaya. Pilih "More info" lalu "Run anyway".
+Pembaruan berikutnya dipasang langsung dari dalam aplikasi tanpa peringatan itu.
+
+Pembuat: Fahmixcz (@fhhmi.r). Aplikasi ini gratis.
+
+Dengan menekan "I Agree" Anda menyatakan sudah membaca pernyataan di atas.
