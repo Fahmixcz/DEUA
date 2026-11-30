@@ -4,7 +4,7 @@
 const { ipcRenderer } = require('electron');
 
 const TRUSTED = ['google.com', 'googleusercontent.com', 'gstatic.com', 'googleapis.com'];
-const FUNGSI = new Set(['saveDataUrl', 'copyText', 'share', 'syncTheme', 'notify']);
+const FUNGSI = new Set(['saveDataUrl', 'copyText', 'share', 'syncTheme', 'temaLengkap', 'notify']);
 
 function asalDipercaya(origin) {
   try {

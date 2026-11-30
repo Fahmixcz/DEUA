@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, Menu, Notification, clipboard, dialog, ipcMain, nativeTheme, screen, session, shell, net } = require('electron');
+const { app, BrowserWindow, Menu, Notification, clipboard, dialog, ipcMain, nativeImage, nativeTheme, screen, session, shell, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -11,10 +11,66 @@ const REPO = 'Fahmixcz/DEUA';
 const TAG_PREFIX = 'win-v';
 const TRUSTED = ['google.com', 'googleusercontent.com', 'gstatic.com', 'googleapis.com'];
 const MAKS_BERKAS = 60 * 1024 * 1024;
+const TINGGI_BAR = 36;   // tinggi bar judul kustom (px)
 
 let win = null;
 let crashTimes = [];
 let lastNotif = { key: '', at: 0 };
+let temaWin = null;   // warna tema terakhir dari web: { bg, ink, aksen, gelap }
+
+function warnaBawaan() {
+  return nativeTheme.shouldUseDarkColors
+    ? { bg: '#0f172a', ink: '#e2e8f0', aksen: '', gelap: true }
+    : { bg: '#f8fafc', ink: '#0f172a', aksen: '', gelap: false };
+}
+
+// ---------- Bar judul kustom ----------
+let ikonBar = '';
+function dataIkon() {
+  if (ikonBar) return ikonBar;
+  try { ikonBar = nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 36, height: 36 }).toDataURL(); } catch (e) {}
+  return ikonBar;
+}
+
+function skripBar() {
+  return `(function () {
+    if (document.getElementById('deua-titlebar')) return;
+    var css = document.createElement('style');
+    css.id = 'deua-titlebar-css';
+    css.textContent = '#deua-titlebar{position:fixed;top:0;left:0;right:0;height:${TINGGI_BAR}px;z-index:2147483647;display:flex;align-items:center;gap:9px;padding:0 150px 0 12px;box-sizing:border-box;' +
+      'background:var(--deua-bar-bg,#0f172a);color:var(--deua-bar-ink,#e2e8f0);border-bottom:1px solid var(--deua-bar-line,rgba(128,128,128,.2));' +
+      'font:700 12px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;letter-spacing:.14em;-webkit-app-region:drag;-webkit-user-select:none;user-select:none;transition:background .3s,color .3s}' +
+      '#deua-titlebar img{width:18px;height:18px;border-radius:5px;pointer-events:none}' +
+      '#deua-titlebar i{width:6px;height:6px;border-radius:50%;background:var(--deua-bar-accent,#38bdf8);margin-left:2px;pointer-events:none;box-shadow:0 0 8px var(--deua-bar-accent,#38bdf8)}';
+    (document.head || document.documentElement).appendChild(css);
+    var bar = document.createElement('div');
+    bar.id = 'deua-titlebar';
+    bar.innerHTML = '<img alt="" src="' + ${JSON.stringify(dataIkon())} + '"><span>DEUA</span><i></i>';
+    document.documentElement.appendChild(bar);
+  })();`;
+}
+
+function terapkanTema() {
+  const t = temaWin || warnaBawaan();
+  if (!win || win.isDestroyed()) return;
+  try { win.setBackgroundColor(t.bg); } catch (e) {}
+  try { win.setTitleBarOverlay({ color: t.bg, symbolColor: t.ink, height: TINGGI_BAR }); } catch (e) {}
+  try { nativeTheme.themeSource = t.gelap ? 'dark' : 'light'; } catch (e) {}
+  const wc = win.webContents;
+  if (wc.isDestroyed() || !/^https:\/\/script\.google\.com\//.test(wc.getURL())) return;
+  const aksen = t.aksen || '#38bdf8';
+  wc.executeJavaScript(
+    `(function(){var s=document.documentElement.style;s.setProperty('--deua-bar-bg',${JSON.stringify(t.bg)});s.setProperty('--deua-bar-ink',${JSON.stringify(t.ink)});s.setProperty('--deua-bar-accent',${JSON.stringify(aksen)});s.setProperty('--deua-bar-line',${JSON.stringify(t.gelap ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.08)')});})();`,
+    false
+  ).catch(() => {});
+}
+
+function pasangBar(wc) {
+  try {
+    if (!wc || wc.isDestroyed() || !/^https:\/\/script\.google\.com\//.test(wc.getURL())) return;
+    wc.executeJavaScript(skripBar(), false).then(terapkanTema).catch(() => {});
+  } catch (e) {}
+}
 
 function dipercaya(url) {
   try {
@@ -61,10 +117,19 @@ const HANDLER = {
   },
   syncTheme(isDark, bg) {
     if (!win || win.isDestroyed()) return;
+    if (temaWin) return;   // tema lengkap dari web sudah dipakai
     const warna = /^#[0-9a-f]{6}$/i.test(bg || '') ? bg : isDark ? '#0f172a' : '#f8fafc';
     try { win.setBackgroundColor(warna); } catch (e) {}
-    // Bar judul Windows ikut gelap/terang sesuai mode di web.
-    try { nativeTheme.themeSource = isDark ? 'dark' : 'light'; } catch (e) {}
+  },
+  // Warna tema web -> bar judul, tombol jendela, dan latar jendela ikut berubah.
+  temaLengkap(json) {
+    let t = null;
+    try { t = JSON.parse(String(json)); } catch (e) { return; }
+    const hex = (v) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : '');
+    const bg = hex(t && t.bg), ink = hex(t && t.ink);
+    if (!bg || !ink) return;
+    temaWin = { bg, ink, aksen: hex(t.aksen), gelap: !!t.gelap };
+    terapkanTema();
   },
   async saveDataUrl(dataUrl, fileName) {
     if (!win || win.isDestroyed()) return;
@@ -299,12 +364,13 @@ const SKRIP_BANNER = `(function () {
   function pinFrame() {
     var f = document.getElementById('sandboxFrame');
     if (!f) return;
-    f.style.setProperty('top', '0px', 'important');
-    f.style.setProperty('height', '100%', 'important');
+    f.style.setProperty('top', '${TINGGI_BAR}px', 'important');
+    f.style.setProperty('height', 'calc(100% - ${TINGGI_BAR}px)', 'important');
     var p = f.parentElement;
     if (p && p !== document.body && p !== document.documentElement) {
-      ['top', 'padding-top', 'margin-top'].forEach(function (k) { p.style.setProperty(k, '0px', 'important'); });
-      p.style.setProperty('height', '100%', 'important');
+      p.style.setProperty('top', '${TINGGI_BAR}px', 'important');
+      ['padding-top', 'margin-top'].forEach(function (k) { p.style.setProperty(k, '0px', 'important'); });
+      p.style.setProperty('height', 'calc(100% - ${TINGGI_BAR}px)', 'important');
     }
   }
   function hilang() {
@@ -351,6 +417,8 @@ function buatJendela() {
     title: 'DEUA',
     backgroundColor: gelap ? '#0f172a' : '#f8fafc',
     autoHideMenuBar: true,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: gelap ? '#0f172a' : '#f8fafc', symbolColor: gelap ? '#e2e8f0' : '#0f172a', height: TINGGI_BAR },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -381,8 +449,9 @@ function buatJendela() {
     if (url.startsWith('file://')) munculkan();   // halaman error
     else setTimeout(munculkan, 7000);             // jaga-jaga bila frame tidak melapor
     sembunyikanBanner(wc);
+    pasangBar(wc);
   });
-  wc.on('dom-ready', () => sembunyikanBanner(wc));
+  wc.on('dom-ready', () => { sembunyikanBanner(wc); pasangBar(wc); });
   setTimeout(munculkan, 20000);
 
   // Tautan baru: selalu buka di browser, tidak di jendela ini.

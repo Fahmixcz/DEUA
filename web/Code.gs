@@ -61,10 +61,38 @@ const DEFAULT_SISWA = [
 function doGet(e) {
   const page = String((e && e.parameter && e.parameter.page) || '').toLowerCase();
   const judul = page === 'menfess' ? 'Menfess X DKV 2' : (page === 'login' ? 'Masuk Portal Kelas X DKV 2' : 'DEUA');
-  return HtmlService.createHtmlOutputFromFile('Index')
+  const out = HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(judul)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+  // Nomor versi halaman yang sedang dibuka. Browser membandingkannya dengan versi terbaru di server;
+  // kalau berbeda (website sudah diperbarui), halaman otomatis dimuat ulang.
+  let urlApp = '';
+  try { urlApp = ScriptApp.getService().getUrl() || ''; } catch (err) {}
+  out.append('<script>window.__DEUA_BUILD=' + JSON.stringify(appVersi_(true)) + ';window.__DEUA_URL=' + JSON.stringify(urlApp) + ';</script>');
+  return out;
+}
+
+// =====================================================================
+// VERSI WEBSITE (untuk muat ulang otomatis saat website diperbarui)
+// Berubah SENDIRI setiap isi Index.html berubah lalu di-deploy ulang.
+// Kalau yang diubah hanya Code.gs / Sosial.gs (Index.html tetap), naikkan VERSI_KODE di bawah
+// supaya pengunjung yang sedang membuka website tetap diminta memuat ulang.
+// =====================================================================
+const VERSI_KODE = '1';
+function appVersi_(segar) {
+  const cache = CacheService.getScriptCache();
+  if (!segar) {
+    try { const hit = cache.get('appVersi'); if (hit) return hit; } catch (e) {}
+  }
+  let sidik = 'x';
+  try {
+    const isi = HtmlService.createHtmlOutputFromFile('Index').getContent();
+    sidik = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, isi, Utilities.Charset.UTF_8)).replace(/=+$/, '').slice(0, 12);
+  } catch (e) {}
+  const v = sidik + '.' + VERSI_KODE;
+  try { cache.put('appVersi', v, 60); } catch (e) {}
+  return v;
 }
 
 // Video pengenalan nama & logo (pop-up di halaman publik).
@@ -409,6 +437,7 @@ function getPublicData() {
     siswa: akunSemua.filter(a => a.absen <= BATAS_SISWA).map(siswaAman_), tambahan: [], shares: shares, tampilan: bacaTampilan_(), memories: memories,
     kartu: bacaKartu_(penulisPublik_(akunSemua, shares, memories, [])), // menfess tidak ikut data publik
     versi: versi,
+    appVersi: appVersi_(),
     pembuat: PEMBUAT_ABSEN,
     linkMenfess: linkMenfess_()
   };
@@ -416,7 +445,7 @@ function getPublicData() {
 
 // Ringan: pengunjung tanpa login memakai ini untuk tahu apakah ada perubahan
 function cekVersiPublikGAS() {
-  return { success: true, versi: versiPublik_() };
+  return { success: true, versi: versiPublik_(), appVersi: appVersi_() };
 }
 
 // Sama seperti siswaAman_, ditambah hak akses yang diberikan Ketua Kelas (hanya untuk pemilik sesi)
@@ -1748,14 +1777,14 @@ function deleteMemoryGAS(token, id) {
 const SHEET_DATA = 'Data_Kelas';
 const BAGIAN_MAKS = 40000;
 const KUNCI_SYNC = ['tasks', 'announcements', 'attendance', 'mbgTracking', 'mbgPorsi', 'piketSchedule', 'jadwalPelajaran',
-  'kasPeriods', 'kasTransactions', 'groupSets', 'subjectCoordinators', 'classStructure', 'permissions'];
-const KUNCI_TANGGAL = ['attendance', 'mbgTracking', 'mbgPorsi'];
+  'kasPeriods', 'kasTransactions', 'groupSets', 'subjectCoordinators', 'classStructure', 'permissions', 'jamkos'];
+const KUNCI_TANGGAL = ['attendance', 'mbgTracking', 'mbgPorsi', 'jamkos'];
 const IZIN_KUNCI = {
   tasks: ['editor'], announcements: ['editor'], piketSchedule: ['editor'], jadwalPelajaran: ['editor'],
   attendance: ['pengurus'], mbgTracking: ['mbg'], mbgPorsi: ['mbg'],
   kasPeriods: ['pengurus'], kasTransactions: ['pengurus'],
   groupSets: ['koord', 'editor'], subjectCoordinators: ['koord', 'pengurus'],
-  classStructure: ['pengurus'], permissions: ['full_admin']
+  classStructure: ['pengurus'], permissions: ['full_admin'], jamkos: ['full_admin']
 };
 
 function tglStr_(v) {
@@ -1899,7 +1928,8 @@ function dataSejak_(klien, akun) {
       else data[k] = (peta || (peta = bacaStore_()))[k];
     });
   }
-  const hasil = { success: true, data: data, versions: Object.assign({}, versi) };
+  // serverNow = jam server (ms). Browser memakainya untuk mengoreksi jam HP yang meleset.
+  const hasil = { success: true, data: data, versions: Object.assign({}, versi), serverNow: Date.now(), tanggal: tanggalHariIni_(), appVersi: appVersi_() };
   if (adalahAdmin_(akun)) {
     const vl = versiLog_();
     hasil.versions._log = vl;
@@ -2063,6 +2093,7 @@ function getDashboardGAS(token) {
     absensiHariIni: Object.assign({ total: siswa.length }, hitungAbsen),
     mbgHariIni: { diterima: diterima, diambil: diambil, sisa: diterima ? Math.max(0, diterima - diambil) : null, catatan: String(porsi.catatan || '') },
     kas: hitungKas_(store, siswa),
+    jamkosHariIni: ((store.jamkos && store.jamkos[tgl]) || {}).items || [],
     tugasTerdekat: tugas,
     pengumumanAktif: pengumuman
   };
@@ -2757,4 +2788,200 @@ function getLogKunjunganGAS(token) {
     }
   } catch (e) {}
   return hasil;
+}
+
+
+// =====================================================================
+// UPGRADE v2: ENDPOINT ATOMIK (dipakai Optimistic UI di Index.html)
+// Setiap fungsi mengubah SATU entri di dalam kunci, bukan menimpa seluruh daftar,
+// jadi dua pengurus yang menyimpan bersamaan tidak saling menghapus perubahan.
+// Semua mengembalikan nilai terbaru dari server supaya browser bisa menyamakan diri.
+// =====================================================================
+const JAMKOS_JENIS = ['jamkos', 'ganti'];   // jamkos = jam kosong, ganti = pergantian mapel
+const JAMKOS_MAKS_PER_HARI = 12;
+const JAMKOS_SIMPAN_HARI = 30;              // data jamkos lebih lama dari ini dibersihkan otomatis
+const STATUS_ABSEN_VALID = ['H', 'S', 'I', 'A', 'belum'];
+
+function sesiAksi_(token, izin) {
+  const akun = akunDariToken_(token);
+  if (!akun) return { galat: { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' } };
+  if (izin && !punyaIzin_(akun, izin)) return { galat: { success: false, message: 'Kamu tidak punya izin untuk aksi ini.' } };
+  return { akun: akun };
+}
+
+// Ubah satu kunci Data_Kelas secara atomik. Panggil hanya di dalam denganKunci_.
+// fn(nilaiLama) mengembalikan { nilai } atau { galat: 'pesan' }.
+// siapkan(peta) (opsional) dijalankan sebelum menulis, dipakai untuk membersihkan data lama.
+function ubahStore_(kunci, tanggal, fn, siapkan) {
+  const peta = bacaBerkas_();
+  const id = kunci + '|' + (tanggal || '');
+  let lama;
+  try { lama = JSON.parse(peta[id]); } catch (e) { lama = undefined; }
+  const hasil = fn(lama);
+  if (hasil.galat) return { galat: hasil.galat };
+  peta[id] = JSON.stringify(hasil.nilai);
+  if (siapkan) siapkan(peta);
+  tulisBerkas_(peta);
+  const versi = bacaVersi_();
+  versi[kunci] = (Number(versi[kunci]) || 0) + 1;
+  tulisVersi_(versi);
+  return { nilai: hasil.nilai, versi: versi[kunci] };
+}
+
+// Centang / batalkan tugas selesai. Izin sama dengan menyunting tugas ('editor').
+function setStatusTugasGAS(token, id, status) {
+  return denganKunci_(() => {
+    const cek = sesiAksi_(token, 'editor');
+    if (cek.galat) return cek.galat;
+    const baru = status === 'done' ? 'done' : 'pending';
+    let judul = '';
+    const r = ubahStore_('tasks', '', daftar => {
+      if (!Array.isArray(daftar)) return { galat: 'Data tugas belum ada di server.' };
+      let ada = false;
+      daftar.forEach(t => {
+        if (t && String(t.id) === String(id)) { t.status = baru; judul = String(t.judul || ''); ada = true; }
+      });
+      return ada ? { nilai: daftar } : { galat: 'Tugas tidak ditemukan (mungkin sudah dihapus).' };
+    });
+    if (r.galat) return { success: false, message: r.galat };
+    addLog_(cek.akun.nama, baru === 'done' ? 'Tugas Selesai' : 'Tugas Dibuka Lagi', judul);
+    return { success: true, tasks: r.nilai, versi: r.versi };
+  });
+}
+
+// Ubah status absensi SATU siswa pada satu tanggal. Izin sama dengan menyimpan absensi ('pengurus').
+// key = kode siswa ('S7'); status = H | S | I | A | belum (belum = hapus catatan).
+function setAbsensiSiswaGAS(token, tanggal, key, status) {
+  return denganKunci_(() => {
+    const cek = sesiAksi_(token, 'pengurus');
+    if (cek.galat) return cek.galat;
+    tanggal = String(tanggal || '');
+    key = String(key || '');
+    const m = /^S(\d{1,2})$/.exec(key);
+    if (!tanggalValid_(tanggal)) return { success: false, message: 'Tanggal tidak valid.' };
+    if (!m || Number(m[1]) < 1 || Number(m[1]) > BATAS_SISWA) return { success: false, message: 'Siswa tidak dikenal.' };
+    if (STATUS_ABSEN_VALID.indexOf(status) < 0) return { success: false, message: 'Status absensi tidak dikenal.' };
+    const r = ubahStore_('attendance', tanggal, hari => {
+      const peta = hari && typeof hari === 'object' && !Array.isArray(hari) ? hari : {};
+      if (status === 'belum') delete peta[key]; else peta[key] = { status: status };
+      return { nilai: peta };
+    });
+    if (r.galat) return { success: false, message: r.galat };
+    addLog_(cek.akun.nama, 'Absensi ' + status, key + ' ' + tanggal);
+    return { success: true, tanggal: tanggal, absensi: r.nilai, versi: r.versi };
+  });
+}
+
+// Tandai satu siswa lunas / belum lunas pada satu periode kas. Izin 'pengurus' (sama dengan kasPeriods).
+function setLunasKasGAS(token, periodeId, key, lunas) {
+  return denganKunci_(() => {
+    const cek = sesiAksi_(token, 'pengurus');
+    if (cek.galat) return cek.galat;
+    key = String(key || '');
+    const m = /^S(\d{1,2})$/.exec(key);
+    if (!m || Number(m[1]) < 1 || Number(m[1]) > BATAS_SISWA) return { success: false, message: 'Siswa tidak dikenal.' };
+    let judul = '';
+    const r = ubahStore_('kasPeriods', '', daftar => {
+      if (!Array.isArray(daftar)) return { galat: 'Data kas belum ada di server.' };
+      let ada = false;
+      daftar.forEach(p => {
+        if (!p || String(p.id) !== String(periodeId)) return;
+        const set = {};
+        (p.paidNisns || []).forEach(k => { set[k] = true; });
+        if (lunas) set[key] = true; else delete set[key];
+        p.paidNisns = Object.keys(set);
+        judul = String(p.title || '');
+        ada = true;
+      });
+      return ada ? { nilai: daftar } : { galat: 'Periode kas tidak ditemukan.' };
+    });
+    if (r.galat) return { success: false, message: r.galat };
+    addLog_(cek.akun.nama, lunas ? 'Kas Lunas' : 'Kas Dibatalkan', judul + ' ' + key);
+    return { success: true, kasPeriods: r.nilai, versi: r.versi };
+  });
+}
+
+// Nama mapel (huruf kecil) yang dikoordinatori akun ini, dibaca dari Koordinator Mapel
+function mapelKoordinator_(akun, store) {
+  const daftar = Array.isArray(store.subjectCoordinators) ? store.subjectCoordinators : [];
+  const nama = String(akun.nama || '').trim().toUpperCase();
+  return daftar
+    .filter(k => k && (k.members || []).some(x => String(x).trim().toUpperCase() === nama))
+    .map(k => String(k.mapel || '').trim().toLowerCase());
+}
+
+// Admin / pemegang izin 'koord' boleh semua mapel; koordinator mapel hanya mapelnya sendiri
+function bolehJamkos_(akun, mapel, store) {
+  if (akun.tamu) return false;
+  if (punyaIzin_(akun, 'koord')) return true;
+  return mapelKoordinator_(akun, store).indexOf(String(mapel || '').trim().toLowerCase()) > -1;
+}
+
+function pangkasJamkos_(peta) {
+  const batas = Utilities.formatDate(new Date(Date.now() - JAMKOS_SIMPAN_HARI * 86400000), 'Asia/Jakarta', 'yyyy-MM-dd');
+  Object.keys(peta).forEach(id => {
+    if (id.indexOf('jamkos|') !== 0) return;
+    const tgl = id.slice(7);
+    if (tanggalValid_(tgl) && tgl < batas) delete peta[id];
+  });
+}
+
+// Koordinator Mapel mengumumkan jam kosong / pergantian mapel; tampil sebagai banner live di Beranda semua siswa.
+// item = { id?, mapel, jenis: 'jamkos' | 'ganti', pengganti?, jam?, catatan? }
+function setJamkosGAS(token, tanggal, item) {
+  return denganKunci_(() => {
+    const cek = sesiAksi_(token, null);
+    if (cek.galat) return cek.galat;
+    item = item || {};
+    tanggal = String(tanggal || '');
+    if (!tanggalValid_(tanggal)) return { success: false, message: 'Tanggal tidak valid.' };
+    const mapel = teks_(item.mapel, 40);
+    const jenis = JAMKOS_JENIS.indexOf(item.jenis) > -1 ? item.jenis : '';
+    const pengganti = teks_(item.pengganti, 40);
+    if (!mapel || !jenis) return { success: false, message: 'Mapel dan jenis (jamkos / ganti) wajib diisi.' };
+    if (jenis === 'ganti' && !pengganti) return { success: false, message: 'Isi mapel pengganti.' };
+    if (!bolehJamkos_(cek.akun, mapel, bacaStore_())) {
+      return { success: false, message: 'Hanya Koordinator ' + mapel + ' atau admin yang bisa mengumumkan ini.' };
+    }
+    const id = /^jk_[A-Za-z0-9]{4,24}$/.test(String(item.id)) ? String(item.id) : 'jk_' + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+    const baru = {
+      id: id, mapel: mapel, jenis: jenis,
+      pengganti: jenis === 'ganti' ? pengganti : '',
+      jam: teks_(item.jam, 20), catatan: teks_(item.catatan, 120),
+      oleh: cek.akun.nama, ts: new Date().toISOString()
+    };
+    const r = ubahStore_('jamkos', tanggal, hari => {
+      const items = hari && Array.isArray(hari.items) ? hari.items.slice() : [];
+      const i = items.map(x => x.id).indexOf(id);
+      if (i > -1) items[i] = baru;
+      else if (items.length >= JAMKOS_MAKS_PER_HARI) return { galat: 'Pengumuman jamkos hari ini sudah penuh.' };
+      else items.push(baru);
+      return { nilai: { items: items } };
+    }, pangkasJamkos_);
+    if (r.galat) return { success: false, message: r.galat };
+    addLog_(cek.akun.nama, jenis === 'jamkos' ? 'Umumkan Jamkos' : 'Umumkan Ganti Mapel', mapel + (pengganti ? ' -> ' + pengganti : ''));
+    return { success: true, tanggal: tanggal, jamkos: r.nilai, versi: r.versi, id: id };
+  });
+}
+
+function hapusJamkosGAS(token, tanggal, id) {
+  return denganKunci_(() => {
+    const cek = sesiAksi_(token, null);
+    if (cek.galat) return cek.galat;
+    tanggal = String(tanggal || '');
+    if (!tanggalValid_(tanggal)) return { success: false, message: 'Tanggal tidak valid.' };
+    const store = bacaStore_();
+    let mapel = '';
+    const r = ubahStore_('jamkos', tanggal, hari => {
+      const items = hari && Array.isArray(hari.items) ? hari.items : [];
+      const target = items.filter(x => x && String(x.id) === String(id))[0];
+      if (!target) return { galat: 'Pengumuman tidak ditemukan (mungkin sudah dihapus).' };
+      if (!bolehJamkos_(cek.akun, target.mapel, store)) return { galat: 'Kamu tidak bisa menghapus pengumuman ini.' };
+      mapel = String(target.mapel || '');
+      return { nilai: { items: items.filter(x => x !== target) } };
+    });
+    if (r.galat) return { success: false, message: r.galat };
+    addLog_(cek.akun.nama, 'Hapus Jamkos', mapel);
+    return { success: true, tanggal: tanggal, jamkos: r.nilai, versi: r.versi };
+  });
 }
