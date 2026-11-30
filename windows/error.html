@@ -2,14 +2,23 @@
 <html lang="id"><head><meta charset="utf-8"><title>DEUA</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
+  *{box-sizing:border-box}
   html,body{height:100%;margin:0}
-  body{display:flex;align-items:center;justify-content:center;font-family:Segoe UI,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;text-align:center}
-  main{max-width:360px;padding:24px}
-  h1{font-size:20px;margin:0 0 8px}
-  p{font-size:14px;line-height:1.5;color:#94a3b8;margin:0 0 20px}
-  button{font:inherit;font-weight:700;padding:11px 26px;border:0;border-radius:999px;background:#0ea5e9;color:#fff;cursor:pointer}
+  body{display:flex;align-items:center;justify-content:center;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:#e2e8f0;text-align:center;
+    background:radial-gradient(90% 70% at 10% 0%,#3730a3 0%,transparent 55%),radial-gradient(80% 70% at 100% 100%,#0e7490 0%,transparent 55%),#0b1220}
+  main{max-width:380px;padding:36px 28px;border-radius:28px;background:rgba(15,23,42,.6);box-shadow:0 20px 60px rgba(2,6,23,.55),inset 0 0 0 1px rgba(255,255,255,.1);animation:masuk .5s cubic-bezier(.2,.8,.2,1) both}
+  .ikon{width:76px;height:76px;margin:0 auto 18px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(56,189,248,.12);box-shadow:0 0 0 1px rgba(125,211,252,.25);animation:napas 2.4s ease-in-out infinite}
+  h1{font-size:21px;margin:0 0 8px}
+  p{font-size:14px;line-height:1.55;color:#94a3b8;margin:0 0 24px}
+  button{font:inherit;font-weight:700;padding:12px 30px;border:0;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#6366f1);color:#fff;cursor:pointer;box-shadow:0 8px 22px rgba(14,165,233,.35);transition:transform .15s,box-shadow .15s}
+  button:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(99,102,241,.45)}
+  button:active{transform:scale(.97)}
+  @keyframes masuk{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes napas{0%,100%{box-shadow:0 0 0 1px rgba(125,211,252,.25),0 0 0 0 rgba(56,189,248,.35)}50%{box-shadow:0 0 0 1px rgba(125,211,252,.4),0 0 0 14px rgba(56,189,248,0)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head>
 <body><main>
+  <div class="ikon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5.5 12.4a10 10 0 0 1 13 0"/><path d="M9 16a5 5 0 0 1 6 0"/><path d="M12 19.5h.01"/><path d="M3 3l18 18"/></svg></div>
   <h1>Koneksi Terputus</h1>
   <p>Tidak dapat terhubung ke portal. Periksa koneksi internet Anda lalu coba lagi.</p>
   <button id="ulang" type="button">Coba Lagi</button>

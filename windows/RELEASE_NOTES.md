@@ -12,3 +12,5 @@ Portal kelas X DKV 2 dalam jendela desktop, memuat web yang sama dengan aplikasi
 
 **Fitur:** simpan unduhan lewat dialog "Simpan sebagai", notifikasi Windows, salin ke papan klip, tautan luar dibuka di browser, pemulihan otomatis bila tampilan crash, dan pemberitahuan versi baru.
 Pintasan: F5 / Ctrl+R muat ulang, F11 layar penuh, Ctrl +/−/0 zoom.
+
+**Tampilan:** layar pembuka animasi, jendela baru muncul setelah portal siap, bar judul ikut mode gelap/terang web, posisi & ukuran jendela diingat, halaman error bergaya baru, dan banner "Aplikasi ini dibuat oleh pengguna Google Apps Script" otomatis disembunyikan.
