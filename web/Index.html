@@ -17,6 +17,20 @@
     var root = document.documentElement;
     root.classList.add('deua-app');
 
+    /* --- Anti-glitch: backdrop-filter (blur kaca) di WebView sering membuat piksel acak & video berkedip.
+           Di aplikasi blur dimatikan dan kartu kaca dibuat lebih pekat; tampilan lain tetap sama. --- */
+    try {
+      var st = document.createElement('style');
+      st.id = 'deuaAppAntiGlitch';
+      st.textContent =
+        'html.deua-app *,html.deua-app *::before,html.deua-app *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}' +
+        'html.deua-app.theme-glass .surface-card{background:rgba(255,255,255,.94)!important}' +
+        'html.deua-app.theme-glass.dark .surface-card{background:rgba(15,23,42,.95)!important}' +
+        'html.deua-app #vidBrand .vb-card{animation:none!important}' +
+        'html.deua-app video{transform:none!important;filter:none!important}';
+      (document.head || root).appendChild(st);
+    } catch (e) {}
+
     function panggil(nama) {
       try {
         if (typeof N[nama] !== 'function') return false;

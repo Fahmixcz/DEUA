@@ -49,8 +49,7 @@ jobs:
         run: |
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
           cp "$APK" Deua.apk
-          (cd web && zip -q -r ../DEUA-web-appsscript.zip Index.html Code.gs Sosial.gs)
-          ls -la Deua.apk DEUA-web-appsscript.zip
+          ls -la Deua.apk
 
       - name: Upload APK to GitHub Releases
         if: github.event_name != 'pull_request'
@@ -60,8 +59,6 @@ jobs:
           name: DEUA App v1.0.${{ github.run_number }}
           body_path: RELEASE_NOTES.md
           make_latest: true
-          files: |
-            Deua.apk
-            DEUA-web-appsscript.zip
+          files: Deua.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

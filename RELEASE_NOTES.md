@@ -17,7 +17,7 @@
 - Akses file/konten WebView dimatikan.
 
 ## Terhubung dengan web
-- Folder `web/` berisi versi web terbaru (`Index.html`, `Code.gs`, `Sosial.gs`), juga tersedia sebagai `DEUA-web-appsscript.zip`.
+- Folder `web/` berisi versi web terbaru (`Index.html`, `Code.gs`, `Sosial.gs`).
 - Di dalam aplikasi, web kini: menyimpan unduhan (poster, gambar menfess) lewat dialog "Simpan sebagai", menyalin teks ke papan klip, menyesuaikan warna status bar dengan mode gelap/terang web, menyembunyikan tombol unduh aplikasi, dan menampilkan petunjuk bahwa login Google hanya lewat browser (Google memblokir login di WebView).
 - Tombol "Unduh untuk Android" di web selalu menunjuk rilis terbaru (`releases/latest/download/Deua.apk`).
 
