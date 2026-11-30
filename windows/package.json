@@ -1,0 +1,39 @@
+{
+  "name": "deua-windows",
+  "productName": "DEUA",
+  "version": "1.0.0",
+  "description": "DEUA untuk Windows: portal kelas X DKV 2 dalam jendela desktop.",
+  "main": "main.js",
+  "author": "Fahmixcz",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.deua.windows",
+    "productName": "DEUA",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "error.html", "package.json"],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "DEUA",
+      "artifactName": "DEUA-Setup-${version}.exe"
+    },
+    "portable": { "artifactName": "DEUA-Portable-${version}.exe" }
+  }
+}
