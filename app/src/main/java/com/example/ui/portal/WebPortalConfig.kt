@@ -11,6 +11,22 @@ object WebPortalConfig {
   private val IN_APP_SCHEMES = setOf("http", "https", "about", "blob", "data", "javascript")
   private val EXTERNAL_APP_SCHEMES = setOf("tel", "mailto", "sms", "geo", "whatsapp", "market")
 
+  // Hanya situs Google (Apps Script, login, aset) yang boleh tampil di dalam aplikasi.
+  // Situs lain dibuka di browser agar tidak mendapat akses ke jembatan DeuaNative.
+  private val TRUSTED_HOST_SUFFIXES =
+    listOf("google.com", "googleusercontent.com", "gstatic.com", "googleapis.com")
+
+  fun isTrustedHost(url: String?): Boolean {
+    val host = runCatching { Uri.parse(url?.trim().orEmpty()).host }.getOrNull()?.lowercase()
+      ?: return false
+    return TRUSTED_HOST_SUFFIXES.any { host == it || host.endsWith(".$it") }
+  }
+
+  fun isWebUrl(url: String?): Boolean {
+    val scheme = runCatching { Uri.parse(url?.trim().orEmpty()).scheme }.getOrNull()?.lowercase()
+    return scheme == "http" || scheme == "https"
+  }
+
   sealed interface UrlRoute {
     data object LoadInWebView : UrlRoute
     data class OpenExternalApp(val uri: Uri) : UrlRoute

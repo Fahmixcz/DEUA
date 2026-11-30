@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
 import androidx.core.graphics.ColorUtils
+import com.example.BuildConfig
 import com.example.R
 import org.json.JSONObject
 
@@ -20,6 +21,15 @@ class DeuaWebBridge(
 ) {
   private val mainHandler = Handler(Looper.getMainLooper())
 
+  // Info aplikasi untuk web: JSON {"name","versionName","versionCode"}.
+  @JavascriptInterface
+  fun appInfo(): String =
+    JSONObject()
+      .put("name", "DEUA")
+      .put("versionName", BuildConfig.VERSION_NAME)
+      .put("versionCode", BuildConfig.VERSION_CODE)
+      .toString()
+
   @JavascriptInterface
   fun notify(title: String?, body: String?) {
     notify(title, body, false)
@@ -27,8 +37,8 @@ class DeuaWebBridge(
 
   @JavascriptInterface
   fun notify(title: String?, body: String?, important: Boolean) {
-    val safeTitle = title?.trim().orEmpty().ifEmpty { "DEUA" }
-    val safeBody = body?.trim().orEmpty()
+    val safeTitle = title?.trim().orEmpty().take(MAX_TITLE_CHARS).ifEmpty { "DEUA" }
+    val safeBody = body?.trim().orEmpty().take(MAX_BODY_CHARS)
     val isUrgent = important || NotificationHelper.isImportantMessage(safeTitle, safeBody)
     mainHandler.post {
       NotificationHelper.showWebSyncedNotification(
@@ -106,6 +116,10 @@ class DeuaWebBridge(
   @JavascriptInterface
   fun saveDataUrl(dataUrl: String?, fileName: String?, mimeType: String?) {
     if (dataUrl.isNullOrBlank()) return
+    if (dataUrl.length > MAX_DATA_URL_CHARS) {
+      mainHandler.post { onToastMessage(context.getString(R.string.save_file_failed)) }
+      return
+    }
     val safeName = fileName?.trim().takeIf { !it.isNullOrEmpty() } ?: "unduhan_deua"
     val safeMime = mimeType?.trim().takeIf { !it.isNullOrEmpty() } ?: "*/*"
     mainHandler.post { onSaveDataUrlRequested(dataUrl, safeName, safeMime) }
@@ -144,5 +158,11 @@ class DeuaWebBridge(
         }
       }
     }
+  }
+
+  private companion object {
+    const val MAX_TITLE_CHARS = 120
+    const val MAX_BODY_CHARS = 500
+    const val MAX_DATA_URL_CHARS = 40_000_000
   }
 }
