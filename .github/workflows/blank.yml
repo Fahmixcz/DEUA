@@ -3,6 +3,9 @@ name: Build Android APK & Publish Release
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
   pull_request:
     branches: [ main ]
   workflow_dispatch:

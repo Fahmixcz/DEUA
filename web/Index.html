@@ -10,16 +10,34 @@
   (function () {
     var N = null;
     try { N = window.DeuaNative || window.AndroidBridge || null; } catch (e) {}
+    // Aplikasi Windows tidak punya objek DeuaNative; ia dikenali dari User-Agent dan dihubungi lewat postMessage ke jendela utama.
+    if (!N) {
+      var mw = /DEUA-Windows\/([\d.]+)/.exec(navigator.userAgent || '');
+      if (mw) {
+        var kirimWin = function (fn) {
+          try { window.top.postMessage({ deuaNative: true, fn: fn, args: Array.prototype.slice.call(arguments, 1) }, '*'); } catch (e) {}
+        };
+        N = {
+          appInfo: function () { return JSON.stringify({ name: 'DEUA', versionName: mw[1], versionCode: 0, platform: 'windows' }); },
+          saveDataUrl: function (d, n, t) { kirimWin('saveDataUrl', d, n, t); },
+          copyText: function (t) { kirimWin('copyText', t); },
+          share: function (a, b, c) { kirimWin('share', a, b, c); },
+          syncTheme: function (g, b, p) { kirimWin('syncTheme', g, b, p); },
+          notify: function (a, b) { kirimWin('notify', a, b); },
+          vibrate: function () {}
+        };
+      }
+    }
     var info = null;
     try { if (N && typeof N.appInfo === 'function') info = JSON.parse(N.appInfo()); } catch (e) {}
-    window.DEUA_APP = N ? { aktif: true, versi: (info && info.versionName) || '', kode: (info && info.versionCode) || 0 } : { aktif: false, versi: '', kode: 0 };
+    window.DEUA_APP = N ? { aktif: true, versi: (info && info.versionName) || '', kode: (info && info.versionCode) || 0, platform: (info && info.platform) || 'android' } : { aktif: false, versi: '', kode: 0, platform: '' };
     if (!N) return;
     var root = document.documentElement;
     root.classList.add('deua-app');
 
     /* --- Anti-glitch: backdrop-filter (blur kaca) di WebView sering membuat piksel acak & video berkedip.
            Di aplikasi blur dimatikan dan kartu kaca dibuat lebih pekat; tampilan lain tetap sama. --- */
-    try {
+    if (window.DEUA_APP.platform === 'android') try {
       var st = document.createElement('style');
       st.id = 'deuaAppAntiGlitch';
       st.textContent =

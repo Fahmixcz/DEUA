@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>DEUA</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{height:100%;margin:0}
+  body{display:flex;align-items:center;justify-content:center;font-family:Segoe UI,system-ui,sans-serif;background:#0f172a;color:#e2e8f0;text-align:center}
+  main{max-width:360px;padding:24px}
+  h1{font-size:20px;margin:0 0 8px}
+  p{font-size:14px;line-height:1.5;color:#94a3b8;margin:0 0 20px}
+  button{font:inherit;font-weight:700;padding:11px 26px;border:0;border-radius:999px;background:#0ea5e9;color:#fff;cursor:pointer}
+</style></head>
+<body><main>
+  <h1>Koneksi Terputus</h1>
+  <p>Tidak dapat terhubung ke portal. Periksa koneksi internet Anda lalu coba lagi.</p>
+  <button id="ulang" type="button">Coba Lagi</button>
+</main>
+<script>
+  document.getElementById('ulang').addEventListener('click', function () {
+    var u = new URLSearchParams(location.search).get('u') || '';
+    if (u.indexOf('https://script.google.com/') === 0) location.href = u;
+  });
+</script></body></html>

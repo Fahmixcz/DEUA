@@ -16,3 +16,7 @@
 local.properties
 .env
 debug.keystore
+
+# Windows app
+windows/node_modules
+windows/dist
