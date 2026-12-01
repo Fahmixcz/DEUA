@@ -443,6 +443,48 @@ function getPublicData() {
   };
 }
 
+// ---------------------------------------------------------------------
+// INFO APLIKASI (Android / Windows / iOS)
+// Satu-satunya tempat alamat repo rilis diatur. Halaman web membaca daftar unduhan dari sini,
+// jadi kalau repo rilis pindah cukup ubah RILIS_REPO lalu deploy versi baru.
+// Hasil disimpan 10 menit supaya tidak kena batas GitHub. Gagal -> web memakai tautan cadangan.
+// ---------------------------------------------------------------------
+const RILIS_REPO = 'Fahmixcz/DEUA';
+
+function infoAplikasiGAS() {
+  const cache = CacheService.getScriptCache();
+  try {
+    const tersimpan = cache.get('info_aplikasi');
+    if (tersimpan) return JSON.parse(tersimpan);
+  } catch (e) {}
+  const hasil = { success: false, repo: RILIS_REPO, halaman: 'https://github.com/' + RILIS_REPO + '/releases', android: null, windows: null, ios: null };
+  try {
+    const res = UrlFetchApp.fetch('https://api.github.com/repos/' + RILIS_REPO + '/releases?per_page=40', {
+      muteHttpExceptions: true,
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'DEUA-Web' }
+    });
+    if (res.getResponseCode() !== 200) return hasil;
+    const daftar = JSON.parse(res.getContentText()).filter(function (r) { return !r.draft; });
+    const terbaru = function (awalan, tes) {
+      const r = daftar.filter(function (x) { return String(x.tag_name).indexOf(awalan) === 0; })
+        .sort(function (a, b) { return new Date(b.published_at) - new Date(a.published_at); })[0];
+      if (!r) return null;
+      const berkas = function (re) {
+        const a = (r.assets || []).filter(function (x) { return re.test(x.name); })[0];
+        return a ? a.browser_download_url : '';
+      };
+      return { versi: String(r.tag_name).slice(awalan.length), url: r.html_url, berkas: berkas };
+    };
+    const an = terbaru('v', /\.apk$/i), win = terbaru('win-v', /\.exe$/i), io = terbaru('ios-v', /\.ipa$/i);
+    if (an) hasil.android = { versi: an.versi, url: an.berkas(/\.apk$/i) };
+    if (win) hasil.windows = { versi: win.versi, setup: win.berkas(/Setup.*\.exe$/i), portable: win.berkas(/Portable.*\.exe$/i) };
+    if (io) hasil.ios = { versi: io.versi, url: io.berkas(/\.ipa$/i) };
+    hasil.success = !!(hasil.android || hasil.windows || hasil.ios);
+    if (hasil.success) cache.put('info_aplikasi', JSON.stringify(hasil), 600);
+  } catch (e) {}
+  return hasil;
+}
+
 // Ringan: pengunjung tanpa login memakai ini untuk tahu apakah ada perubahan
 function cekVersiPublikGAS() {
   return { success: true, versi: versiPublik_(), appVersi: appVersi_() };
