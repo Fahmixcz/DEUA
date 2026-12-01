@@ -1283,19 +1283,29 @@ function siapkanLatar_() {
   return sheet;
 }
 
+// Warna latar belakang (polos / gradien) pilihan Ketua Kelas
+function warnaLatarBersih_(w) {
+  w = w || {};
+  const hx = (v, d) => /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v).toLowerCase() : d;
+  const c1 = hx(w.c1, '#ffffff');
+  const arah = [0, 45, 90, 135, 180, 225, 270, 315].indexOf(Number(w.arah)) > -1 ? Number(w.arah) : 180;
+  return { mode: w.mode === 'gradien' ? 'gradien' : 'polos', c1: c1, c2: hx(w.c2, c1), arah: arah };
+}
+
 function latarPengaturanBersih_(p) {
   p = p || {};
   return {
     aktif: p.aktif === true,
     opacity: batasAngka_(p.opacity, 20, 90, 65),   // seberapa jelas foto terlihat (%)
     detik: batasAngka_(p.detik, 4, 60, 8),         // lama tiap foto tampil
-    versi: Number(p.versi) || 0
+    versi: Number(p.versi) || 0,
+    warna: warnaLatarBersih_(p.warna)
   };
 }
 
 // Ringan: hanya membaca kolom A-B (tanpa isi foto). Ikut dikirim bersama data publik.
 function bacaLatarMeta_() {
-  const hasil = { aktif: false, opacity: 65, detik: 8, versi: 0, jumlah: 0 };
+  const hasil = { aktif: false, opacity: 65, detik: 8, versi: 0, jumlah: 0, warna: warnaLatarBersih_(null) };
   const sheet = getSS().getSheetByName(SHEET_LATAR);
   if (!sheet || sheet.getLastRow() < 2) return hasil;
   const baris = sheet.getRange(2, 1, Math.min(LATAR_KUNCI.length, sheet.getLastRow() - 1), 2).getValues();
@@ -1352,11 +1362,15 @@ function saveLatarGAS(token, input) {
     if (cek.galat) return cek.galat;
     input = input || {};
     const sheet = siapkanLatar_();
-    const p = latarPengaturanBersih_({ aktif: input.aktif === true, opacity: input.opacity, detik: input.detik });
+    const lama = bacaLatarMeta_();
+    const p = latarPengaturanBersih_({
+      aktif: input.aktif === true, opacity: input.opacity, detik: input.detik,
+      warna: input.warna !== undefined ? input.warna : lama.warna   // warna tetap kalau tidak dikirim
+    });
     p.versi = Date.now();
     sheet.getRange(2, 2).setValue(JSON.stringify(p));
     naikVersi_('tampilan');
-    addLog_(cek.akun.nama, 'Ubah Latar', p.aktif ? 'Latar foto diaktifkan' : 'Latar foto dimatikan');
+    addLog_(cek.akun.nama, 'Ubah Latar', input.warna !== undefined ? 'Warna latar belakang diubah' : (p.aktif ? 'Latar foto diaktifkan' : 'Latar foto dimatikan'));
     return { success: true, meta: bacaLatarMeta_() };
   });
 }
@@ -2381,7 +2395,8 @@ function tanggalLahirValid_(s) {
 // (Daftar pilihan lengkapnya ada di browser; server cukup memastikan isinya aman.)
 const AVATAR_KUNCI = {
   skin: 'w', eyes: 'o', mouth: 'o', hair: 'o', hairC: 'w', hat: 'o', hatC: 'w',
-  top: 'o', topC: 'w', bottom: 'o', bottomC: 'w', shoes: 'o', shoesC: 'w', back: 'o', backC: 'w'
+  top: 'o', topC: 'w', bottom: 'o', bottomC: 'w', shoes: 'o', shoesC: 'w', back: 'o', backC: 'w',
+  eyeC: 'w', brows: 'o', pipi: 'o', acc: 'o', bg: 'o', bgC: 'w'
 };
 
 function avatarBersih_(a) {
