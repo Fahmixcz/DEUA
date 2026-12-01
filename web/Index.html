@@ -1813,7 +1813,7 @@ html.dark .lg-badge { box-shadow: 0 0 0 1.5px rgba(15, 23, 42, .9); }
 </style>
 <style id="ios26Glass">
 /* =====================================================================
-   iOS 26 LIQUID GLASS — blok override (tempel PALING AKHIR di <head>)
+   iOS 26 LIQUID GLASS — blok override (tempel PALING AKHIR, sebelum </body>)
    Hanya aktif di html.theme-glass. Tema "Normal" & "Lucu" tidak tersentuh.
    Mode gelap/terang mengikuti class .dark yang sudah dikelola JS Anda
    (yang default-nya mengikuti prefers-color-scheme perangkat).
@@ -2527,6 +2527,7 @@ html.lite .lgn-lens, html.lite .lgn-card.shake { animation:none; }
     html.dark .kk .kk-pad .kk-sama { color: #fff; background: #1992ff; box-shadow: none; }
     @media (max-width: 360px) { .kk { padding: 18px 16px 22px; } .kk-pad { column-gap: 11px; } .kk-hasil { font-size: 32px; } }
   </style>
+
 </head>
 <body class="antialiased selection:bg-sky-500 selection:text-white">
 
@@ -16807,5 +16808,80 @@ html body #brandBlok { overflow: visible; }
 }
 </style>
 
+<style id="deuaPremium">
+/* ===== DEUA Premium: lapisan akhir untuk semua tema (tempel PALING AKHIR, sebelum </body>) =====
+   Isinya: (1) tampilan lebih mewah per tema, (2) perbaikan kedip/glitch yang umum di HP.
+   Semua aturan memakai variabel & kelas tema yang sudah ada; tidak mengubah logika apa pun. */
+
+/* --- Huruf lebih halus dan tajam --- */
+html body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-feature-settings: "kern", "liga", "calt"; }
+html body :is(h1, h2) { letter-spacing: -.02em; }
+
+/* --- Anti-glitch: lapisan kaca tidak boleh berkedip saat di-scroll atau berganti tema --- */
+html body :is(.surface-card, .surface-sub, .spring-btn) { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+/* blur di dalam blur (kartu kaca berisi kartu kecil kaca) memboroskan GPU dan memunculkan kotak/piksel acak:
+   anak kartu cukup dibuat pekat tipis, hasil visualnya nyaris sama */
+html.theme-glass .surface-card :is(.surface-sub, .surface-card, .surface-input) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.theme-glass .surface-card :is(.surface-sub, .surface-card) { background-color: rgba(255,255,255,.58); }
+html.theme-glass.dark .surface-card :is(.surface-sub, .surface-card) { background-color: rgba(30,41,59,.62); }
+/* gradasi latar tema lucu: "fixed" membuat HP mengulang gambar tiap scroll (patah-patah); lapisan dekorasi tetap fixed */
+@media (hover: none) { html.theme-cute body { background-attachment: scroll; } }
+/* hiasan beranimasi tak berhenti: hormati pengaturan hemat gerak & Mode Kentang */
+@media (prefers-reduced-motion: reduce) { html.theme-cute #publicView section.surface-card::before, html.theme-cute #publicView section.surface-card::after { animation: none; } }
+html.lite.theme-cute #publicView section.surface-card::before, html.lite.theme-cute #publicView section.surface-card::after { animation: none; }
+/* bilah atas di HP sempit: nama gaya cukup ikon, supaya semua tombol muat satu baris dan tidak turun */
+@media (max-width: 480px) {
+  html body :is(#uiThemeLabelPub, #uiThemeLabelApp) { font-size: 0; gap: 0; }
+  html body :is(#uiThemeLabelPub, #uiThemeLabelApp) svg.ikon { width: 16px; height: 16px; }
+}
+
+/* ===================== LIQUID GLASS — mewah ===================== */
+html.theme-glass:not(.lite) body {
+  background:
+    radial-gradient(62% 42% at 8% -4%, rgba(99,102,241,.20), transparent 70%),
+    radial-gradient(50% 40% at 104% 14%, rgba(14,165,233,.17), transparent 70%),
+    radial-gradient(60% 40% at 50% 112%, rgba(217,70,239,.10), transparent 70%),
+    linear-gradient(135deg, #eef4ff 0%, #f5f3ff 48%, #ecfeff 100%);
+}
+html.theme-glass.dark:not(.lite) body {
+  background:
+    radial-gradient(62% 42% at 10% -6%, rgba(99,102,241,.32), transparent 70%),
+    radial-gradient(50% 45% at 100% 12%, rgba(168,85,247,.22), transparent 70%),
+    radial-gradient(60% 40% at 45% 112%, rgba(14,165,233,.14), transparent 70%),
+    radial-gradient(circle at top left, #0f172a 0%, #090d16 55%, #111827 100%);
+}
+html.theme-glass:not(.lite) body .surface-card {
+  border-color: rgba(255,255,255,.85);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(15,23,42,.04), 0 1px 2px rgba(15,23,42,.05), 0 26px 50px -22px rgba(49,46,129,.26);
+}
+html.theme-glass.dark:not(.lite) body .surface-card {
+  border-color: rgba(255,255,255,.13);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.20), inset 0 0 0 1px rgba(255,255,255,.025), 0 1px 2px rgba(0,0,0,.4), 0 30px 60px -24px rgba(0,0,0,.75);
+}
+
+/* ===================== NORMAL — bersih & premium ===================== */
+html.theme-normal body { background: linear-gradient(180deg, #f8fafc 0%, #eef2f8 100%); }
+html.theme-normal.dark body { background: linear-gradient(180deg, #0b1020 0%, #0f172a 100%); }
+html.theme-normal body .surface-card { border: 1px solid rgba(15,23,42,.07); box-shadow: 0 1px 2px rgba(15,23,42,.05), 0 14px 34px -18px rgba(15,23,42,.20); }
+html.theme-normal.dark body .surface-card { border-color: rgba(255,255,255,.09); box-shadow: 0 1px 2px rgba(0,0,0,.35), 0 18px 40px -20px rgba(0,0,0,.7); }
+
+/* ===== Tombol utama & judul: kilau halus (glass + normal) ===== */
+html:is(.theme-glass, .theme-normal) body :is(button, a)[class*="bg-gradient-to"][class*="from-sky-500"] {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(30,27,75,.18), 0 10px 22px -10px rgba(79,70,229,.7);
+  letter-spacing: .01em;
+}
+html:is(.theme-glass, .theme-normal) body #heroHighlight {
+  background-image: linear-gradient(90deg, #0ea5e9 0%, #6366f1 55%, #a855f7 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent;
+}
+html.dark:is(.theme-glass, .theme-normal) body #heroHighlight { background-image: linear-gradient(90deg, #7dd3fc 0%, #a5b4fc 55%, #e9a8ff 100%); }
+
+/* ===================== TEMA LUCU — hangat & berkilau ===================== */
+html.theme-cute body :is(button, a)[class*="bg-gradient-to"] {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 18px -8px color-mix(in srgb, var(--a1) 75%, transparent);
+}
+html.theme-cute body .surface-card { box-shadow: 0 6px 0 -2px var(--line), 0 22px 36px -22px color-mix(in srgb, var(--a1) 40%, transparent); }
+html.theme-cute.dark body .surface-card { box-shadow: 0 6px 0 -2px var(--line), 0 24px 40px -22px rgba(0,0,0,.65); }
+</style>
 </body>
 </html>
