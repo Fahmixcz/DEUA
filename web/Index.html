@@ -2552,7 +2552,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
        ===================================================================== -->
   <div id="deuaLoadScreen" role="status" aria-live="polite" aria-label="Memuat website">
     <div class="dl-box">
-      <div class="dl-logo"><span class="dl-ring"></span><span class="dl-tile">DKV2</span></div>
+      <div class="dl-logo"><span class="dl-ring"></span><span class="dl-tile"><span class="dl-tx">DKV2</span></span></div>
       <div class="dl-title">X DKV 2</div>
       <div class="dl-sub">SMKN 9 Bandung</div>
       <div class="dl-bar" aria-hidden="true"><i id="dlFill"></i></div>
@@ -2564,9 +2564,25 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
     html.dl-lock, html.dl-lock body { overflow: hidden !important; }
     #deuaLoadScreen { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center;
       padding: 24px; box-sizing: border-box; font-family: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: radial-gradient(120% 90% at 20% 0%, #e0f2fe 0%, #eef2ff 55%, #f8fafc 100%); color: #0f172a;
-      transition: opacity .45s ease, visibility .45s ease; }
-    html.dark #deuaLoadScreen { background: radial-gradient(120% 90% at 20% 0%, #172554 0%, #0b1020 60%, #05070f 100%); color: #f1f5f9; }
+      color: #0f172a; transition: opacity .45s ease, visibility .45s ease; }
+    #deuaLoadScreen::before { content: ''; position: absolute; inset: 0; z-index: -1; transition: opacity .62s ease .08s;
+      background: radial-gradient(120% 90% at 20% 0%, #e0f2fe 0%, #eef2ff 55%, #f8fafc 100%); }
+    html.dark #deuaLoadScreen { color: #f1f5f9; }
+    html.dark #deuaLoadScreen::before { background: radial-gradient(120% 90% at 20% 0%, #172554 0%, #0b1020 60%, #05070f 100%); }
+    /* logo terbang ke pojok atas (header) saat loading selesai */
+    #deuaLoadScreen.dl-fly { pointer-events: none; }
+    #deuaLoadScreen.dl-fly::before { opacity: 0; }
+    #deuaLoadScreen.dl-fly .dl-ring, #deuaLoadScreen.dl-fly .dl-title, #deuaLoadScreen.dl-fly .dl-sub,
+    #deuaLoadScreen.dl-fly .dl-bar, #deuaLoadScreen.dl-fly .dl-row, #deuaLoadScreen.dl-fly .dl-skip { opacity: 0; transition: opacity .28s ease; }
+    #deuaLoadScreen .dl-tile { overflow: hidden; }
+    #deuaLoadScreen .dl-tile::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .6s ease .1s;
+      background: linear-gradient(135deg, #0ea5e9, #4f46e5); }
+    #deuaLoadScreen .dl-tx { position: relative; z-index: 1; transition: color .5s ease .1s; }
+    #deuaLoadScreen .dl-tile.dl-jalan { animation: none; z-index: 5; transform: none;
+      transition: left .72s cubic-bezier(.65,0,.15,1), top .72s cubic-bezier(.65,0,.15,1), width .72s cubic-bezier(.65,0,.15,1), height .72s cubic-bezier(.65,0,.15,1),
+        border-radius .72s ease, font-size .72s ease, box-shadow .72s ease; }
+    #deuaLoadScreen .dl-tile.dl-jalan::before { opacity: 1; }
+    #deuaLoadScreen .dl-tile.dl-jalan .dl-tx { color: #fff; }
     #deuaLoadScreen.dl-out { opacity: 0; visibility: hidden; pointer-events: none; }
     #deuaLoadScreen .dl-box { width: min(320px, 100%); text-align: center; }
     #deuaLoadScreen .dl-logo { position: relative; width: 88px; height: 88px; margin: 0 auto 16px; }
@@ -2689,11 +2705,43 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
         }, 450);
       }
     }
+    // logo di tengah terbang menuju logo di header (pojok atas), lalu layar loading hilang
+    function targetLogo() {
+      var ids = ['brandLogo', 'headerAvatar'];
+      for (var i = 0; i < ids.length; i++) {
+        var n = document.getElementById(ids[i]);
+        if (!n) continue;
+        var r = n.getBoundingClientRect();
+        if (r.width > 12 && r.height > 12 && r.bottom > 0 && r.top < innerHeight * 0.5) return n;
+      }
+      return null;
+    }
+    function terbang(tile, tgt) {
+      var a = tile.getBoundingClientRect(), b = tgt.getBoundingClientRect(), cs = getComputedStyle(tgt);
+      tgt.style.opacity = '0';
+      tile.style.cssText = 'position:fixed;inset:auto;margin:0;left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;height:' + a.height + 'px;';
+      void tile.offsetWidth;
+      el.classList.add('dl-fly'); tile.classList.add('dl-jalan');
+      var rad = parseFloat(cs.borderTopLeftRadius) || 0;
+      tile.style.left = b.left + 'px'; tile.style.top = b.top + 'px'; tile.style.width = b.width + 'px'; tile.style.height = b.height + 'px';
+      tile.style.borderRadius = Math.min(rad, b.width / 2) + 'px'; tile.style.fontSize = (parseFloat(cs.fontSize) || 12) + 'px';
+      tile.style.boxShadow = '0 4px 10px -4px rgba(30,64,175,.5)';
+      setTimeout(function () { tgt.style.transition = 'opacity .12s'; tgt.style.opacity = ''; bersih(); setTimeout(function () { tgt.style.transition = ''; }, 200); }, 780);
+    }
+    function bersih() {
+      root.classList.remove('dl-lock');
+      if (el.parentNode) el.parentNode.removeChild(el);
+      var st = document.getElementById('deuaLoaderCss'); if (st && st.parentNode) st.parentNode.removeChild(st);
+      try { window.dispatchEvent(new Event('deua:siap')); } catch (e) {}
+    }
     function selesai() {
       if (closed) return; closed = true;
       fill.style.width = '100%'; pctEl.textContent = '100%';
       try { if (mo) mo.disconnect(); } catch (e) {}
       clearInterval(tick);
+      var tile = el.querySelector('.dl-tile'), tgt = null;
+      try { tgt = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? null : targetLogo(); } catch (e) {}
+      if (tile && tgt) { terbang(tile, tgt); return; }
       el.classList.add('dl-out');
       setTimeout(function () {
         root.classList.remove('dl-lock');
