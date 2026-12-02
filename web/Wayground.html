@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2d1170">
+<title>Wayground - Kuis Interaktif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- =====================================================================
+  WAYGROUND  -  platform kuis interaktif (satu file, tanpa backend)
+  Struktur file:
+    1. <style>   : desain (token warna, layout, komponen, animasi)
+    2. <body>    : 4 tampilan (Beranda & Join, Dashboard, Gameplay, Hasil)
+    3. <script>  : (A) KONFIGURASI API CLAUDE   <- sambungkan API di sini
+                   (B) data mock/demo
+                   (C) penyimpanan, (D) generator AI, (E) UI, (F) gameplay, (G) hasil
+  Cara pakai: buka file ini di browser. PIN demo: 123456
+====================================================================== -->
+
+<style>
+/* ========== 1. TOKEN DESAIN ========== */
+:root{
+  --p950:#160839; --p900:#1e0b4b; --p800:#2d1170; --p700:#4c1d95; --p600:#6d28d9; --p500:#8b5cf6; --p300:#c4b5fd; --p100:#ede9fe;
+  --blue:#2563eb; --blue2:#3b82f6; --green:#16a34a; --green2:#22c55e; --yellow:#eab308; --yellow2:#facc15; --red:#dc2626; --red2:#ef4444;
+  --ink:#1b1038; --muted:#6b6490; --card:#ffffff; --line:rgba(255,255,255,.16);
+  --r-lg:28px; --r-md:20px; --r-sm:14px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{min-height:100vh;min-height:100dvh;font-family:var(--font);color:#fff;background:var(--p900);overflow-x:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer;border:0;background:none}
+svg.i{width:1.15em;height:1.15em;flex:none;fill:currentColor}
+.hidden{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--yellow2);outline-offset:3px;border-radius:12px}
+
+/* latar bergradasi + bentuk melayang */
+.bg{position:fixed;inset:0;z-index:-1;background:
+  radial-gradient(900px 600px at 15% -10%,#6d28d9 0%,transparent 60%),
+  radial-gradient(800px 600px at 100% 10%,#2563eb55 0%,transparent 55%),
+  radial-gradient(700px 500px at 50% 120%,#a21caf55 0%,transparent 60%),
+  linear-gradient(180deg,var(--p800),var(--p950))}
+.bg i{position:absolute;display:block;opacity:.16;animation:float 14s ease-in-out infinite}
+.bg i:nth-child(1){left:8%;top:18%;width:64px;height:64px;background:var(--blue2);border-radius:18px;transform:rotate(18deg)}
+.bg i:nth-child(2){right:10%;top:12%;width:52px;height:52px;background:var(--yellow2);border-radius:50%;animation-delay:-4s}
+.bg i:nth-child(3){left:14%;bottom:12%;width:0;height:0;background:none;border-left:34px solid transparent;border-right:34px solid transparent;border-bottom:60px solid var(--green2);animation-delay:-7s}
+.bg i:nth-child(4){right:16%;bottom:16%;width:58px;height:58px;background:var(--red2);border-radius:14px;transform:rotate(45deg);animation-delay:-2s}
+@keyframes float{0%,100%{translate:0 0}50%{translate:0 -22px}}
+
+/* ========== 2. KOMPONEN UMUM ========== */
+.wrap{width:min(1120px,100% - 32px);margin-inline:auto}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:-.02em}
+.brand .logo{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,var(--p500),var(--blue2));box-shadow:0 10px 24px -10px #000a,inset 0 1px 0 #fff6}
+.brand small{display:block;font-size:11px;font-weight:600;opacity:.7;letter-spacing:.02em;margin-top:-2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 22px;border-radius:16px;font-weight:800;font-size:15px;white-space:nowrap;transition:transform .15s var(--ease),box-shadow .25s,filter .25s,background .25s;position:relative}
+.btn:active{transform:translateY(2px) scale(.98)}
+.btn[disabled]{opacity:.55;pointer-events:none}
+.btn.pri{color:var(--ink);background:linear-gradient(180deg,#fde047,#facc15);box-shadow:0 5px 0 #ca8a04,0 14px 24px -10px #0008}
+.btn.pri:active{box-shadow:0 2px 0 #ca8a04}
+.btn.sec{background:rgba(255,255,255,.14);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.btn.sec:hover{background:rgba(255,255,255,.22)}
+.btn.vio{background:linear-gradient(180deg,var(--p500),var(--p600));box-shadow:0 5px 0 #4c1d95,0 14px 24px -10px #0008}
+.btn.vio:active{box-shadow:0 2px 0 #4c1d95}
+.btn.danger{background:rgba(239,68,68,.18);color:#fecaca}
+.btn.sm{min-height:40px;padding:0 14px;font-size:13px;border-radius:13px}
+.glass{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.07));border:1px solid var(--line);border-radius:var(--r-lg);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);box-shadow:0 30px 60px -30px #000b,inset 0 1px 0 #fff3}
+.paper{background:var(--card);color:var(--ink);border-radius:var(--r-lg);box-shadow:0 24px 50px -24px #000c}
+.view{animation:enter .5s var(--ease) both}
+@keyframes enter{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+label.lbl{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin-bottom:8px}
+.field{width:100%;min-height:52px;padding:0 16px;border-radius:16px;border:2px solid rgba(255,255,255,.18);background:rgba(8,3,28,.35);font-weight:700;font-size:16px;outline:0;transition:border-color .2s,box-shadow .2s}
+.field::placeholder{color:#fff8}
+.field:focus{border-color:var(--yellow2);box-shadow:0 0 0 4px #facc1533}
+select.field{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);background-position:calc(100% - 22px) 52%,calc(100% - 16px) 52%;background-size:6px 6px;background-repeat:no-repeat}
+select.field option{color:#111}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;padding:13px 20px;border-radius:16px;background:#fff;color:var(--ink);font-weight:800;font-size:14px;box-shadow:0 20px 40px -12px #000a;transition:.35s var(--ease);z-index:90;max-width:calc(100% - 32px);text-align:center;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:#fee2e2;color:#991b1b}
+
+/* ========== BERANDA & JOIN ========== */
+.hero{display:grid;place-items:center;text-align:center;padding:clamp(20px,6vh,64px) 0 40px}
+.hero h1{font-size:clamp(34px,6.5vw,64px);line-height:1.04;letter-spacing:-.035em;font-weight:800;max-width:15ch}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--yellow2),#fb923c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{margin:14px auto 28px;max-width:46ch;opacity:.85;font-size:clamp(15px,2.4vw,18px);line-height:1.55;font-weight:600}
+.join{width:min(520px,100%);padding:clamp(18px,4vw,30px);display:grid;gap:14px}
+.pin{width:100%;height:84px;text-align:center;font-weight:800;font-size:clamp(34px,9vw,48px);letter-spacing:.32em;padding-left:.32em;border-radius:22px;border:3px solid rgba(255,255,255,.25);background:rgba(8,3,28,.45);outline:0;font-variant-numeric:tabular-nums;transition:.2s}
+.pin::placeholder{color:#fff4;letter-spacing:.22em}
+.pin:focus{border-color:var(--yellow2);box-shadow:0 0 0 6px #facc1530}
+.pin.bad{animation:shake .4s;border-color:var(--red2)}
+@keyframes shake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.hint{font-size:13px;opacity:.75;font-weight:600}
+.hint b{color:var(--yellow2)}
+.found{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.4);text-align:left;font-weight:700;font-size:14px}
+.found small{display:block;opacity:.75;font-weight:600}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px;width:min(860px,100%)}
+.feat div{padding:18px;border-radius:22px;text-align:left}
+.feat b{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:6px}
+.feat span{font-size:13px;opacity:.8;line-height:1.5;font-weight:500}
+.chip-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none}
+@media(max-width:720px){.feat{grid-template-columns:1fr}}
+
+/* ========== DASHBOARD ========== */
+.dash{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start;padding-bottom:50px}
+@media(max-width:900px){.dash{grid-template-columns:1fr}}
+.panel{padding:22px}
+.panel h2{font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.panel .sub{font-size:13px;opacity:.75;margin-bottom:18px;font-weight:600;line-height:1.5}
+.form{display:grid;gap:16px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:5px;border-radius:16px;background:rgba(8,3,28,.4)}
+.seg button{min-height:42px;border-radius:12px;font-weight:800;font-size:13px;transition:.2s;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:linear-gradient(180deg,var(--p500),var(--p600));box-shadow:0 6px 14px -6px #000a,inset 0 1px 0 #fff4}
+.range{display:flex;align-items:center;gap:14px}
+.range input{flex:1;accent-color:var(--yellow2);height:6px}
+.range output{min-width:46px;text-align:center;font-weight:800;font-size:18px;background:rgba(8,3,28,.4);border-radius:12px;padding:6px 0}
+.mode{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;padding:9px 12px;border-radius:12px;background:rgba(250,204,21,.12);border:1px solid rgba(250,204,21,.35);line-height:1.4}
+.mode.live{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.4)}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid #0003;border-top-color:var(--ink);animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.list{display:grid;gap:12px}
+.empty{padding:34px 18px;text-align:center;opacity:.8;font-weight:600;font-size:14px;border:2px dashed var(--line);border-radius:var(--r-md);line-height:1.6}
+.qcard{padding:16px;border-radius:var(--r-md);background:rgba(8,3,28,.35);border:1px solid var(--line);display:grid;gap:10px}
+.qcard .row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.qcard h3{font-size:15px;line-height:1.4;font-weight:800}
+.qcard ol{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0}
+.qcard li{font-size:12.5px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.08);font-weight:600;line-height:1.35}
+.qcard li.ok{background:rgba(34,197,94,.28);outline:1px solid #22c55e88}
+@media(max-width:520px){.qcard ol{grid-template-columns:1fr}}
+.quiz-item{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--r-md);background:rgba(8,3,28,.35);border:1px solid var(--line);flex-wrap:wrap}
+.quiz-item .meta{flex:1;min-width:160px}
+.quiz-item h3{font-size:15px;font-weight:800;line-height:1.3}
+.quiz-item p{font-size:12px;opacity:.75;font-weight:600;margin-top:2px}
+.pinbadge{font-weight:800;letter-spacing:.18em;padding:8px 12px;border-radius:12px;background:rgba(250,204,21,.16);color:var(--yellow2);font-variant-numeric:tabular-nums;font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.icon-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.12);transition:.2s}
+.icon-btn:hover{background:rgba(255,255,255,.22)}
+.icon-btn.del:hover{background:rgba(239,68,68,.4)}
+
+/* ========== GAMEPLAY ========== */
+.play{display:grid;grid-template-rows:auto 1fr;min-height:100dvh;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.hud{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 0 8px}
+.hud .pills{display:flex;gap:8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:14px;background:rgba(255,255,255,.14);border:1px solid var(--line);font-weight:800;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.streak{transition:.3s var(--ease)}
+.pill.streak.on{background:linear-gradient(135deg,#fb923c,#ef4444);border-color:transparent;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.prog{height:12px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+.prog i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--green2),var(--yellow2));transition:width .6s var(--ease)}
+.progtxt{font-size:12px;font-weight:800;opacity:.8;margin-top:6px;display:flex;justify-content:space-between}
+.timer{position:relative;width:62px;height:62px;flex:none}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer circle{fill:none;stroke-width:7}
+.timer .tr{stroke:rgba(255,255,255,.18)}
+.timer .pg{stroke:var(--yellow2);stroke-linecap:round;transition:stroke .3s}
+.timer.low .pg{stroke:var(--red2)}
+.timer.low{animation:pulse .6s ease-in-out infinite}
+.timer b{position:absolute;inset:0;display:grid;place-items:center;font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+.stage{display:grid;grid-template-rows:auto 1fr;gap:16px;align-content:center;width:min(980px,100%);margin:0 auto;padding:8px 0}
+.qbox{padding:clamp(20px,4vw,38px);text-align:center;min-height:clamp(130px,22vh,220px);display:grid;place-items:center;animation:enter .45s var(--ease) both}
+.qbox .tag{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--p600);margin-bottom:10px}
+.qbox h2{font-size:clamp(20px,3.6vw,32px);line-height:1.3;letter-spacing:-.02em;font-weight:800}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.8vw,16px)}
+@media(max-width:620px){.opts{grid-template-columns:1fr}}
+.opt{position:relative;display:flex;align-items:center;gap:14px;min-height:clamp(76px,13vh,118px);padding:14px 18px;border-radius:22px;text-align:left;font-weight:800;font-size:clamp(15px,2.2vw,20px);line-height:1.3;color:#fff;overflow:hidden;transition:transform .2s var(--ease),filter .3s,opacity .3s,box-shadow .2s;animation:enter .5s var(--ease) both}
+.opt:nth-child(2){animation-delay:.05s}.opt:nth-child(3){animation-delay:.1s}.opt:nth-child(4){animation-delay:.15s}
+.opt .shape{width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
+.opt .shape svg{width:22px;height:22px}
+.opt .key{position:absolute;right:12px;top:8px;font-size:11px;font-weight:800;opacity:.6}
+.opt[data-c="0"]{background:linear-gradient(180deg,var(--blue2),var(--blue));box-shadow:0 6px 0 #1e40af}
+.opt[data-c="1"]{background:linear-gradient(180deg,var(--green2),var(--green));box-shadow:0 6px 0 #166534}
+.opt[data-c="2"]{background:linear-gradient(180deg,var(--yellow2),#ca8a04);box-shadow:0 6px 0 #854d0e;color:#2a1a00}
+.opt[data-c="3"]{background:linear-gradient(180deg,var(--red2),var(--red));box-shadow:0 6px 0 #991b1b}
+.opt:hover:not([disabled]){transform:translateY(-3px)}
+.opt:active:not([disabled]){transform:translateY(4px);box-shadow:0 1px 0 #0006}
+.opt[disabled]{cursor:default}
+.opt.dim{filter:grayscale(.85) brightness(.7);opacity:.55}
+.opt.right{animation:pop .5s var(--ease);outline:5px solid #fff;outline-offset:-5px}
+.opt.right::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#fff5,transparent 70%)}
+.opt.wrong{animation:shake .4s}
+@keyframes pop{0%{transform:scale(.96)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+.fb{display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:22px;flex-wrap:wrap;animation:enter .4s var(--ease) both}
+.fb.ok{background:linear-gradient(135deg,#15803d,#16a34a)}
+.fb.no{background:linear-gradient(135deg,#b91c1c,#dc2626)}
+.fb .msg{flex:1;min-width:200px}
+.fb .msg b{display:block;font-size:18px}
+.fb .msg span{font-size:13px;opacity:.92;font-weight:600;line-height:1.45;display:block;margin-top:2px}
+.fb .pts{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.floater{position:fixed;font-weight:800;font-size:22px;color:var(--yellow2);pointer-events:none;z-index:70;text-shadow:0 2px 10px #000a;animation:rise 1.1s var(--ease) forwards}
+@keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-70px)}}
+
+/* ========== HASIL ========== */
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:10px 0 60px;align-items:start}
+@media(max-width:860px){.res{grid-template-columns:1fr}}
+.score-card{padding:28px;text-align:center}
+.medal{width:96px;height:96px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#fde047,#f97316);box-shadow:0 14px 30px -10px #f97316aa,inset 0 2px 0 #fff8;color:#4a2300;animation:pop .8s var(--ease)}
+.medal svg{width:50px;height:50px}
+.score-card h2{font-size:clamp(22px,4vw,30px);letter-spacing:-.02em}
+.big{font-size:clamp(52px,12vw,84px);font-weight:800;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff,var(--p300));-webkit-background-clip:text;background-clip:text;color:transparent;margin:6px 0 2px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}
+.stat{padding:14px;border-radius:18px;background:rgba(8,3,28,.4)}
+.stat b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;opacity:.75;font-weight:700}
+.acc-ring{--v:0;width:100%;height:10px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:8px}
+.acc-ring i{display:block;height:100%;width:calc(var(--v)*1%);background:linear-gradient(90deg,var(--green2),var(--yellow2));border-radius:99px;transition:width 1.2s var(--ease)}
+.lb{padding:22px}
+.lb h2{font-size:20px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.lb ol{list-style:none;padding:0;display:grid;gap:8px}
+.lb li{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;padding:11px 14px;border-radius:16px;background:rgba(8,3,28,.35);font-weight:700;animation:enter .5s var(--ease) both}
+.lb li.me{background:linear-gradient(135deg,var(--p600),var(--p500));outline:2px solid var(--yellow2)}
+.lb .rk{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;background:rgba(255,255,255,.14)}
+.lb li:nth-child(1) .rk{background:linear-gradient(135deg,#fde047,#f59e0b);color:#3b2200}
+.lb li:nth-child(2) .rk{background:linear-gradient(135deg,#e5e7eb,#9ca3af);color:#1f2937}
+.lb li:nth-child(3) .rk{background:linear-gradient(135deg,#fdba74,#c2410c);color:#2b1000}
+.lb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .sc{font-variant-numeric:tabular-nums}
+.lb .gap{text-align:center;opacity:.6;letter-spacing:.4em;background:none!important;grid-template-columns:1fr}
+.review{margin-top:16px;display:grid;gap:8px}
+.rv{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:rgba(8,3,28,.35);font-size:13px;font-weight:600;line-height:1.45;text-align:left}
+.rv .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none}
+.rv .dot.y{background:var(--green)}.rv .dot.n{background:var(--red)}
+.rv small{display:block;opacity:.75;margin-top:2px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:80}
+@media(max-width:620px){
+.hud{grid-template-columns:auto 1fr auto;grid-template-areas:"q pills pills" "prog prog prog";row-gap:10px}
+.hud>.icon-btn{grid-area:q}.hud>div:nth-child(2){grid-area:prog;order:3}.hud .pills{grid-area:pills;justify-content:flex-end}
+.opt{min-height:64px;padding:10px 14px}.opt .shape{width:36px;height:36px}.qbox{min-height:110px}
+.fb{position:sticky;bottom:8px;box-shadow:0 14px 30px -10px #000c}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.bg i{animation:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<!-- Sprite ikon (tanpa emoji) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-tri" viewBox="0 0 24 24"><path d="M12 3 22 20H2z"/></symbol>
+  <symbol id="i-dia" viewBox="0 0 24 24"><path d="M12 1.5 22.5 12 12 22.5 1.5 12z"/></symbol>
+  <symbol id="i-cir" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></symbol>
+  <symbol id="i-sq" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12.6 2c.5 3-1.2 4.6-2.7 6.3C8.4 10 7 11.800 7 14.500 7 18 9.200 21 12.500 21c3.300 0 5.500-2.700 5.500-6 0-2.400-1.100-4.300-2.300-5.600-.2 1.200-.8 2-1.600 2.400.5-2.900-.3-6.200-1.500-9.800z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.200l3.800 2.300-.8 1.300L11 13V7z"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.900V17h3v3H8v-3h3v-2.100A5 5 0 0 1 8.300 12H8a4 4 0 0 1-4-4V5h3zm-1 4v1a2 2 0 0 0 1 1.700V7zm12 0h-1v2.700A2 2 0 0 0 18 8z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2l2.200 6.300L20.500 10.500 14.200 12.700 12 19l-2.200-6.300L3.500 10.500 9.800 8.300zM19 15l1 2.600 2.600 1-2.600 1L19 23l-1-2.600-2.600-1 2.600-1z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9.500 16.600 4.900 12l-1.900 1.900 6.500 6.500L21 8.900 19.100 7z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M19 6.400 17.600 5 12 10.600 6.400 5 5 6.400 10.600 12 5 17.600 6.400 19 12 13.400 17.600 19 19 17.600 13.400 12z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM19 4h-3.500l-1-1h-5l-1 1H5v2h14z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m12 4-1.400 1.400 5.600 5.600H4v2h12.200l-5.600 5.600L12 20l8-8z"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M17.700 6.300A8 8 0 1 0 19.900 14h-2.100a6 6 0 1 1-1.500-6.300L13 11h8V3z"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><path d="M5 9h4v11H5zm5-5h4v16h-4zm5 8h4v8h-4z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+</svg>
+
+<main class="wrap">
+
+<!-- ================= TAMPILAN 1: BERANDA & JOIN ================= -->
+<section id="view-home" class="view">
+  <header class="top">
+    <div class="brand"><span class="logo"><svg class="i" style="width:24px;height:24px"><use href="#i-spark"/></svg></span>
+      <span>Wayground<small>X DKV 2 &middot; SMKN 9 Bandung</small></span></div>
+    <button class="btn sec" data-go="dash"><svg class="i"><use href="#i-plus"/></svg><span>Dashboard Pembuat Kuis</span></button>
+  </header>
+
+  <div class="hero">
+    <h1>Belajar jadi <em>seru</em> seperti main game</h1>
+    <p class="lead">Masukkan kode PIN dari gurumu untuk langsung bergabung. Tanpa login, tanpa ribet.</p>
+
+    <form id="joinForm" class="glass join" autocomplete="off" novalidate>
+      <div id="stepPin" style="display:grid;gap:14px">
+        <label class="lbl" for="pin" style="text-align:center;margin:0">Kode PIN Permainan</label>
+        <input id="pin" class="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" aria-describedby="pinHint" autofocus>
+        <button class="btn pri" type="submit" id="pinBtn" style="min-height:56px;font-size:17px">Gabung <svg class="i"><use href="#i-arrow"/></svg></button>
+        <p class="hint" id="pinHint">Coba PIN demo: <b>123456</b></p>
+      </div>
+      <div id="stepName" class="hidden" style="display:grid;gap:14px">
+        <div class="found"><svg class="i" style="width:26px;height:26px;color:#4ade80"><use href="#i-check"/></svg><div><span id="foundTitle">Kuis ditemukan</span><small id="foundMeta"></small></div></div>
+        <div><label class="lbl" for="nick">Nama panggilanmu</label>
+          <input id="nick" class="field" maxlength="16" placeholder="contoh: Aqil" style="text-align:center;font-size:18px"></div>
+        <button class="btn pri" type="submit" style="min-height:56px;font-size:17px"><svg class="i"><use href="#i-play"/></svg> Mulai Kuis</button>
+        <button class="btn sec sm" type="button" id="backPin">Ganti PIN</button>
+      </div>
+    </form>
+
+    <div class="feat">
+      <div class="glass"><b><span class="chip-ic" style="background:var(--blue2)"><svg class="i"><use href="#i-bolt"/></svg></span>Cepat = poin besar</b><span>Semakin cepat menjawab, semakin tinggi skormu.</span></div>
+      <div class="glass"><b><span class="chip-ic" style="background:#f97316"><svg class="i"><use href="#i-flame"/></svg></span>Streak beruntun</b><span>Jawab benar berturut-turut untuk bonus ekstra.</span></div>
+      <div class="glass"><b><span class="chip-ic" style="background:var(--green)"><svg class="i"><use href="#i-board"/></svg></span>Leaderboard</b><span>Lihat peringkatmu dan akurasi di akhir kuis.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TAMPILAN 2: DASHBOARD ================= -->
+<section id="view-dash" class="view hidden">
+  <header class="top">
+    <div class="brand"><span class="logo"><svg class="i" style="width:24px;height:24px"><use href="#i-spark"/></svg></span><span>Dashboard<small>Pembuat Kuis</small></span></div>
+    <button class="btn sec" data-go="home"><svg class="i"><use href="#i-home"/></svg><span>Beranda</span></button>
+  </header>
+
+  <div class="dash">
+    <form id="genForm" class="glass panel form" novalidate>
+      <div><h2><svg class="i" style="color:var(--yellow2)"><use href="#i-spark"/></svg>AI Quiz Generator</h2>
+        <p class="sub">Tulis topik, pilih tingkat kesulitan, lalu biarkan AI menyusun soalnya.</p></div>
+      <div><label class="lbl" for="topic">Topik kuis</label>
+        <input id="topic" class="field" maxlength="80" placeholder="contoh: Prinsip desain, Tata surya, Sejarah" required></div>
+      <div><span class="lbl">Tingkat kesulitan</span>
+        <div class="seg" id="diffSeg" role="group" aria-label="Tingkat kesulitan">
+          <button type="button" data-v="mudah" aria-pressed="false">Mudah</button>
+          <button type="button" data-v="sedang" aria-pressed="true">Sedang</button>
+          <button type="button" data-v="sulit" aria-pressed="false">Sulit</button></div></div>
+      <div><label class="lbl" for="count">Jumlah soal</label>
+        <div class="range"><input id="count" type="range" min="3" max="15" value="8"><output id="countOut" for="count">8</output></div></div>
+      <div><label class="lbl" for="secs">Waktu per soal</label>
+        <select id="secs" class="field"><option value="10">10 detik</option><option value="20" selected>20 detik</option><option value="30">30 detik</option><option value="45">45 detik</option></select></div>
+      <div id="modeBox" class="mode"></div>
+      <button class="btn pri" type="submit" id="genBtn" style="min-height:54px"><svg class="i"><use href="#i-spark"/></svg><span>Buat Kuis dengan AI</span></button>
+    </form>
+
+    <div style="display:grid;gap:20px;min-width:0">
+      <div class="glass panel" id="draftPanel" hidden>
+        <h2>Pratinjau Kuis</h2>
+        <p class="sub" id="draftSub"></p>
+        <div class="list" id="draftList"></div>
+        <div class="acts" style="margin-top:16px">
+          <button class="btn pri" id="saveDraft"><svg class="i"><use href="#i-check"/></svg>Simpan &amp; Dapatkan PIN</button>
+          <button class="btn sec" id="discardDraft">Buang</button></div>
+      </div>
+      <div class="glass panel">
+        <h2><svg class="i"><use href="#i-board"/></svg>Kuis Saya</h2>
+        <p class="sub">Bagikan PIN ke siswa. Siswa bergabung dari halaman beranda.</p>
+        <div class="list" id="quizList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TAMPILAN 3: GAMEPLAY ================= -->
+<section id="view-play" class="view play hidden" aria-live="off">
+  <div class="stage-wrap">
+    <div class="hud">
+      <button class="icon-btn" id="quitBtn" aria-label="Keluar dari kuis"><svg class="i"><use href="#i-x"/></svg></button>
+      <div><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progBar"><i id="progFill"></i></div>
+        <div class="progtxt"><span id="progTxt">Soal 1 / 1</span><span id="quizName"></span></div></div>
+      <div class="pills">
+        <span class="pill streak" id="streakPill" title="Streak"><svg class="i"><use href="#i-flame"/></svg><span id="streakVal">0</span></span>
+        <span class="pill" title="Skor"><svg class="i" style="color:var(--yellow2)"><use href="#i-bolt"/></svg><span id="scoreVal">0</span></span>
+        <div class="timer" id="timer"><svg viewBox="0 0 64 64"><circle class="tr" cx="32" cy="32" r="27"/><circle class="pg" id="timerArc" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="0"/></svg><b id="timerNum">20</b></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="paper qbox" id="qbox"><div><div class="tag" id="qtag"></div><h2 id="qtext"></h2></div></div>
+      <div>
+        <div class="opts" id="opts" role="group" aria-label="Pilihan jawaban"></div>
+        <div id="fbSlot" style="margin-top:14px" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TAMPILAN 4: HASIL ================= -->
+<section id="view-result" class="view hidden">
+  <header class="top">
+    <div class="brand"><span class="logo"><svg class="i" style="width:24px;height:24px"><use href="#i-spark"/></svg></span><span>Hasil Kuis<small id="resQuiz"></small></span></div>
+    <button class="btn sec" data-go="home"><svg class="i"><use href="#i-home"/></svg><span>Beranda</span></button>
+  </header>
+  <div class="res">
+    <div style="min-width:0">
+      <div class="glass score-card">
+        <div class="medal"><svg class="i"><use href="#i-trophy"/></svg></div>
+        <h2 id="resTitle">Kerja bagus!</h2>
+        <div class="big" id="resScore">0</div><div style="opacity:.75;font-weight:700;font-size:13px">TOTAL POIN</div>
+        <div class="stats">
+          <div class="stat"><b id="stAcc">0%</b><span>Akurasi</span><div class="acc-ring" id="accBar"><i></i></div></div>
+          <div class="stat"><b id="stCor">0/0</b><span>Jawaban benar</span></div>
+          <div class="stat"><b id="stStreak">0</b><span>Streak terbaik</span></div>
+          <div class="stat"><b id="stAvg">0 dtk</b><span>Rata-rata waktu</span></div>
+        </div>
+        <div class="acts" style="justify-content:center">
+          <button class="btn pri" id="replayBtn"><svg class="i"><use href="#i-redo"/></svg>Main Lagi</button>
+          <button class="btn sec" id="reviewBtn">Lihat Jawaban</button></div>
+      </div>
+      <div class="review hidden" id="review"></div>
+    </div>
+    <div class="glass lb"><h2><svg class="i" style="color:var(--yellow2)"><use href="#i-board"/></svg>Leaderboard</h2><ol id="lbList"></ol>
+      <p class="hint" style="margin-top:12px">Peringkat lain adalah pemain simulasi dan riwayat bermainmu di perangkat ini.</p></div>
+  </div>
+</section>
+</main>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   (A) KONFIGURASI API CLAUDE (ANTHROPIC)   <<<  BAGIAN YANG PERLU KAMU UBAH
+   ---------------------------------------------------------------------
+   MODE:
+     'mock'  -> soal dari bank bawaan (tanpa internet / tanpa API key). Cocok untuk uji coba.
+     'live'  -> memanggil Claude lewat fetch().
+   Dua cara memanggil Claude pada mode 'live':
+     1) DIREKOMENDASIKAN - lewat server proxy milikmu (PROXY_URL). API key disimpan di server,
+        bukan di browser. Proxy menerima {topic, difficulty, count} dan mengembalikan JSON kuis
+        (atau respons Messages API mentah dari Anthropic; keduanya diterima).
+     2) Langsung dari browser (hanya untuk uji lokal): isi API_KEY. Jangan dipublikasikan,
+        karena key akan terlihat oleh siapa pun yang membuka halaman.
+   ===================================================================== */
+const CLAUDE_CONFIG = {
+  MODE: 'mock',                                   // 'mock' | 'live'
+  PROXY_URL: '',                                  // contoh: '/api/generate-quiz'  (kosong = panggil Anthropic langsung)
+  API_URL: 'https://api.anthropic.com/v1/messages',
+  API_KEY: '',                                    // hanya untuk uji lokal
+  MODEL: 'claude-sonnet-5-5',                     // ganti sesuai model yang kamu punya
+  ANTHROPIC_VERSION: '2023-06-01',
+  MAX_TOKENS: 4096,
+  TIMEOUT_MS: 45000,
+  MOCK_DELAY_MS: 1400                             // simulasi waktu berpikir AI pada mode mock
+};
+
+/* Prompt sistem untuk Claude: meminta JSON murni dengan skema tetap. */
+function buildPrompt({ topic, difficulty, count }) {
+  return {
+    system: 'Kamu adalah pembuat soal kuis pilihan ganda berbahasa Indonesia untuk siswa SMK. ' +
+      'Balas HANYA dengan JSON valid (tanpa teks lain, tanpa markdown) dengan skema: ' +
+      '{"title":string,"questions":[{"question":string,"options":[string,string,string,string],' +
+      '"answerIndex":0-3,"explanation":string}]}. Setiap soal punya tepat 4 pilihan, satu jawaban benar, ' +
+      'pilihan pengecoh masuk akal, penjelasan singkat (maks 1 kalimat).',
+    user: 'Buat ' + count + ' soal kuis dengan topik "' + topic + '". Tingkat kesulitan: ' + difficulty + '.'
+  };
+}
+
+/* Fungsi fetch ke Claude. Mengembalikan objek { title, questions[] } mentah dari model. */
+async function fetchQuizFromClaude(params) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), CLAUDE_CONFIG.TIMEOUT_MS);
+  try {
+    let res;
+    if (CLAUDE_CONFIG.PROXY_URL) {
+      // --- Jalur 1: lewat proxy server milikmu ---
+      res = await fetch(CLAUDE_CONFIG.PROXY_URL, {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params)
+      });
+    } else {
+      // --- Jalur 2: langsung ke Anthropic Messages API (uji lokal saja) ---
+      if (!CLAUDE_CONFIG.API_KEY) throw new Error('API_KEY / PROXY_URL belum diisi.');
+      const p = buildPrompt(params);
+      res = await fetch(CLAUDE_CONFIG.API_URL, {
+        method: 'POST', signal: ctrl.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': CLAUDE_CONFIG.API_KEY,
+          'anthropic-version': CLAUDE_CONFIG.ANTHROPIC_VERSION,
+          'anthropic-dangerous-direct-browser-access': 'true'   // izin pemanggilan dari browser
+        },
+        body: JSON.stringify({
+          model: CLAUDE_CONFIG.MODEL, max_tokens: CLAUDE_CONFIG.MAX_TOKENS,
+          system: p.system, messages: [{ role: 'user', content: p.user }]
+        })
+      });
+    }
+    if (!res.ok) throw new Error('Server menjawab ' + res.status + '. ' + (await res.text()).slice(0, 140));
+    const data = await res.json();
+    // Respons Messages API: data.content[0].text berisi JSON. Respons proxy: bisa langsung { title, questions }.
+    if (data && Array.isArray(data.questions)) return data;
+    const text = data && data.content && data.content[0] && data.content[0].text;
+    if (!text) throw new Error('Format respons tidak dikenali.');
+    return parseJsonLoose(text);
+  } finally { clearTimeout(timer); }
+}
+
+/* Membersihkan pembungkus ```json ... ``` bila model menambahkannya. */
+function parseJsonLoose(text) {
+  const t = String(text).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  return JSON.parse(a >= 0 && b > a ? t.slice(a, b + 1) : t);
+}
+/* ===================== AKHIR KONFIGURASI API CLAUDE ===================== */
+
+
+/* =====================================================================
+   (B) DATA MOCK / DEMO  (dipakai saat MODE = 'mock')
+   Format sama dengan output Claude. answerIndex 0 = pilihan pertama (diacak saat bermain).
+   ===================================================================== */
+const MOCK_BANK = {
+  desain: { title: 'Dasar Desain Komunikasi Visual', keys: ['desain','dkv','grafis','visual','warna','tipografi','logo','poster','ilustrasi'], q: [
+    { question: 'Apa kepanjangan dari DKV?', options: ['Desain Komunikasi Visual','Desain Komputer Visual','Dasar Komposisi Visual','Desain Konsep Video'], answerIndex: 0, explanation: 'DKV adalah Desain Komunikasi Visual.' },
+    { question: 'Model warna yang dipakai untuk media cetak adalah...', options: ['CMYK','RGB','Hex','Pixel'], answerIndex: 0, explanation: 'Cetak memakai tinta Cyan, Magenta, Yellow, Key (hitam).' },
+    { question: 'Warna primer pada pigmen (model RYB) adalah...', options: ['Merah, kuning, biru','Merah, hijau, biru','Cyan, magenta, hijau','Hitam, putih, abu-abu'], answerIndex: 0, explanation: 'Merah, kuning, dan biru tidak bisa dibuat dari campuran warna lain.' },
+    { question: 'Pengaturan jarak antar baris teks disebut...', options: ['Leading','Kerning','Tracking','Baseline'], answerIndex: 0, explanation: 'Leading adalah jarak antar baseline baris teks.' },
+    { question: 'Format gambar yang berbasis vektor adalah...', options: ['SVG','JPG','PNG','BMP'], answerIndex: 0, explanation: 'SVG tersusun dari garis dan kurva sehingga tidak pecah saat diperbesar.' },
+    { question: 'Prinsip desain yang membuat satu elemen paling menonjol disebut...', options: ['Emphasis','Unity','Rhythm','Proportion'], answerIndex: 0, explanation: 'Emphasis mengarahkan mata ke pusat perhatian.' },
+    { question: 'Resolusi minimal yang umum untuk hasil cetak berkualitas adalah...', options: ['300 dpi','72 dpi','24 dpi','10 dpi'], answerIndex: 0, explanation: '300 dpi memberi hasil cetak yang tajam.' },
+    { question: 'Aplikasi berikut yang utamanya berbasis vektor adalah...', options: ['Adobe Illustrator','Adobe Photoshop','Lightroom','Premiere Pro'], answerIndex: 0, explanation: 'Illustrator dirancang untuk gambar vektor.' } ] },
+  sains: { title: 'Sains Dasar', keys: ['sains','ipa','fisika','kimia','biologi','tata surya','planet','alam'], q: [
+    { question: 'Planet yang paling dekat dengan Matahari adalah...', options: ['Merkurius','Venus','Mars','Bumi'], answerIndex: 0, explanation: 'Merkurius adalah planet pertama dari Matahari.' },
+    { question: 'Rumus kimia air adalah...', options: ['H2O','CO2','O2','NaCl'], answerIndex: 0, explanation: 'Satu molekul air terdiri dari 2 atom hidrogen dan 1 atom oksigen.' },
+    { question: 'Gas yang diserap tumbuhan saat fotosintesis adalah...', options: ['Karbon dioksida','Oksigen','Nitrogen','Hidrogen'], answerIndex: 0, explanation: 'Tumbuhan menyerap CO2 dan menghasilkan oksigen.' },
+    { question: 'Satuan gaya dalam sistem SI adalah...', options: ['Newton','Joule','Watt','Pascal'], answerIndex: 0, explanation: 'Gaya diukur dalam newton (N).' },
+    { question: 'Organ yang memompa darah ke seluruh tubuh adalah...', options: ['Jantung','Paru-paru','Hati','Ginjal'], answerIndex: 0, explanation: 'Jantung memompa darah melalui pembuluh.' },
+    { question: 'Kecepatan cahaya di ruang hampa sekitar...', options: ['300.000 km/detik','150.000 km/detik','30.000 km/detik','3.000 km/detik'], answerIndex: 0, explanation: 'Sekitar 299.792 km/detik.' },
+    { question: 'Zat hijau daun disebut...', options: ['Klorofil','Hemoglobin','Melanin','Keratin'], answerIndex: 0, explanation: 'Klorofil menangkap cahaya untuk fotosintesis.' },
+    { question: 'Perubahan wujud dari padat langsung menjadi gas disebut...', options: ['Menyublim','Mengembun','Membeku','Melebur'], answerIndex: 0, explanation: 'Contohnya kapur barus yang mengecil.' } ] },
+  sejarah: { title: 'Sejarah Indonesia', keys: ['sejarah','indonesia','merdeka','proklamasi','kerajaan','pahlawan'], q: [
+    { question: 'Proklamasi kemerdekaan Indonesia dibacakan pada tanggal...', options: ['17 Agustus 1945','17 Agustus 1950','1 Juni 1945','28 Oktober 1928'], answerIndex: 0, explanation: 'Dibacakan oleh Soekarno-Hatta di Jakarta.' },
+    { question: 'Presiden pertama Republik Indonesia adalah...', options: ['Soekarno','Soeharto','B.J. Habibie','Abdurrahman Wahid'], answerIndex: 0, explanation: 'Soekarno menjabat sejak 1945.' },
+    { question: 'Sumpah Pemuda diikrarkan pada tahun...', options: ['1928','1908','1945','1966'], answerIndex: 0, explanation: 'Kongres Pemuda II, 28 Oktober 1928.' },
+    { question: 'Kerajaan Hindu tertua di Indonesia adalah...', options: ['Kutai','Majapahit','Sriwijaya','Tarumanegara'], answerIndex: 0, explanation: 'Kutai di Kalimantan Timur, sekitar abad ke-4.' },
+    { question: 'Konferensi Asia Afrika 1955 diselenggarakan di kota...', options: ['Bandung','Jakarta','Surabaya','Yogyakarta'], answerIndex: 0, explanation: 'Berlangsung di Gedung Merdeka, Bandung.' },
+    { question: 'Naskah proklamasi diketik oleh...', options: ['Sayuti Melik','Fatmawati','Mohammad Hatta','Ahmad Soebardjo'], answerIndex: 0, explanation: 'Sayuti Melik mengetik naskah dari tulisan tangan Soekarno.' },
+    { question: 'Perang Diponegoro terjadi pada tahun...', options: ['1825-1830','1873-1904','1596-1602','1945-1949'], answerIndex: 0, explanation: 'Dipimpin Pangeran Diponegoro melawan Belanda.' },
+    { question: 'Candi Buddha terbesar di Indonesia adalah...', options: ['Borobudur','Prambanan','Mendut','Sewu'], answerIndex: 0, explanation: 'Borobudur terletak di Magelang, Jawa Tengah.' } ] },
+  matematika: { title: 'Matematika Dasar', keys: ['matematika','math','hitung','aljabar','geometri','angka'], q: [
+    { question: 'Hasil dari 12 x 8 adalah...', options: ['96','86','108','88'], answerIndex: 0, explanation: '12 x 8 = 96.' },
+    { question: 'Akar kuadrat dari 144 adalah...', options: ['12','14','11','16'], answerIndex: 0, explanation: '12 x 12 = 144.' },
+    { question: 'Keliling lingkaran berjari-jari 7 cm (pi = 22/7) adalah...', options: ['44 cm','22 cm','154 cm','49 cm'], answerIndex: 0, explanation: 'K = 2 x 22/7 x 7 = 44.' },
+    { question: '15% dari 200 adalah...', options: ['30','15','20','25'], answerIndex: 0, explanation: '15/100 x 200 = 30.' },
+    { question: 'Jumlah sudut dalam sebuah segitiga adalah...', options: ['180 derajat','90 derajat','360 derajat','270 derajat'], answerIndex: 0, explanation: 'Selalu 180 derajat.' },
+    { question: 'Nilai x dari 2x + 6 = 20 adalah...', options: ['7','8','10','6'], answerIndex: 0, explanation: '2x = 14, jadi x = 7.' },
+    { question: 'Luas persegi panjang dengan panjang 8 dan lebar 5 adalah...', options: ['40','26','13','45'], answerIndex: 0, explanation: 'L = p x l = 40.' },
+    { question: 'FPB dari 12 dan 18 adalah...', options: ['6','3','36','2'], answerIndex: 0, explanation: 'Faktor persekutuan terbesar keduanya adalah 6.' } ] },
+  umum: { title: 'Pengetahuan Umum', keys: [], q: [
+    { question: 'Samudra terluas di dunia adalah...', options: ['Pasifik','Atlantik','Hindia','Arktik'], answerIndex: 0, explanation: 'Samudra Pasifik menutupi sekitar sepertiga permukaan Bumi.' },
+    { question: 'Benua terbesar di dunia adalah...', options: ['Asia','Afrika','Eropa','Amerika Utara'], answerIndex: 0, explanation: 'Asia memiliki luas sekitar 44 juta km persegi.' },
+    { question: 'Mata uang negara Jepang adalah...', options: ['Yen','Won','Yuan','Baht'], answerIndex: 0, explanation: 'Yen (JPY).' },
+    { question: 'Gunung tertinggi di dunia adalah...', options: ['Everest','K2','Kilimanjaro','Elbrus'], answerIndex: 0, explanation: 'Everest setinggi sekitar 8.849 meter.' },
+    { question: 'HTML kepanjangan dari...', options: ['HyperText Markup Language','High Tech Modern Language','Hyper Transfer Mark Line','Home Tool Markup Language'], answerIndex: 0, explanation: 'HTML adalah bahasa penanda untuk membuat halaman web.' },
+    { question: 'Jumlah hari dalam satu tahun kabisat adalah...', options: ['366','365','364','367'], answerIndex: 0, explanation: 'Tahun kabisat memiliki tambahan 29 Februari.' },
+    { question: 'Ibu kota Prancis adalah...', options: ['Paris','Lyon','Marseille','Nice'], answerIndex: 0, explanation: 'Paris terletak di tepi Sungai Seine.' },
+    { question: 'Hewan darat tercepat di dunia adalah...', options: ['Citah','Singa','Kuda','Antelop'], answerIndex: 0, explanation: 'Citah bisa berlari sampai sekitar 110 km/jam.' } ] }
+};
+
+async function mockGenerateQuiz({ topic, difficulty, count }) {
+  await sleep(CLAUDE_CONFIG.MOCK_DELAY_MS);
+  const t = topic.toLowerCase();
+  let key = Object.keys(MOCK_BANK).find(k => MOCK_BANK[k].keys.some(w => t.includes(w)));
+  let note = '';
+  if (!key) { key = 'umum'; note = 'Topik "' + topic + '" tidak ada di bank demo, jadi memakai bank Pengetahuan Umum. Hubungkan API Claude untuk soal sesuai topikmu.'; }
+  // Kumpulkan soal: bank utama dulu, lalu bank lain bila jumlah yang diminta lebih banyak.
+  const main = shuffle(MOCK_BANK[key].q.slice());
+  const others = shuffle(Object.keys(MOCK_BANK).filter(k => k !== key).flatMap(k => MOCK_BANK[k].q));
+  let questions = main.concat(others).slice(0, count);
+  if (difficulty === 'sulit') questions = questions.map(q => ({ ...q, explanation: q.explanation }));
+  return { title: topic.trim().replace(/^./, c => c.toUpperCase()), questions, _note: note };
+}
+/* ===================== AKHIR DATA MOCK ===================== */
+
+
+/* =====================================================================
+   (C) UTILITAS & PENYIMPANAN (localStorage dengan cadangan memori)
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const mem = {};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return k in mem ? mem[k] : d; } },
+  set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const KEY_Q = 'wayground_quizzes_v1', KEY_S = 'wayground_scores_v1';
+function ic(id) { return '<svg class="i"><use href="#i-' + id + '"/></svg>'; }
+
+let toastT;
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* Merapikan & memvalidasi kuis dari sumber apa pun (Claude / mock). Membuang soal yang rusak. */
+function normalizeQuiz(raw, fallbackTitle) {
+  const qs = (raw && Array.isArray(raw.questions) ? raw.questions : []).map(q => {
+    const options = Array.isArray(q.options) ? q.options.map(o => String(o).trim()).filter(Boolean).slice(0, 4) : [];
+    const idx = Number.isInteger(q.answerIndex) ? q.answerIndex : parseInt(q.answerIndex, 10);
+    if (!q.question || options.length !== 4 || !(idx >= 0 && idx < 4)) return null;
+    return { question: String(q.question).trim(), options, answerIndex: idx, explanation: String(q.explanation || '').trim() };
+  }).filter(Boolean);
+  if (!qs.length) throw new Error('AI tidak menghasilkan soal yang valid. Coba lagi.');
+  return { title: String((raw && raw.title) || fallbackTitle || 'Kuis Baru').trim().slice(0, 80), questions: qs };
+}
+
+const state = { quizzes: [], draft: null, game: null, difficulty: 'sedang', pending: null };
+function loadQuizzes() {
+  let list = store.get(KEY_Q, null);
+  if (!list) { // kuis demo bawaan
+    const bank = MOCK_BANK.desain;
+    list = [{ id: 'demo', pin: '123456', title: 'Dasar Desain Grafis (Demo)', secs: 20, difficulty: 'sedang', created: Date.now(), questions: bank.q }];
+    store.set(KEY_Q, list);
+  }
+  state.quizzes = list;
+}
+const saveQuizzes = () => store.set(KEY_Q, state.quizzes);
+function newPin() { let p; do { p = String(Math.floor(100000 + Math.random() * 900000)); } while (state.quizzes.some(q => q.pin === p)); return p; }
+
+
+/* =====================================================================
+   (D) GENERATOR KUIS AI (dashboard)
+   ===================================================================== */
+async function generateQuiz(params) {
+  const raw = (CLAUDE_CONFIG.MODE === 'live') ? await fetchQuizFromClaude(params) : await mockGenerateQuiz(params);
+  const quiz = normalizeQuiz(raw, params.topic);
+  quiz._note = raw._note || '';
+  return quiz;
+}
+
+function renderMode() {
+  const live = CLAUDE_CONFIG.MODE === 'live';
+  const b = $('#modeBox'); b.className = 'mode' + (live ? ' live' : '');
+  b.innerHTML = ic(live ? 'bolt' : 'spark') + '<span>' + (live ? 'Terhubung ke Claude (' + esc(CLAUDE_CONFIG.MODEL) + ')' : 'Mode demo: soal dari bank bawaan. Atur CLAUDE_CONFIG di kode untuk memakai API Claude.') + '</span>';
+}
+
+function renderDraft() {
+  const d = state.draft, panel = $('#draftPanel');
+  panel.hidden = !d; if (!d) return;
+  $('#draftSub').textContent = d.title + ' - ' + d.questions.length + ' soal, ' + d.secs + ' detik per soal, tingkat ' + d.difficulty + '.' + (d._note ? ' ' + d._note : '');
+  $('#draftList').innerHTML = d.questions.map((q, i) =>
+    '<div class="qcard"><div class="row"><h3>' + (i + 1) + '. ' + esc(q.question) + '</h3>' +
+    '<button class="icon-btn del" data-del="' + i + '" aria-label="Hapus soal ' + (i + 1) + '">' + ic('trash') + '</button></div>' +
+    '<ol>' + q.options.map((o, k) => '<li class="' + (k === q.answerIndex ? 'ok' : '') + '">' + 'ABCD'[k] + '. ' + esc(o) + '</li>').join('') + '</ol></div>').join('');
+}
+
+function renderQuizList() {
+  const box = $('#quizList');
+  if (!state.quizzes.length) { box.innerHTML = '<div class="empty">Belum ada kuis. Buat kuis pertamamu dengan AI Generator.</div>'; return; }
+  box.innerHTML = state.quizzes.map(q =>
+    '<div class="quiz-item"><span class="pinbadge" title="PIN">' + q.pin + '</span>' +
+    '<div class="meta"><h3>' + esc(q.title) + '</h3><p>' + q.questions.length + ' soal &middot; ' + q.secs + ' dtk/soal &middot; ' + esc(q.difficulty) + '</p></div>' +
+    '<div class="acts"><button class="btn pri sm" data-play="' + q.id + '">' + ic('play') + 'Mainkan</button>' +
+    '<button class="icon-btn" data-copy="' + q.pin + '" aria-label="Salin PIN">' + ic('copy') + '</button>' +
+    '<button class="icon-btn del" data-rm="' + q.id + '" aria-label="Hapus kuis">' + ic('trash') + '</button></div></div>').join('');
+}
+
+$('#genForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const topic = $('#topic').value.trim();
+  if (topic.length < 3) { toast('Tulis topik kuis dulu (minimal 3 huruf).', true); $('#topic').focus(); return; }
+  const btn = $('#genBtn'), label = btn.querySelector('span');
+  const params = { topic, difficulty: state.difficulty, count: +$('#count').value };
+  btn.disabled = true; btn.querySelector('svg').outerHTML = '<span class="spin"></span>'; label.textContent = 'AI sedang menyusun soal...';
+  try {
+    const quiz = await generateQuiz(params);
+    quiz.secs = +$('#secs').value; quiz.difficulty = params.difficulty;
+    state.draft = quiz; renderDraft();
+    $('#draftPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    toast('Kuis siap! Periksa soalnya lalu simpan.');
+  } catch (err) {
+    toast('Gagal membuat kuis: ' + (err.name === 'AbortError' ? 'waktu habis.' : err.message), true);
+  } finally {
+    btn.disabled = false; btn.querySelector('.spin').outerHTML = ic('spark'); label.textContent = 'Buat Kuis dengan AI';
+  }
+});
+$('#count').addEventListener('input', e => { $('#countOut').textContent = e.target.value; });
+$('#diffSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  state.difficulty = b.dataset.v; $$('#diffSeg button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+$('#draftList').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b || !state.draft) return;
+  if (state.draft.questions.length <= 1) { toast('Kuis minimal punya 1 soal.', true); return; }
+  state.draft.questions.splice(+b.dataset.del, 1); renderDraft();
+});
+$('#saveDraft').addEventListener('click', () => {
+  const d = state.draft; if (!d) return;
+  const quiz = { id: 'q' + Date.now().toString(36), pin: newPin(), title: d.title, secs: d.secs, difficulty: d.difficulty, created: Date.now(), questions: d.questions };
+  state.quizzes.unshift(quiz); saveQuizzes(); state.draft = null; renderDraft(); renderQuizList();
+  toast('Tersimpan! PIN kuis: ' + quiz.pin);
+});
+$('#discardDraft').addEventListener('click', () => { state.draft = null; renderDraft(); });
+$('#quizList').addEventListener('click', e => {
+  const p = e.target.closest('[data-play]'), c = e.target.closest('[data-copy]'), r = e.target.closest('[data-rm]');
+  if (p) { const q = state.quizzes.find(x => x.id === p.dataset.play); if (q) startGame(q, 'Guru'); }
+  if (c) { (navigator.clipboard ? navigator.clipboard.writeText(c.dataset.copy) : Promise.reject()).then(() => toast('PIN ' + c.dataset.copy + ' disalin.'), () => toast('PIN: ' + c.dataset.copy)); }
+  if (r) { const q = state.quizzes.find(x => x.id === r.dataset.rm); if (q && confirm('Hapus kuis "' + q.title + '"?')) { state.quizzes = state.quizzes.filter(x => x !== q); saveQuizzes(); renderQuizList(); } }
+});
+
+
+/* =====================================================================
+   (E) NAVIGASI & HALAMAN JOIN
+   ===================================================================== */
+const VIEWS = ['home', 'dash', 'play', 'result'];
+function show(name) {
+  VIEWS.forEach(v => $('#view-' + v).classList.toggle('hidden', v !== name));
+  window.scrollTo(0, 0);
+  if (name === 'dash') { renderMode(); renderQuizList(); renderDraft(); }
+  if (name === 'home') resetJoin();
+}
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { stopTimer(); show(g.dataset.go); } });
+
+function resetJoin() {
+  state.pending = null; $('#stepPin').classList.remove('hidden'); $('#stepName').classList.add('hidden');
+  $('#stepPin').style.display = 'grid'; $('#stepName').style.display = 'none'; $('#pin').value = '';
+}
+$('#pin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); if (e.target.value.length === 6) setTimeout(() => $('#joinForm').requestSubmit(), 180); });
+$('#backPin').addEventListener('click', resetJoin);
+$('#joinForm').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!state.pending) { // langkah 1: cek PIN
+    const pin = $('#pin').value.trim(), quiz = state.quizzes.find(q => q.pin === pin);
+    if (pin.length !== 6) { toast('Masukkan 6 digit PIN.', true); $('#pin').focus(); return; }
+    if (!quiz) { const p = $('#pin'); p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad'); toast('PIN tidak ditemukan. Periksa lagi ya.', true); return; }
+    state.pending = quiz;
+    $('#foundTitle').textContent = quiz.title; $('#foundMeta').textContent = quiz.questions.length + ' soal - ' + quiz.secs + ' detik per soal';
+    $('#stepPin').style.display = 'none'; $('#stepName').style.display = 'grid'; $('#stepName').classList.remove('hidden');
+    $('#nick').value = store.get('wayground_nick', ''); $('#nick').focus();
+  } else { // langkah 2: nama lalu mulai
+    const name = $('#nick').value.trim() || 'Pemain';
+    store.set('wayground_nick', name); startGame(state.pending, name);
+  }
+});
+
+
+/* =====================================================================
+   (F) GAMEPLAY: soal, timer, skor, streak
+   Skor: benar = 500 + 500 x (sisa waktu / total waktu), jadi 500-1000 poin.
+         Bonus streak = (streak - 1) x 50 poin, maksimal 250 (mulai dari jawaban benar ke-2 beruntun).
+   ===================================================================== */
+const SHAPES = ['tri', 'dia', 'cir', 'sq'];     // biru, hijau, kuning, merah
+const CIRC = 169.6;
+let tick = 0, advanceT = 0;
+
+function startGame(quiz, name) {
+  // acak urutan soal dan urutan pilihan (kunci jawaban ikut dipetakan)
+  const questions = shuffle(quiz.questions.slice()).map(q => {
+    const order = shuffle([0, 1, 2, 3]);
+    return { question: q.question, explanation: q.explanation, options: order.map(i => q.options[i]), answerIndex: order.indexOf(q.answerIndex) };
+  });
+  state.game = { quiz, name, questions, idx: 0, score: 0, streak: 0, best: 0, correct: 0, times: [], answers: [], locked: false, secs: quiz.secs || 20 };
+  $('#quizName').textContent = quiz.title;
+  show('play'); renderQuestion();
+}
+
+function renderQuestion() {
+  const g = state.game, q = g.questions[g.idx];
+  g.locked = false; clearTimeout(advanceT); $('#fbSlot').innerHTML = '';
+  $('#qtag').textContent = 'Pertanyaan ' + (g.idx + 1);
+  $('#qtext').textContent = q.question;
+  const box = $('#qbox'); box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
+  $('#opts').innerHTML = q.options.map((o, i) =>
+    '<button class="opt" data-c="' + i + '" data-i="' + i + '"><span class="shape"><svg class="i"><use href="#i-' + SHAPES[i] + '"/></svg></span><span>' + esc(o) + '</span><span class="key">' + (i + 1) + '</span></button>').join('');
+  updateHud(); startTimer();
+}
+
+function updateHud() {
+  const g = state.game, pct = (g.idx / g.questions.length) * 100;
+  $('#progFill').style.width = pct + '%'; $('#progBar').setAttribute('aria-valuenow', Math.round(pct));
+  $('#progTxt').textContent = 'Soal ' + (g.idx + 1) + ' / ' + g.questions.length;
+  $('#scoreVal').textContent = g.score; $('#streakVal').textContent = g.streak;
+  $('#streakPill').classList.toggle('on', g.streak >= 2);
+}
+
+function startTimer() {
+  const g = state.game, total = g.secs * 1000, t0 = performance.now(); g.t0 = t0;
+  const num = $('#timerNum'), arc = $('#timerArc'), box = $('#timer');
+  cancelAnimationFrame(tick);
+  (function frame(now) {
+    const left = Math.max(0, total - (now - t0)), frac = left / total;
+    arc.style.strokeDashoffset = String(CIRC * (1 - frac));
+    num.textContent = Math.ceil(left / 1000); box.classList.toggle('low', left <= 5000 && left > 0);
+    g.left = left;
+    if (left <= 0) { if (!g.locked) answer(-1); return; }
+    tick = requestAnimationFrame(frame);
+  })(t0);
+}
+function stopTimer() { cancelAnimationFrame(tick); clearTimeout(advanceT); }
+
+function answer(choice) {
+  const g = state.game; if (!g || g.locked) return; g.locked = true; cancelAnimationFrame(tick);
+  const q = g.questions[g.idx], ok = choice === q.answerIndex, total = g.secs * 1000;
+  const elapsed = Math.min(total, performance.now() - g.t0), ratio = Math.max(0, 1 - elapsed / total);
+  let pts = 0, bonus = 0;
+  if (ok) {
+    g.streak++; g.best = Math.max(g.best, g.streak); g.correct++;
+    pts = Math.round(500 + 500 * ratio); bonus = g.streak >= 2 ? Math.min(g.streak - 1, 5) * 50 : 0; g.score += pts + bonus;
+  } else g.streak = 0;
+  g.times.push(elapsed / 1000); g.answers.push({ q: q.question, picked: choice, correctText: q.options[q.answerIndex], pickedText: choice >= 0 ? q.options[choice] : null, ok, explanation: q.explanation });
+
+  $$('#opts .opt').forEach(b => {
+    const i = +b.dataset.i; b.disabled = true;
+    if (i === q.answerIndex) b.classList.add('right'); else if (i === choice) b.classList.add('wrong', 'dim'); else b.classList.add('dim');
+  });
+  const last = g.idx === g.questions.length - 1;
+  const title = ok ? (g.streak >= 3 ? 'Streak ' + g.streak + '! Luar biasa' : 'Benar!') : (choice < 0 ? 'Waktu habis' : 'Belum tepat');
+  $('#fbSlot').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '"><svg class="i" style="width:34px;height:34px">' + '<use href="#i-' + (ok ? 'check' : 'x') + '"/></svg>' +
+    '<div class="msg"><b>' + title + '</b><span>' + (ok ? '' : 'Jawaban benar: ' + esc(q.options[q.answerIndex]) + '. ') + esc(q.explanation) + '</span></div>' +
+    (ok ? '<div class="pts">+' + (pts + bonus) + '</div>' : '') +
+    '<button class="btn sec sm" id="nextBtn">' + (last ? 'Lihat Hasil' : 'Lanjut') + ' ' + ic('arrow') + '</button></div>';
+  if (ok) { floatText('+' + pts + (bonus ? ' +' + bonus + ' streak' : '')); try { navigator.vibrate && navigator.vibrate(18); } catch (e) {} }
+  updateHud();
+  $('#scoreVal').textContent = g.score;
+  $('#nextBtn').addEventListener('click', next); $('#nextBtn').focus({ preventScroll: true });
+  advanceT = setTimeout(next, ok ? 2600 : 4200);
+}
+
+function next() {
+  const g = state.game; if (!g || !g.locked) return; clearTimeout(advanceT);
+  g.idx++;
+  if (g.idx >= g.questions.length) { $('#progFill').style.width = '100%'; finish(); } else renderQuestion();
+}
+function floatText(txt) {
+  const el = document.createElement('div'); el.className = 'floater'; el.textContent = txt;
+  const r = $('#scoreVal').getBoundingClientRect(); el.style.left = Math.max(12, r.left - 40) + 'px'; el.style.top = (r.bottom + 6) + 'px';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1200);
+}
+$('#opts').addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) answer(+b.dataset.i); });
+document.addEventListener('keydown', e => {
+  if ($('#view-play').classList.contains('hidden') || !state.game) return;
+  const k = e.key.toLowerCase(), map = { '1': 0, '2': 1, '3': 2, '4': 3, a: 0, b: 1, c: 2, d: 3 };
+  if (k in map && !state.game.locked) answer(map[k]);
+  else if ((k === 'enter' || k === ' ') && state.game.locked && document.activeElement.id !== 'nextBtn') { e.preventDefault(); next(); }
+});
+$('#quitBtn').addEventListener('click', () => { if (confirm('Keluar dari kuis? Progresmu tidak disimpan.')) { stopTimer(); state.game = null; show('home'); } });
+
+
+/* =====================================================================
+   (G) HASIL: skor akhir, akurasi, leaderboard, konfeti
+   ===================================================================== */
+const BOT_NAMES = ['Nadia', 'Raka', 'Sinta', 'Dimas', 'Putri', 'Fajar', 'Alya', 'Bagas', 'Citra', 'Rizki', 'Maya', 'Galang'];
+function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+function finish() {
+  stopTimer();
+  const g = state.game, n = g.questions.length, acc = Math.round(g.correct / n * 100), avg = g.times.reduce((a, b) => a + b, 0) / n;
+  // simpan riwayat skor perangkat
+  const all = store.get(KEY_S, {}), mine = all[g.quiz.id] || [];
+  mine.push({ name: g.name, score: g.score, ts: Date.now() }); all[g.quiz.id] = mine.slice(-30); store.set(KEY_S, all);
+
+  show('result');
+  $('#resQuiz').textContent = g.quiz.title;
+  $('#resTitle').textContent = acc >= 90 ? 'Luar biasa, ' + g.name + '!' : acc >= 60 ? 'Kerja bagus, ' + g.name + '!' : 'Terus semangat, ' + g.name + '!';
+  countUp($('#resScore'), g.score);
+  $('#stAcc').textContent = acc + '%'; $('#stCor').textContent = g.correct + '/' + n; $('#stStreak').textContent = g.best; $('#stAvg').textContent = avg.toFixed(1) + ' dtk';
+  const bar = $('#accBar'); bar.style.setProperty('--v', 0); requestAnimationFrame(() => requestAnimationFrame(() => bar.style.setProperty('--v', acc)));
+
+  // leaderboard: pemain simulasi (stabil per kuis) + riwayat nyata di perangkat ini + skor sekarang
+  const rnd = seeded(hash(g.quiz.id + g.quiz.pin)), bots = shuffle(BOT_NAMES.slice()).slice(0, 7).map(name => ({ name, score: Math.round(n * 1000 * (0.3 + rnd() * 0.58)) }));
+  const prev = mine.slice(0, -1).sort((a, b) => b.score - a.score).slice(0, 3).map(p => ({ name: p.name + ' (sebelumnya)', score: p.score }));
+  const me = { name: g.name, score: g.score, me: true };
+  const rows = bots.concat(prev, [me]).sort((a, b) => b.score - a.score);
+  const myRank = rows.indexOf(me) + 1, top = rows.slice(0, 5);
+  let html = top.map((r, i) => lbRow(r, i + 1, i)).join('');
+  if (myRank > 5) html += '<li class="gap">...</li>' + lbRow(me, myRank, 5);
+  $('#lbList').innerHTML = html;
+
+  $('#review').classList.add('hidden'); $('#reviewBtn').textContent = 'Lihat Jawaban';
+  $('#review').innerHTML = g.answers.map((a, i) => '<div class="rv"><span class="dot ' + (a.ok ? 'y' : 'n') + '">' + ic(a.ok ? 'check' : 'x') + '</span><div><b>' + (i + 1) + '. ' + esc(a.q) + '</b>' +
+    '<small>' + (a.ok ? 'Jawabanmu benar: ' : 'Jawabanmu: ' + esc(a.pickedText || 'tidak menjawab') + ' &middot; Benar: ') + esc(a.correctText) + '</small></div></div>').join('');
+  if (acc >= 60 || myRank <= 3) confetti();
+}
+function lbRow(r, rank, i) { return '<li class="' + (r.me ? 'me' : '') + '" style="animation-delay:' + i * 70 + 'ms"><span class="rk">' + rank + '</span><span class="nm">' + esc(r.name) + (r.me ? ' (kamu)' : '') + '</span><span class="sc">' + r.score.toLocaleString('id-ID') + '</span></li>'; }
+function countUp(el, to) {
+  const t0 = performance.now(), D = 1100;
+  (function f(now) { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e).toLocaleString('id-ID'); if (p < 1) requestAnimationFrame(f); })(t0);
+}
+$('#reviewBtn').addEventListener('click', () => { const r = $('#review'); r.classList.toggle('hidden'); $('#reviewBtn').textContent = r.classList.contains('hidden') ? 'Lihat Jawaban' : 'Sembunyikan Jawaban'; });
+$('#replayBtn').addEventListener('click', () => { if (state.game) startGame(state.game.quiz, state.game.name); });
+
+function confetti() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('#confetti'), x = c.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr; x.scale(dpr, dpr);
+  const cols = ['#3b82f6', '#22c55e', '#facc15', '#ef4444', '#a78bfa', '#fb923c'];
+  const ps = Array.from({ length: 130 }, () => ({ x: innerWidth / 2 + (Math.random() - .5) * 120, y: innerHeight * .35, vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 4, s: 6 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[(Math.random() * cols.length) | 0] }));
+  const t0 = performance.now();
+  (function f(now) {
+    const dt = now - t0; x.clearRect(0, 0, innerWidth, innerHeight);
+    ps.forEach(p => { p.vy += .36; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.globalAlpha = Math.max(0, 1 - dt / 3200); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * .6); x.restore(); });
+    if (dt < 3300) requestAnimationFrame(f); else x.clearRect(0, 0, innerWidth, innerHeight);
+  })(t0);
+}
+
+/* ========== INIT ========== */
+loadQuizzes(); renderMode(); show('home');
+</script>
+</body>
+</html>
