@@ -4778,6 +4778,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       if (window.scTutup) scTutup();
       stopSync();
       if (window.sosBerhenti) sosBerhenti();
+      if (window.waygroundBerhenti) waygroundBerhenti();
       if (window.googleBersih) googleBersih();
       document.documentElement.classList.remove('peran-guru');
       if (window.deuaDockPeran) deuaDockPeran(false);
@@ -5198,6 +5199,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       { id: 'kelompok', ikon: 'dadu', label: 'Kelompok' },
       { id: 'jadwal', ikon: 'kalender', label: 'Jadwal' },
       { id: 'motivasi', ikon: 'roket', label: 'Motivasi' },
+      { id: 'wayground', ikon: 'game', label: 'Wayground' },
       { id: 'piket', ikon: 'makan', label: 'Piket & MBG' },
       { id: 'tugas', ikon: 'buku', label: 'Tugas' },
       { id: 'info', ikon: 'toa', label: 'Info' },
@@ -5222,7 +5224,8 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       kunjungan: function() { return isFullAdmin(); },
       tampilan: function() { return isKetuaKelas(); },
       menfess: function() { return !isGuru(); },   // Menfess tidak tersedia untuk Guru
-      teman: function() { return !!state.currentUser && !state.currentUser.tamu && !state.currentUser.guru && serverPunya('sosialRingkasGAS'); }   // khusus siswa; Non-Siswa / Tamu tidak ikut
+      teman: function() { return !!state.currentUser && !state.currentUser.tamu && !state.currentUser.guru && serverPunya('sosialRingkasGAS'); },   // khusus siswa; Non-Siswa / Tamu tidak ikut
+      wayground: function() { return !!state.currentUser && !state.currentUser.tamu && serverPunya('waygroundBerandaGAS'); }   // siswa (main) & guru (kelola kuis); Tamu tidak ikut
     };
 
     // google.script.run hanya memiliki fungsi yang benar-benar ada di server
@@ -8594,7 +8597,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
     var NAV_GROUPS = [
       { judul: 'Utama', ids: ['beranda', 'tim', 'info', 'jadwal'] },
       { judul: 'Sosial', ids: ['menfess', 'share', 'teman', 'kenangan', 'poster'] },
-      { judul: 'Kegiatan Kelas', ids: ['tugas', 'kelompok', 'motivasi', 'piket', 'tertib', 'koordinator'] },
+      { judul: 'Kegiatan Kelas', ids: ['tugas', 'kelompok', 'wayground', 'motivasi', 'piket', 'tertib', 'koordinator'] },
       { judul: 'Pengelolaan', ids: ['absensi', 'kas', 'struktur', 'log', 'kunjungan', 'tampilan'] }
     ];
 
@@ -8714,6 +8717,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
         case 'profil': html = renderProfil(); break;
         case 'setting': html = renderSetting(false); break;
         case 'teman': html = window.renderTeman ? window.renderTeman() : ''; break;
+        case 'wayground': html = window.renderWayground ? window.renderWayground() : ''; break;
         case 'poster': html = renderPoster(); break;
         case 'motivasi': html = window.renderMotivasi ? renderMotivasi() : ''; break;
       }
@@ -19261,6 +19265,1031 @@ img, video, canvas, svg { max-width: 100%; }
 #mainContent > div { animation-timing-function: cubic-bezier(.2,.8,.2,1); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #dock { transition: none; } }
 </style>
+<style id="waygroundCss">
+.wg-av{display:inline-flex;align-items:center;justify-content:center;border-radius:20px;background:rgba(148,163,184,.18);flex-shrink:0;line-height:1}
+.wg-frame-none{border:2px solid rgba(148,163,184,.5)}
+.wg-frame-neon{border:3px solid #22d3ee;box-shadow:0 0 14px #22d3ee}
+.wg-frame-gold{border:3px solid #facc15;box-shadow:0 0 16px #eab308}
+.wg-frame-fire{border:3px solid #f97316;box-shadow:0 0 18px #ea580c}
+.wg-frame-diamond{border:3px solid #e879f9;box-shadow:0 0 20px #d946ef}
+.wg-opt{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 16px;border-radius:20px;color:#fff;font-weight:800;font-size:14px;text-align:left;box-shadow:0 4px 0 rgba(0,0,0,.22);transition:transform .12s,opacity .2s,filter .2s;cursor:pointer;border:0}
+.wg-opt:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+.wg-opt:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+.wg-opt:disabled{cursor:default}
+.wg-opt-A{background:#2563eb}.wg-opt-B{background:#db2777}.wg-opt-C{background:#b45309}.wg-opt-D{background:#047857}
+.wg-huruf{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.22);font-size:13px;flex-shrink:0}
+.wg-opt.wg-sel{outline:4px solid #0f172a;outline-offset:2px;transform:scale(1.015)}
+html.dark .wg-opt.wg-sel{outline-color:#fff}
+.wg-opt.wg-ok{outline:4px solid #34d399;outline-offset:2px}
+.wg-opt.wg-no{outline:4px solid #fb7185;outline-offset:2px;opacity:.75;animation:wgGoyang .4s}
+.wg-opt.wg-dim{opacity:.38}
+.wg-tm{height:12px;border-radius:999px;background:rgba(148,163,184,.3);overflow:hidden}
+.wg-tm-i{height:100%;width:100%;border-radius:999px;background:#10b981;transition:width .1s linear,background .3s}
+.wg-tm-i.wg-warn{background:#f59e0b}.wg-tm-i.wg-bahaya{background:#ef4444}.wg-tm-i.wg-beku{background:linear-gradient(90deg,#38bdf8,#818cf8)}
+.wg-pu{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:16px;font-size:10px;font-weight:800;min-width:0;flex:1}
+.wg-pu:disabled{opacity:.3;text-decoration:line-through;cursor:not-allowed}
+.wg-pu b{font-size:18px;font-weight:400}
+.wg-input{width:100%;padding:12px 14px;border-radius:16px;border:1px solid rgba(148,163,184,.45);background:transparent;font-size:14px;font-weight:600;color:inherit}
+.wg-input:focus{outline:2px solid #0ea5e9;outline-offset:1px}
+.wg-fever{box-shadow:0 0 0 3px #f97316,0 0 26px rgba(249,115,22,.45)}
+.wg-konfeti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.wg-konfeti span{position:absolute;top:-30px;font-size:22px;animation:wgJatuh 2s ease-in forwards}
+.wg-bar{height:10px;border-radius:999px;background:rgba(148,163,184,.3);overflow:hidden}
+.wg-bar>i{display:block;height:100%;border-radius:999px}
+@keyframes wgJatuh{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
+@keyframes wgGoyang{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+@keyframes wgMuncul{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.wg-muncul{animation:wgMuncul .3s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion:reduce){.wg-opt,.wg-tm-i{transition:none}.wg-opt.wg-no,.wg-muncul,.wg-konfeti span{animation:none}}
+.wg-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:rgba(148,163,184,.2)}
+.wg-chip-w{background:rgba(245,158,11,.18);color:#b45309}html.dark .wg-chip-w{color:#fcd34d}
+.wg-chip-r{background:rgba(244,63,94,.16);color:#be123c}html.dark .wg-chip-r{color:#fda4af}
+.wg-chip-h{background:rgba(16,185,129,.16);color:#047857}html.dark .wg-chip-h{color:#6ee7b7}
+.wg-sb{display:flex;gap:4px;flex-wrap:wrap}
+.wg-sb span{padding:2px 7px;border-radius:8px;font-size:10px;font-weight:800;background:rgba(148,163,184,.2)}
+.wg-sb span.k{background:rgba(16,185,129,.2);color:#047857}html.dark .wg-sb span.k{color:#6ee7b7}
+</style>
+<script id="waygroundJs">
+/* =====================================================================
+   WAYGROUND — menu kuis interaktif Guru & Murid (halaman baru di portal)
+   Server: wayground.gs. Semua penilaian, tenggat, dan batas percobaan dihitung di server.
+   ===================================================================== */
+(function () {
+  'use strict';
+  var GEN = 0;
+  var W = baru();
+  var AC = null;
+
+  function suaraAktif() { try { return localStorage.getItem('wg_suara') !== '0'; } catch (e) { return true; } }
+  function baru() {
+    return {
+      view: 'beranda', data: null, muat: false, gagal: false,
+      kode: '', mode: 'live', ruang: null, mencari: false,
+      game: null, hasil: null, tabHasil: 'papan',
+      form: null, analitik: null, analitikKode: '', hapusTanya: '', resetTanya: false, rinci: {}, auto: false, tmAuto: null,
+      sibuk: false, timer: null, suara: suaraAktif(), kodeBaru: ''
+    };
+  }
+
+  /* ---------- pembantu ---------- */
+  function esc(s) { return escapeHtml(s); }
+  function saya() { var u = state.currentUser; return u && !u.tamu ? u : null; }
+  function guru() { return !!(state.currentUser && state.currentUser.guru); }
+  function aktif() { return state.activeTab === 'wayground' && !state.lihatPublik; }
+  function modalBody() { return document.getElementById('dynamicModalBody'); }
+  function tampilModal() { document.getElementById('dynamicModal').classList.remove('hidden'); }
+  function el(id) { return document.getElementById(id); }
+  var BTN = 'spring-btn min-h-[40px] px-4 py-2 rounded-2xl text-xs font-extrabold ';
+  var BTN_ISI = BTN + 'bg-sky-600 text-white';
+  var BTN_NETRAL = BTN + 'surface-sub';
+  var BTN_BAHAYA = BTN + 'bg-rose-600 text-white';
+
+  /* ---------- pembantu tambahan ---------- */
+  function fmtTgl(ms) {
+    try { return new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function sisaTeks(ms) {
+    var d = ms - Date.now();
+    if (d <= 0) return 'berakhir';
+    var m = Math.floor(d / 60000);
+    if (m < 1) return '<1 menit';
+    if (m < 60) return m + ' menit';
+    var j = Math.floor(m / 60);
+    return j < 24 ? j + ' jam' : Math.floor(j / 24) + ' hari';
+  }
+  function keLokal(ms) {
+    if (!ms) return '';
+    var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function chip(teks, kelas) { return '<span class="wg-chip ' + (kelas || '') + '">' + teks + '</span>'; }
+  function chipTenggat(k) {
+    if (!k.tenggat) return '';
+    return k.berakhir ? chip('⛔ Berakhir ' + fmtTgl(k.tenggat), 'wg-chip-r') : chip('⏳ ' + sisaTeks(k.tenggat) + ' lagi • ' + fmtTgl(k.tenggat), 'wg-chip-w');
+  }
+  function chipPercobaan(k) {
+    if (!k.percobaan) return '';
+    var habis = k.pakai != null && k.pakai >= k.percobaan;
+    return chip('🔁 ' + (k.pakai != null ? k.pakai + '/' : 'maks ') + k.percobaan + ' percobaan', habis ? 'wg-chip-r' : '');
+  }
+  /* Toggle Switch Liquid Glass (komponen LgSwitch milik portal). Status dibalik oleh komponen (data-lgs-auto),
+     perubahan ditangkap lewat event "lgs:ubah" di bawah, jadi form tidak digambar ulang dan animasinya mulus. */
+  function saklarMini(id, atribut, nyala, label) {
+    return '<button type="button" id="' + id + '" role="switch" aria-checked="' + !!nyala + '" aria-label="' + esc(label) + '" data-lgs-auto ' + atribut +
+      ' class="no-elastic shrink-0">' + (window.LgSwitch ? LgSwitch.html() : '') + '</button>';
+  }
+  function saklar(id, atribut, nyala, judul, ket) {
+    return '<div class="flex items-center justify-between gap-3 surface-sub rounded-2xl p-3"><div class="min-w-0"><div class="text-xs font-extrabold">' + judul + '</div>' +
+      (ket ? '<div class="text-[11px] text-slate-500 dark:text-slate-400">' + ket + '</div>' : '') + '</div>' + saklarMini(id, atribut, nyala, judul) + '</div>';
+  }
+  document.addEventListener('lgs:ubah', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-wgsw],[data-wgbuka],[data-wgauto]') : null;
+    if (!t) return;
+    var nyala = !!(e.detail && e.detail.nyala);
+    if (t.hasAttribute('data-wgsw')) { if (W.form) W.form[t.getAttribute('data-wgsw')] = nyala; }
+    else if (t.hasAttribute('data-wgbuka')) window.WG.bukaTutup(t.getAttribute('data-wgbuka'), nyala);
+    else window.WG.auto(nyala);
+  });
+  function stopAuto() { if (W.tmAuto) { clearInterval(W.tmAuto); W.tmAuto = null; } }
+  function aturAuto() {
+    stopAuto();
+    if (!W.auto) return;
+    W.tmAuto = setInterval(function () {
+      if (W.view !== 'analitik' || !W.analitikKode || document.hidden) return;
+      var kode = W.analitikKode;
+      panggil('waygroundAnalitikGAS', [kode], function (res) {
+        if (W.view === 'analitik' && W.analitikKode === kode) { W.analitik = res; gambar(); }
+      }, null, true);
+    }, 15000);
+  }
+  /* Pintasan keyboard saat bermain: A-D atau 1-4 memilih jawaban, Enter mengirim soal multi-jawaban */
+  document.addEventListener('keydown', function (e) {
+    if (!aktif() || W.view !== 'main' || !W.game || e.ctrlKey || e.metaKey || e.altKey) return;
+    var tg = e.target;
+    if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
+    var q = soalAktif();
+    if (!q || q.tipe === 'blank') return;
+    var peta = { '1': 'A', '2': 'B', '3': 'C', '4': 'D' }, o = peta[e.key] || String(e.key).toUpperCase();
+    if (o.length === 1 && 'ABCD'.indexOf(o) > -1 && q.opsi[o] && W.game.sembunyi.indexOf(o) < 0) window.WG.pilih(o);
+    else if (e.key === 'Enter' && q.tipe === 'multi') window.WG.kirimMulti();
+  });
+
+  function panggil(metode, args, ok, gagal, diam) {
+    if (!isGAS || !sessionToken || !saya()) {
+      if (!diam) showToast('Wayground hanya aktif setelah login di web app.', 'error');
+      if (gagal) gagal(null);
+      return;
+    }
+    var g = GEN;
+    var jaga = gasGuard(function (res) {
+      if (g !== GEN) return;
+      if (res && res.success) { ok(res); return; }
+      if (res && res.expired) handleServerFail(res);
+      else if (!diam) showToast((res && res.message) || 'Gagal, coba lagi.', 'error');
+      if (gagal) gagal(res);
+    }, function () {
+      if (g !== GEN) return;
+      if (!diam) showToast('Koneksi bermasalah, coba lagi.', 'error');
+      if (gagal) gagal(null);
+    }, 25000);
+    var r = google.script.run.withSuccessHandler(jaga.ok).withFailureHandler(jaga.fail);
+    r[metode].apply(r, [sessionToken].concat(args || []));
+  }
+
+  function bunyi(j) {
+    if (!W.suara) return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      var urut = { benar: [[660, .09], [880, .14]], salah: [[220, .2], [160, .25]], klik: [[520, .05]],
+        power: [[440, .07], [660, .07], [990, .1]], menang: [[523, .1], [659, .1], [784, .1], [1047, .25]] }[j] || [];
+      var t = AC.currentTime;
+      urut.forEach(function (n) {
+        var o = AC.createOscillator(), g = AC.createGain();
+        o.type = 'triangle'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.18, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + n[1]);
+        o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + n[1] + 0.02);
+        t += n[1];
+      });
+    } catch (e) {}
+  }
+
+  function konfeti() {
+    var w = document.createElement('div');
+    w.className = 'wg-konfeti';
+    var ik = ['🎉', '✨', '⭐', '🎊'];
+    for (var i = 0; i < 34; i++) {
+      var s = document.createElement('span');
+      s.textContent = ik[i % ik.length];
+      s.style.left = Math.round(Math.random() * 96) + '%';
+      s.style.animationDelay = (Math.random() * 0.6).toFixed(2) + 's';
+      w.appendChild(s);
+    }
+    document.body.appendChild(w);
+    setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 3000);
+  }
+
+  function avatarWg(av, bingkai, kelas) {
+    return '<span class="wg-av wg-' + esc(bingkai || 'frame-none') + ' ' + (kelas || 'w-12 h-12 text-2xl') + '">' + esc(av || '🦊') + '</span>';
+  }
+
+  function gambar() { var r = el('wgRoot'); if (r) r.innerHTML = isi(); }
+  function naikKeAtas() { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }
+  function ke(view) { W.view = view; gambar(); naikKeAtas(); }
+
+  window.renderWayground = function () {
+    if (!saya()) return '';
+    if (!W.data && !W.muat && !W.gagal) setTimeout(function () { muatBeranda(); }, 0);
+    return '<div id="wgRoot" class="max-w-3xl mx-auto space-y-4">' + isi() + '</div>';
+  };
+
+  window.waygroundBerhenti = function () {
+    GEN++;
+    stopTimer(); stopAuto();
+    W = baru();
+  };
+
+  function muatBeranda(diam) {
+    if (W.muat) return;
+    W.muat = true; W.gagal = false;
+    if (!diam) gambar();
+    panggil('waygroundBerandaGAS', [], function (res) {
+      W.muat = false; W.data = res; gambar();
+    }, function () { W.muat = false; W.gagal = true; gambar(); }, true);
+  }
+
+  function isi() {
+    if (W.view === 'lobi') return htmlLobi();
+    if (W.view === 'main') return htmlGame();
+    if (W.view === 'hasil') return htmlHasil();
+    if (W.view === 'buat') return htmlBuat();
+    if (W.view === 'analitik') return htmlAnalitik();
+    return guru() ? htmlGuruBeranda() : htmlSiswaBeranda();
+  }
+
+  function kepala(judul, sub, kanan) {
+    return '<div class="surface-card rounded-[30px] p-5 sm:p-6">' +
+      '<div class="flex items-start justify-between gap-3"><div class="min-w-0">' +
+      '<h2 class="text-lg font-extrabold">' + ic('game') + ' ' + judul + '</h2>' +
+      (sub ? '<p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">' + sub + '</p>' : '') +
+      '</div>' + (kanan || '') + '</div></div>';
+  }
+  function memuat() {
+    return '<div class="surface-card rounded-[30px] p-8 text-center text-sm font-bold text-slate-500 animate-pulse">Memuat Wayground...</div>';
+  }
+  function galat() {
+    return '<div class="surface-card rounded-[30px] p-8 text-center space-y-3"><p class="text-sm font-bold">Wayground gagal dimuat.</p>' +
+      '<button type="button" class="' + BTN_ISI + '" onclick="WG.muat()">Coba lagi</button></div>';
+  }
+
+  /* =====================================================================
+     SISWA — beranda
+     ===================================================================== */
+  function htmlSiswaBeranda() {
+    if (W.gagal && !W.data) return kepala('Wayground', '') + galat();
+    if (!W.data) return kepala('Wayground', 'Kuis interaktif dari guru') + memuat();   // render pertama: data belum ada
+    var d = W.data, p = d.profil;
+    var out = kepala('Wayground', 'Masuk dengan kode dari guru, kumpulkan poin, dan naik peringkat.',
+      '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.suara()" aria-label="Suara">' + (W.suara ? '🔊' : '🔇') + '</button>');
+
+    if (d.lanjut) {
+      out += '<div class="surface-card rounded-[30px] p-5 flex items-center justify-between gap-3 ring-2 ring-sky-500 wg-muncul">' +
+        '<div class="min-w-0"><div class="text-sm font-extrabold">▶️ Kuis belum selesai</div>' +
+        '<div class="text-xs text-slate-600 dark:text-slate-300 truncate">' + esc(d.lanjut.judul) + ' • soal ' + Math.min(d.lanjut.i + 1, d.lanjut.total) + '/' + d.lanjut.total +
+        (d.lanjut.mode === 'live' ? ' • waktu soal tetap berjalan' : '') + '</div></div>' +
+        '<button type="button" class="' + BTN_ISI + '" onclick="WG.lanjutkan()"' + (W.sibuk ? ' disabled' : '') + '>Lanjutkan</button></div>';
+    }
+
+    out += '<div class="surface-card rounded-[30px] p-5"><div class="flex items-center gap-4">' +
+      avatarWg(p.avatar, p.bingkai, 'w-16 h-16 text-3xl') +
+      '<div class="min-w-0 flex-1"><div class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">Lv.' + p.level + ' ' + esc(p.gelar) + '</div>' +
+      '<div class="font-extrabold truncate">' + esc(getShortCallName(state.currentUser.nama)) + '</div>' +
+      '<div class="wg-bar mt-2"><i style="width:' + Math.max(6, p.persenLevel) + '%;background:#0ea5e9"></i></div>' +
+      '<div class="text-[11px] font-bold text-slate-500 mt-1">' + p.xp + ' XP</div></div>' +
+      '<div class="text-right shrink-0"><div class="text-xl font-extrabold">🪙 ' + p.koin + '</div></div></div>' +
+      '<div class="flex flex-wrap gap-2 mt-4">' +
+      '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.toko()">🛍️ Toko &amp; Avatar</button>' +
+      '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.spin()">🎲 Spin Harian' + (p.sudahPutar ? ' (sudah)' : '') + '</button></div></div>';
+
+    var misi;
+    if (p.misiKlaim) misi = '<span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-300">✔ Hadiah hari ini sudah diklaim</span>';
+    else if (p.misiSelesai) misi = '<button type="button" class="' + BTN + 'bg-amber-400 text-slate-900" onclick="WG.klaim()">Klaim +100 🪙 +150 XP</button>';
+    else misi = '<span class="text-xs font-bold text-slate-500">Belum selesai</span>';
+    out += '<div class="surface-card rounded-[30px] p-5 flex items-center justify-between gap-3">' +
+      '<div><div class="text-sm font-extrabold">🎯 Misi harian</div><div class="text-xs text-slate-600 dark:text-slate-300">Selesaikan satu kuis hari ini.</div></div>' + misi + '</div>';
+
+    out += '<div class="surface-card rounded-[30px] p-5 space-y-3">' +
+      '<h3 class="text-sm font-extrabold">Masuk ruang kuis</h3>' +
+      '<div class="flex gap-2"><input id="wgKode" class="wg-input tracking-[0.3em] text-center text-lg font-extrabold" inputmode="numeric" maxlength="6" placeholder="000000" value="' + esc(W.kode) + '" oninput="WG.kode(this.value)" onkeydown="if(event.key===\'Enter\')WG.cari()" aria-label="Kode ruang kuis">' +
+      '<button type="button" class="' + BTN_ISI + '" onclick="WG.cari()"' + (W.mencari ? ' disabled' : '') + '>' + (W.mencari ? 'Mencari...' : 'Cari') + '</button></div>' +
+      '<div class="flex gap-2">' + modeTombol('live', '⏱️ Live', 'Berwaktu, masuk peringkat') + modeTombol('solo', '📘 Latihan', 'Tanpa waktu, tanpa peringkat') + '</div></div>';
+
+    out += '<div class="surface-card rounded-[30px] p-5"><h3 class="text-sm font-extrabold mb-3">Kuis terbuka</h3>';
+    if (!d.kuis.length) out += '<p class="text-xs text-slate-600 dark:text-slate-300">Belum ada kuis yang dibuka guru.</p>';
+    else out += '<div class="space-y-2">' + d.kuis.map(function (k) {
+      var habis = k.percobaan && k.pakai >= k.percobaan;
+      var tombol = k.berakhir ? '<button type="button" class="' + BTN_NETRAL + '" disabled>Berakhir</button>'
+        : '<button type="button" class="' + (habis ? BTN_NETRAL : BTN_ISI) + '" onclick="WG.cariKode(\'' + esc(k.kode) + '\')">' + (habis ? 'Latihan' : 'Main') + '</button>';
+      return '<div class="surface-sub rounded-2xl p-3 flex items-center gap-3"><div class="min-w-0 flex-1 space-y-1">' +
+        '<div class="font-extrabold text-sm truncate">' + esc(k.judul) + '</div>' +
+        '<div class="text-[11px] text-slate-600 dark:text-slate-300">' + esc(k.guru) + ' • ' + k.jumlahSoal + ' soal • ' + k.waktu + ' dtk/soal</div>' +
+        ((k.tenggat || k.percobaan) ? '<div class="flex flex-wrap gap-1.5">' + chipTenggat(k) + chipPercobaan(k) + '</div>' : '') +
+        (k.terbaik ? '<div class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-300">Terbaikmu: ' + k.terbaik.skor + ' poin (' + k.terbaik.akurasi + '%)</div>' : '') +
+        '</div>' + tombol + '</div>';
+    }).join('') + '</div>';
+    return out + '</div>';
+  }
+
+  function modeTombol(m, judul, ket, mati) {
+    var on = W.mode === m;
+    return '<button type="button" onclick="WG.mode(\'' + m + '\')" aria-pressed="' + on + '"' + (mati ? ' disabled' : '') + ' class="spring-btn flex-1 rounded-2xl px-3 py-2.5 text-left ' +
+      (mati ? 'surface-sub opacity-40 ' : on ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 ' : 'surface-sub ') + '"><div class="text-xs font-extrabold">' + judul + '</div><div class="text-[10px] font-semibold opacity-80">' + ket + '</div></button>';
+  }
+
+  function htmlLobi() {
+    var r = W.ruang, p = W.data && W.data.profil;
+    if (!r) { W.view = 'beranda'; return isi(); }
+    var habis = !!(r.percobaan && r.pakai >= r.percobaan);
+    var lanjut = r.lanjut && r.lanjut.mode === W.mode;
+    var info = '';
+    if (r.tenggat || r.percobaan) info = '<div class="flex flex-wrap gap-1.5">' + chipTenggat(r) + chipPercobaan(r) + '</div>';
+    if (habis) info += '<div class="rounded-2xl px-3 py-2 text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-200">Percobaan Live untuk kuis ini sudah habis. Kamu masih bisa berlatih di Mode Latihan (tanpa peringkat, hadiah lebih kecil).</div>';
+    if (lanjut) info += '<div class="rounded-2xl px-3 py-2 text-xs font-bold bg-sky-500/15 text-sky-800 dark:text-sky-200">Kamu punya permainan yang belum selesai (soal ' + (r.lanjut.i + 1) + '). Tekan tombol di bawah untuk melanjutkan.</div>';
+    return kepala('Siap bermain?', 'Ruang ' + esc(r.kode)) +
+      '<div class="surface-card rounded-[30px] p-5 space-y-4">' +
+      '<div><div class="text-lg font-extrabold">' + esc(r.judul) + '</div>' +
+      '<div class="text-xs text-slate-600 dark:text-slate-300">Guru: ' + esc(r.guru) + '</div>' +
+      (r.deskripsi ? '<p class="text-sm mt-2">' + esc(r.deskripsi) + '</p>' : '') + '</div>' + info +
+      '<div class="grid grid-cols-3 gap-2 text-center">' +
+      '<div class="surface-sub rounded-2xl p-3"><div class="text-lg font-extrabold">' + r.jumlahSoal + '</div><div class="text-[10px] font-bold text-slate-500">Soal</div></div>' +
+      '<div class="surface-sub rounded-2xl p-3"><div class="text-lg font-extrabold">' + (W.mode === 'live' ? r.waktu + ' dtk' : '∞') + '</div><div class="text-[10px] font-bold text-slate-500">Per soal</div></div>' +
+      '<div class="surface-sub rounded-2xl p-3"><div class="text-lg font-extrabold">' + (r.powerup ? 'Aktif' : 'Mati') + '</div><div class="text-[10px] font-bold text-slate-500">Power-up</div></div></div>' +
+      '<div class="flex gap-2">' + modeTombol('live', '⏱️ Live', habis ? 'Percobaan habis' : 'Berwaktu, masuk peringkat', habis) + modeTombol('solo', '📘 Latihan', 'Tanpa waktu, tanpa peringkat') + '</div>' +
+      '<div class="flex items-center gap-3 surface-sub rounded-2xl p-3">' + (p ? avatarWg(p.avatar, p.bingkai, 'w-11 h-11 text-xl') : '') +
+      '<div class="text-xs"><div class="font-extrabold">' + esc(getShortCallName(state.currentUser.nama)) + '</div><div class="text-slate-600 dark:text-slate-300">Mode: ' + (W.mode === 'live' ? 'Live (masuk peringkat)' : 'Latihan (tanpa peringkat)') + '</div></div></div>' +
+      '<div class="flex gap-2"><button type="button" class="' + BTN_NETRAL + '" onclick="WG.kembali()">Kembali</button>' +
+      '<button type="button" class="' + BTN_ISI + ' flex-1" onclick="WG.mulai()"' + (W.sibuk ? ' disabled' : '') + '>' + (W.sibuk ? 'Menyiapkan...' : lanjut ? 'Lanjutkan kuis' : 'Mulai Kuis') + '</button></div></div>';
+  }
+
+  /* =====================================================================
+     SISWA — permainan
+     ===================================================================== */
+  function soalAktif() { var g = W.game; return g.soal[g.tebus ? g.tebusP : g.i]; }
+
+  function htmlGame() {
+    var g = W.game;
+    if (!g) { W.view = 'beranda'; return isi(); }
+    var q = soalAktif(), live = g.mode === 'live', fb = g.fb;
+    var out = '<div class="surface-card rounded-[30px] p-4 space-y-3' + (g.streak >= 3 ? ' wg-fever' : '') + '">' +
+      '<div class="flex items-center justify-between gap-2 text-xs font-extrabold">' +
+      '<span class="surface-sub px-3 py-1.5 rounded-full">' + (g.tebus ? '🔄 BONUS' : 'Soal ' + (g.i + 1) + '/' + g.soal.length) + '</span>' +
+      '<span>' + (g.streak >= 2 ? '🔥 ' + g.streak + 'x' : '') + (g.perisai ? ' 🛡️' : '') + (g.double ? ' ⚡2x' : '') + '</span>' +
+      '<span class="surface-sub px-3 py-1.5 rounded-full">⭐ ' + g.skor + '</span></div>';
+    if (live && !g.tebus) out += '<div class="wg-tm"><div id="wgBar" class="wg-tm-i"></div></div><div class="text-right text-[11px] font-extrabold" id="wgDetik">' + g.kuis.waktu + ' dtk</div>';
+    out += '</div>';
+
+    out += '<div class="surface-card rounded-[30px] p-5 space-y-4 wg-muncul">' +
+      '<div class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">' +
+      (q.tipe === 'multi' ? '☑️ Pilih lebih dari satu jawaban' : q.tipe === 'blank' ? '✍️ Isian singkat' : '🎯 Pilihan ganda') + '</div>' +
+      '<div class="text-base sm:text-lg font-extrabold leading-snug">' + esc(q.teks) + '</div>' +
+      (q.gambar && /^https:\/\//i.test(q.gambar) ? '<img src="' + esc(q.gambar) + '" alt="" class="max-h-56 mx-auto rounded-2xl" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '');
+
+    if (q.tipe === 'blank') {
+      out += '<input id="wgIsian" class="wg-input" maxlength="120" placeholder="Ketik jawabanmu..." autocomplete="off" value="' + esc(g.isian || '') + '"' +
+        ((g.tunggu || fb) ? ' disabled' : '') + ' oninput="WG.isian(this.value)" onkeydown="if(event.key===\'Enter\')WG.kirimIsian()">' +
+        (fb ? '' : '<button type="button" class="' + BTN_ISI + ' w-full" onclick="WG.kirimIsian()"' + (g.tunggu ? ' disabled' : '') + '>Kirim jawaban</button>');
+    } else {
+      out += '<div class="grid sm:grid-cols-2 gap-3">' + ['A', 'B', 'C', 'D'].map(function (o) {
+        if (!q.opsi[o]) return '';
+        if (g.sembunyi.indexOf(o) > -1) return '';
+        var kelas = 'wg-opt wg-opt-' + o;
+        if (fb) {
+          var kunci = String(fb.kunci).toUpperCase().split(',');
+          var pilih = String(g.pilihan || '').toUpperCase().split(',');
+          if (kunci.indexOf(o) > -1) kelas += ' wg-ok';
+          else if (pilih.indexOf(o) > -1) kelas += ' wg-no';
+          else kelas += ' wg-dim';
+        } else if (g.multi.indexOf(o) > -1) kelas += ' wg-sel';
+        return '<button type="button" class="' + kelas + '" onclick="WG.pilih(\'' + o + '\')"' + ((fb || g.tunggu) ? ' disabled' : '') + '>' +
+          '<span class="wg-huruf">' + o + '</span><span>' + esc(q.opsi[o]) + '</span></button>';
+      }).join('') + '</div>';
+      if (q.tipe === 'multi' && !fb) out += '<button type="button" class="' + BTN_ISI + ' w-full" onclick="WG.kirimMulti()"' + (g.tunggu ? ' disabled' : '') + '>Kirim jawaban</button>';
+    }
+
+    if (fb) {
+      var teksFb;
+      if (fb.benar) teksFb = (g.tebus ? '🔄 Penebusan berhasil! +' : '🎉 Tepat sekali! +') + fb.poin + ' poin' + (fb.streak >= 3 && !g.tebus ? ' 🔥 Fever bonus!' : '');
+      else if (fb.perisai) teksFb = '🛡️ Shield menyelamatkan streak-mu! Kunci: ' + esc(fb.kunci);
+      else teksFb = (fb.waktuHabis ? '⏰ Waktu habis! ' : '❌ Kurang tepat. ') + 'Kunci: ' + esc(fb.kunci);
+      out += '<div class="rounded-2xl px-4 py-3 text-sm font-extrabold ' + (fb.benar ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300') + '" role="status">' + teksFb + '</div>';
+    }
+    if (g.perluSelesai) out += '<div class="rounded-2xl p-4 surface-sub text-center space-y-2"><p class="text-xs font-bold">Hasil belum terkirim ke guru.</p><button type="button" class="' + BTN_ISI + '" onclick="WG.selesai()">Kirim ulang hasil</button></div>';
+    out += '</div>';
+
+    if (g.kuis.powerup && !g.tebus) {
+      out += '<div class="surface-card rounded-[26px] p-3"><div class="flex gap-2">' + [
+        ['double', '⚡', '2x Poin'], ['fifty', '✂️', '50:50'], ['freeze', '❄️', '+5 detik'], ['shield', '🛡️', 'Shield']
+      ].map(function (pu) {
+        var mati = g.pu[pu[0]] || !!fb || g.tunggu || (pu[0] === 'freeze' && !live);
+        return '<button type="button" class="wg-pu surface-sub" onclick="WG.power(\'' + pu[0] + '\')"' + (mati ? ' disabled' : '') + '><b>' + pu[1] + '</b>' + pu[2] + '</button>';
+      }).join('') + '</div></div>';
+    }
+    out += '<div class="text-center">' + (g.keluarTanya
+      ? '<button type="button" class="' + BTN_BAHAYA + '" onclick="WG.keluar(true)">' + (g.mode === 'live' ? 'Keluar? Waktu soal tetap berjalan' : 'Yakin keluar? Latihan tidak tersimpan') + '</button> <button type="button" class="' + BTN_NETRAL + '" onclick="WG.keluar(false)">Lanjut main</button>'
+      : '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.keluar()">Keluar dari kuis</button>') + '</div>';
+    return out;
+  }
+
+  /* ---------- timer & alur soal ---------- */
+  function stopTimer() { if (W.timer) { clearInterval(W.timer); W.timer = null; } }
+
+  function mulaiTimer() {
+    stopTimer();
+    var g = W.game;
+    if (!g || g.mode !== 'live' || g.tebus) return;
+    g.tambah = g.bekuAktif ? 5 : 0;
+    g.tMulai = Date.now();
+    if (g.sisaAwal != null) {   // melanjutkan setelah refresh: sisa waktu dihitung server
+      g.tMulai = Date.now() - ((g.kuis.waktu + g.tambah) * 1000 - g.sisaAwal);
+      g.sisaAwal = null;
+    }
+    tikTimer();
+    W.timer = setInterval(tikTimer, 100);
+  }
+
+  function tikTimer() {
+    var g = W.game;
+    if (!g || !g.menjawab) { stopTimer(); return; }
+    var total = g.kuis.waktu + g.tambah;
+    var sisa = total - (Date.now() - g.tMulai) / 1000;
+    var bar = el('wgBar'), dt = el('wgDetik');
+    if (bar) {
+      var pct = Math.max(0, Math.min(100, (sisa / total) * 100));
+      bar.style.width = pct + '%';
+      bar.className = 'wg-tm-i' + (g.bekuSampai > Date.now() ? ' wg-beku' : pct < 20 ? ' wg-bahaya' : pct < 45 ? ' wg-warn' : '');
+    }
+    if (dt) dt.textContent = Math.max(0, Math.ceil(sisa)) + ' dtk';
+    if (sisa <= 0) {   // waktu habis: kirim apa yang sudah dipilih / diketik (jika ada)
+      stopTimer();
+      var q = soalAktif(), v = null;
+      if (q.tipe === 'multi' && g.multi.length) v = g.multi.slice().sort().join(',');
+      else if (q.tipe === 'blank') { var inp = el('wgIsian'), t = String(inp ? inp.value : g.isian || '').trim(); if (t) v = t; }
+      kirim(v);
+    }
+  }
+
+  function resetSoal(g) {
+    g.fb = null; g.multi = []; g.sembunyi = []; g.double = false; g.perisai = false;
+    g.isian = ''; g.pilihan = ''; g.menjawab = true; g.tunggu = false; g.bekuSampai = 0;
+  }
+
+  function kirim(val) {
+    var g = W.game;
+    if (!g || !g.menjawab || g.tunggu) return;
+    g.menjawab = false; g.tunggu = true;
+    stopTimer();
+    g.pilihan = val == null ? '' : val;
+    gambar();
+    var penebusan = g.tebus;
+    panggil('waygroundJawabGAS', [g.id, penebusan ? g.tebusP : g.i, val, penebusan], function (res) {
+      if (W.game !== g) return;
+      g.fb = res; g.skor = res.skor; g.streak = res.streak; g.tunggu = false;
+      if (res.maksStreak) g.maks = res.maksStreak;
+      bunyi(res.benar ? 'benar' : 'salah');
+      gambar();
+      setTimeout(function () { if (W.game === g) lanjut(res); }, 1850);
+    }, function (res) {
+      if (W.game !== g) return;
+      if (res) {   // server menolak (sesi habis / kuis diubah): hentikan dan beri tahu alasannya
+        if (!res.expired) showToast(res.message || 'Permainan dihentikan.', 'error');
+        W.game = null; W.view = 'beranda'; gambar(); muatBeranda(true);
+        return;
+      }
+      g.menjawab = true; g.tunggu = false;   // koneksi putus: boleh kirim lagi (server mengenali kiriman ulang)
+      showToast('Koneksi bermasalah, kirim jawabanmu lagi.', 'error');
+      gambar();
+    }, true);
+  }
+
+  /* Membangun permainan dari respons server (mulai baru maupun melanjutkan setelah refresh) */
+  function mulaiDari(res) {
+    var st = res.status || {}, aktifPu = st.aktif || {};
+    var g = {
+      id: res.attemptId, mode: res.mode, kuis: res.kuis, soal: res.soal, i: st.i || 0, skor: st.skor || 0, streak: st.streak || 0, maks: st.maks || 0,
+      pu: st.pu || { double: false, fifty: false, freeze: false, shield: false },
+      tebus: st.fase === 'tebus', tebusP: st.tebusP != null ? st.tebusP : -1, keluarTanya: false
+    };
+    resetSoal(g);
+    g.double = !!aktifPu.double; g.perisai = !!aktifPu.shield; g.bekuAktif = !!aktifPu.freeze; g.sembunyi = st.sembunyi || [];
+    if (res.dilanjut && res.mode === 'live' && st.fase === 'soal') g.sisaAwal = st.sisaMs;
+    W.game = g; W.mode = res.mode; W.view = 'main';
+    if (st.fase === 'selesai') { gambar(); selesai(); return; }
+    if (res.dilanjut) showToast('Melanjutkan permainanmu.', 'info'); else bunyi('power');
+    gambar(); naikKeAtas(); mulaiTimer();
+    var inp = el('wgIsian'); if (inp) inp.focus();
+  }
+
+  function lanjut(res) {
+    var g = W.game;
+    if (!g) return;
+    if (g.tebus || res.lanjut === 'selesai') { selesai(); return; }
+    if (res.lanjut === 'tebus') {
+      g.tebus = true; g.tebusP = res.tebusP; resetSoal(g);
+      bunyi('power');
+      showToast('Kesempatan penebusan! Jawab ulang satu soal yang tadi salah.', 'info');
+      gambar();
+      return;
+    }
+    g.i++; resetSoal(g);
+    gambar();
+    mulaiTimer();
+    var inp = el('wgIsian'); if (inp) inp.focus();
+  }
+
+  function selesai() {
+    var g = W.game;
+    if (!g) return;
+    g.perluSelesai = false;
+    panggil('waygroundSelesaiGAS', [g.id], function (res) {
+      if (W.game !== g) return;
+      W.hasil = res; W.tabHasil = 'papan'; W.view = 'hasil';
+      if (W.data) W.data.profil = res.profil;
+      W.game = null;
+      if (res.benar > 0) { konfeti(); bunyi('menang'); }
+      gambar(); naikKeAtas();
+      muatBeranda(true);
+    }, function () {
+      if (W.game !== g) return;
+      g.perluSelesai = true; gambar();
+    }, true);
+  }
+
+  /* =====================================================================
+     SISWA — hasil, peringkat, ulasan
+     ===================================================================== */
+  function barisPapan(e) {
+    var medali = e.peringkat === 1 ? '🥇' : e.peringkat === 2 ? '🥈' : e.peringkat === 3 ? '🥉' : '#' + e.peringkat;
+    return '<div class="flex items-center gap-3 rounded-2xl p-2.5 ' + (e.saya ? 'bg-sky-500/15 ring-2 ring-sky-500' : 'surface-sub') + '">' +
+      '<div class="w-9 text-center text-sm font-extrabold">' + medali + '</div>' + avatarWg(e.avatar, e.bingkai, 'w-10 h-10 text-xl') +
+      '<div class="min-w-0 flex-1"><div class="text-sm font-extrabold truncate">' + esc(getShortCallName(e.nama)) + (e.saya ? ' (kamu)' : '') + '</div>' +
+      '<div class="text-[11px] text-slate-600 dark:text-slate-300">' + e.benar + '/' + e.total + ' benar • ' + e.akurasi + '%</div></div>' +
+      '<div class="text-sm font-extrabold">' + e.skor + '</div></div>';
+  }
+
+  function htmlHasil() {
+    var h = W.hasil;
+    if (!h) { W.view = 'beranda'; return isi(); }
+    var pc = h.percobaan || { maks: 0, pakai: 0 };
+    var habis = h.mode === 'live' && pc.maks && pc.pakai >= pc.maks;
+    var kodeRuang = esc(W.ruang ? W.ruang.kode : '');
+    var out = kepala('Hasil kuis', h.mode === 'solo' ? 'Mode latihan: tidak masuk peringkat.' : 'Skor terbaikmu masuk peringkat kelas.');
+    out += '<div class="surface-card rounded-[30px] p-5 wg-muncul"><div class="grid grid-cols-3 gap-2 text-center">' +
+      '<div class="surface-sub rounded-2xl p-3"><div class="text-xl font-extrabold">' + h.skor + '</div><div class="text-[10px] font-bold text-slate-500">Poin</div></div>' +
+      '<div class="surface-sub rounded-2xl p-3"><div class="text-xl font-extrabold">' + h.akurasi + '%</div><div class="text-[10px] font-bold text-slate-500">Akurasi</div></div>' +
+      '<div class="surface-sub rounded-2xl p-3"><div class="text-xl font-extrabold">' + h.benar + '/' + h.total + '</div><div class="text-[10px] font-bold text-slate-500">Benar • ' + h.maksStreak + '🔥</div></div></div>' +
+      '<div class="mt-3 text-center text-sm font-extrabold">' + (h.hadiah.xp || h.hadiah.koin
+        ? 'Hadiah: +' + h.hadiah.xp + ' XP • +' + h.hadiah.koin + ' 🪙'
+        : 'Hadiah koin/XP sudah habis untuk kuis ini hari ini.') + '</div>' +
+      (h.mode === 'live' && h.saya && h.papanTampil ? '<div class="mt-1 text-center text-xs font-bold text-slate-600 dark:text-slate-300">Peringkatmu #' + h.saya.peringkat + ' dari ' + h.jumlahPeserta + ' siswa</div>' : '') +
+      (pc.maks ? '<div class="mt-1 text-center text-[11px] font-bold text-slate-500">Percobaan Live ' + pc.pakai + '/' + pc.maks + (habis ? ' • habis' : '') + '</div>' : '') +
+      '<div class="flex gap-2 mt-4"><button type="button" class="' + BTN_NETRAL + ' flex-1" onclick="WG.kembali()">Ke beranda</button>' +
+      '<button type="button" class="' + BTN_ISI + ' flex-1" onclick="WG.main(\'' + kodeRuang + '\',\'' + (habis ? 'solo' : '') + '\')">' + (habis ? '📘 Latihan lagi' : 'Main lagi') + '</button></div></div>';
+
+    var t = W.tabHasil;
+    out += '<div class="flex gap-2">' + ['papan:🏆 Peringkat', 'ulasan:📝 Ulasan'].map(function (s) {
+      var a = s.split(':'), on = t === a[0];
+      return '<button type="button" onclick="WG.tabHasil(\'' + a[0] + '\')" class="spring-btn px-3.5 py-2 rounded-full text-xs font-extrabold ' + (on ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-lg' : 'surface-sub') + '">' + a[1] + '</button>';
+    }).join('') + '</div>';
+
+    if (t === 'papan') {
+      out += '<div class="surface-card rounded-[30px] p-4 space-y-2">';
+      if (!h.papanTampil) out += '<p class="text-xs text-slate-600 dark:text-slate-300 p-2">Guru menyembunyikan peringkat untuk kuis ini.</p>';
+      else if (!h.papan.length) out += '<p class="text-xs text-slate-600 dark:text-slate-300 p-2">' + (h.mode === 'solo' ? 'Mode latihan tidak masuk peringkat. Mainkan Mode Live untuk tampil di sini.' : 'Belum ada peringkat.') + '</p>';
+      else {
+        out += h.papan.map(barisPapan).join('');
+        if (h.saya && !h.papan.some(function (e) { return e.saya; })) out += '<div class="text-center text-xs font-extrabold text-slate-400">• • •</div>' + barisPapan(h.saya);
+      }
+      out += '</div>';
+    } else {
+      out += '<div class="space-y-3">' + h.ulasan.map(function (u, i) {
+        var jw = u.jawab == null ? '(waktu habis)' : esc(u.jawab);
+        return '<div class="surface-card rounded-[26px] p-4 border-l-4 ' + (u.benar ? 'border-emerald-500' : u.ditebus ? 'border-amber-500' : 'border-rose-500') + '">' +
+          '<div class="text-[11px] font-extrabold text-slate-500">Soal ' + (i + 1) + (u.ditebus ? ' • ditebus ✔' : '') + '</div>' +
+          '<div class="text-sm font-extrabold my-1">' + esc(u.teks) + '</div>' +
+          '<div class="text-xs"><span class="font-bold">Jawabanmu:</span> ' + jw + '</div>' +
+          '<div class="text-xs"><span class="font-bold">Kunci:</span> ' + esc(String(u.kunci).replace(/\|/g, ' / ')) + '</div></div>';
+      }).join('') + '</div>';
+    }
+    return out;
+  }
+
+  /* =====================================================================
+     SISWA — toko, avatar, spin, misi
+     ===================================================================== */
+  function htmlToko() {
+    var d = W.data, p = d.profil;
+    return '<div class="flex items-center justify-between mb-3"><h3 class="text-base font-extrabold">🛍️ Toko &amp; Avatar</h3>' +
+      '<div class="flex items-center gap-2"><span class="text-sm font-extrabold">🪙 ' + p.koin + '</span>' +
+      '<button type="button" onclick="closeModal(\'dynamicModal\')" aria-label="Tutup" class="w-8 h-8 rounded-full surface-sub text-xs font-extrabold">' + ic('tutup') + '</button></div></div>' +
+      '<div class="text-xs font-extrabold mb-2">Pilih avatar</div><div class="flex flex-wrap gap-2 mb-4">' + d.avatar.map(function (a) {
+        return '<button type="button" onclick="WG.pilihAvatar(\'' + a + '\')" aria-label="Avatar ' + a + '" class="w-11 h-11 rounded-2xl text-2xl ' + (a === p.avatar ? 'ring-2 ring-sky-500 bg-sky-500/15' : 'surface-sub') + '">' + a + '</button>';
+      }).join('') + '</div>' +
+      '<div class="text-xs font-extrabold mb-2">Bingkai avatar</div><div class="grid grid-cols-2 gap-3 max-h-[46vh] overflow-y-auto pr-1">' + d.bingkai.map(function (b) {
+        var punya = p.dimiliki.indexOf(b.id) > -1, pakai = p.bingkai === b.id;
+        return '<div class="surface-sub rounded-2xl p-3 text-center ' + (pakai ? 'ring-2 ring-emerald-500' : '') + '">' + avatarWg(p.avatar, b.id, 'w-14 h-14 text-3xl mb-2') +
+          '<div class="text-sm font-extrabold">' + esc(b.nama) + '</div><div class="text-[11px] text-slate-600 dark:text-slate-300 mb-2">' + esc(b.ket) + '</div>' +
+          (pakai ? '<div class="text-xs font-extrabold text-emerald-600 dark:text-emerald-300">✔ Dipakai</div>'
+            : punya ? '<button type="button" class="' + BTN_ISI + ' w-full" onclick="WG.pasang(\'' + b.id + '\')">Pakai</button>'
+            : '<button type="button" class="' + BTN + 'bg-amber-400 text-slate-900 w-full" onclick="WG.beli(\'' + b.id + '\')">🪙 ' + b.harga + '</button>') + '</div>';
+      }).join('') + '</div>';
+  }
+
+  function segarToko() { var m = modalBody(); if (m && el('wgTokoRoot')) el('wgTokoRoot').innerHTML = htmlToko(); }
+  function setProfil(res) { if (W.data && res.profil) W.data.profil = res.profil; segarToko(); gambar(); }
+
+  /* =====================================================================
+     GURU — beranda, buat kuis, analitik
+     ===================================================================== */
+  function htmlGuruBeranda() {
+    if (W.gagal && !W.data) return kepala('Wayground Guru', '') + galat();
+    if (!W.data) return kepala('Wayground Guru', 'Kelola kuis kelas') + memuat();   // render pertama: data belum ada
+    var d = W.data;
+    var out = kepala('Wayground Guru', 'Buat kuis, bagikan kodenya, lalu pantau hasil kelas.',
+      '<button type="button" class="' + BTN_ISI + '" onclick="WG.baruKuis()">＋ Buat kuis</button>');
+    if (W.kodeBaru) out += '<div class="surface-card rounded-[30px] p-5 text-center space-y-2 wg-muncul ring-2 ring-emerald-500"><div class="text-sm font-extrabold">✅ Kuis berhasil disimpan!</div>' +
+      '<div class="text-3xl font-extrabold tracking-[0.25em]">' + esc(W.kodeBaru) + '</div><div class="text-xs text-slate-600 dark:text-slate-300">Bagikan kode ini ke siswa. Mereka memasukkannya di menu Wayground.</div>' +
+      '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.salin(\'' + esc(W.kodeBaru) + '\')">Salin kode</button></div>';
+    out += '<div class="space-y-3">';
+    if (!d.kuis.length) out += '<div class="surface-card rounded-[30px] p-6 text-center text-sm text-slate-600 dark:text-slate-300">Belum ada kuis. Tekan “Buat kuis” untuk memulai.</div>';
+    out += d.kuis.map(function (k) {
+      var kon = W.hapusTanya === k.kode;
+      var status = k.berakhir ? chip('Berakhir', 'wg-chip-r') : k.buka ? chip('Dibuka', 'wg-chip-h') : chip('Ditutup', '');
+      return '<div class="surface-card rounded-[30px] p-5 space-y-3"><div class="flex items-start justify-between gap-3"><div class="min-w-0">' +
+        '<div class="font-extrabold truncate">' + esc(k.judul) + '</div>' +
+        '<div class="text-[11px] text-slate-600 dark:text-slate-300">' + k.jumlahSoal + ' soal • ' + k.waktu + ' dtk/soal • ' + k.peserta + ' peserta</div></div>' +
+        '<span class="shrink-0">' + status + '</span></div>' +
+        ((k.tenggat || k.percobaan) ? '<div class="flex flex-wrap gap-1.5">' + chipTenggat(k) + chipPercobaan(k) + '</div>' : '') +
+        '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="text-2xl font-extrabold tracking-[0.2em]">' + esc(k.kode) + '</span>' +
+        '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.salin(\'' + esc(k.kode) + '\')">Salin</button></div>' +
+        '<div class="flex items-center gap-1.5"><span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">Ruang dibuka</span>' +
+        saklarMini('wgBuka_' + esc(k.kode), 'data-wgbuka="' + esc(k.kode) + '"', k.buka, 'Ruang dibuka') + '</div></div>' +
+        '<div class="flex flex-wrap gap-2"><button type="button" class="' + BTN_ISI + '" onclick="WG.analitik(\'' + esc(k.kode) + '\')">📊 Analitik</button>' +
+        '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.edit(\'' + esc(k.kode) + '\')">✏️ Edit</button>' +
+        '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.salinKuis(\'' + esc(k.kode) + '\')">📄 Duplikat</button>' +
+        (kon ? '<button type="button" class="' + BTN_BAHAYA + '" onclick="WG.hapus(\'' + esc(k.kode) + '\')">Yakin hapus?</button>'
+          : '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.hapusTanya(\'' + esc(k.kode) + '\')">Hapus</button>') + '</div></div>';
+    }).join('') + '</div>';
+    return out;
+  }
+
+  function soalBaru() { return { tipe: 'single', teks: '', gambar: '', A: '', B: '', C: '', D: '', kunci: '' }; }
+  function formBaru() { return { kode: '', judul: '', deskripsi: '', waktu: 15, acak: true, powerup: true, papan: true, tenggat: 0, percobaan: 0, jumlahHasil: 0, soal: [soalBaru()] }; }
+
+  function htmlBuat() {
+    var f = W.form;
+    if (!f) { W.view = 'beranda'; return isi(); }
+    var edit = !!f.kode;
+    var out = kepala(edit ? 'Edit kuis' : 'Buat kuis baru', edit ? 'Kode ruang ' + esc(f.kode) + ' tetap sama.' : 'Soal dinilai otomatis oleh server.',
+      '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.kembali()">Batal</button>');
+    if (edit && f.jumlahHasil) out += '<div class="surface-card rounded-[26px] p-4 text-xs font-bold bg-amber-500/10 text-amber-800 dark:text-amber-200">Kuis ini sudah punya ' + f.jumlahHasil + ' hasil. Mengubah jumlah/urutan soal membuat analitik lama kurang akurat; siswa yang sedang bermain harus mengulang. Gunakan “Reset hasil” di halaman Analitik bila perlu.</div>';
+    out += '<div class="surface-card rounded-[30px] p-5 space-y-3">' +
+      '<label class="block text-xs font-extrabold">Judul kuis<input class="wg-input mt-1" maxlength="80" value="' + esc(f.judul) + '" oninput="WG.f(\'judul\',this.value)"></label>' +
+      '<label class="block text-xs font-extrabold">Deskripsi (opsional)<input class="wg-input mt-1" maxlength="200" value="' + esc(f.deskripsi) + '" oninput="WG.f(\'deskripsi\',this.value)"></label>' +
+      '<div class="grid grid-cols-2 gap-3"><label class="block text-xs font-extrabold">Waktu per soal (detik)<input type="number" min="5" max="120" class="wg-input mt-1" value="' + esc(f.waktu) + '" oninput="WG.f(\'waktu\',this.value)"></label>' +
+      '<label class="block text-xs font-extrabold">Batas percobaan Live<select class="wg-input mt-1" onchange="WG.f(\'percobaan\',Number(this.value))">' +
+      [[0, 'Tak terbatas'], [1, '1 kali'], [2, '2 kali'], [3, '3 kali'], [5, '5 kali']].map(function (o) { return '<option value="' + o[0] + '"' + (Number(f.percobaan) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="block text-xs font-extrabold">Tenggat (opsional)<div class="flex gap-2 mt-1"><input type="datetime-local" class="wg-input" value="' + esc(keLokal(f.tenggat)) + '" onchange="WG.tenggat(this.value)">' +
+      (f.tenggat ? '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.tenggat(\'\')">Hapus</button>' : '') + '</div>' +
+      '<div class="text-[11px] font-semibold text-slate-500 mt-1">Setelah tenggat, ruang otomatis tertutup untuk siswa baru. Kosongkan bila tanpa tenggat.</div></div>' +
+      saklar('wgSw_acak', 'data-wgsw="acak"', f.acak, 'Acak urutan soal', 'Tiap siswa mendapat urutan berbeda') +
+      saklar('wgSw_powerup', 'data-wgsw="powerup"', f.powerup, 'Aktifkan power-up', '2x poin, 50:50, +5 detik, Shield') +
+      saklar('wgSw_papan', 'data-wgsw="papan"', f.papan, 'Tampilkan peringkat ke siswa', 'Guru tetap bisa melihat semua nilai') + '</div>';
+
+    out += f.soal.map(function (q, i) {
+      var b = '<div class="surface-card rounded-[30px] p-5 space-y-3"><div class="flex items-center justify-between gap-2"><div class="text-sm font-extrabold">Soal ' + (i + 1) + '</div>' +
+        '<div class="flex gap-2 items-center">' +
+        (i > 0 ? '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.geser(' + i + ',-1)" aria-label="Naikkan soal">↑</button>' : '') +
+        (i < f.soal.length - 1 ? '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.geser(' + i + ',1)" aria-label="Turunkan soal">↓</button>' : '') +
+        '<select class="wg-input !w-auto !py-1.5 text-xs" onchange="WG.tipe(' + i + ',this.value)" aria-label="Tipe soal">' +
+        [['single', 'Pilihan ganda'], ['multi', 'Multi-jawaban'], ['blank', 'Isian singkat']].map(function (t) { return '<option value="' + t[0] + '"' + (q.tipe === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
+        (f.soal.length > 1 ? '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.hapusSoal(' + i + ')" aria-label="Hapus soal">' + ic('sampah') + '</button>' : '') + '</div></div>' +
+        '<textarea class="wg-input" rows="2" maxlength="300" placeholder="Tulis pertanyaan..." oninput="WG.s(' + i + ',\'teks\',this.value)">' + esc(q.teks) + '</textarea>' +
+        '<input class="wg-input" maxlength="500" placeholder="Alamat gambar https:// (opsional)" value="' + esc(q.gambar) + '" oninput="WG.s(' + i + ',\'gambar\',this.value)">';
+      if (q.tipe === 'blank') {
+        b += '<input class="wg-input" maxlength="100" placeholder="Jawaban benar (beberapa jawaban diterima: pisahkan dengan |)" value="' + esc(q.kunci) + '" oninput="WG.s(' + i + ',\'kunci\',this.value)">';
+      } else {
+        b += '<div class="text-[11px] font-bold text-slate-500">Isi pilihan, lalu tekan huruf untuk menandai kunci jawaban' + (q.tipe === 'multi' ? ' (boleh lebih dari satu)' : '') + '.</div>' +
+          ['A', 'B', 'C', 'D'].map(function (o) {
+            var kunci = String(q.kunci).split(',').indexOf(o) > -1;
+            return '<div class="flex items-center gap-2"><button type="button" onclick="WG.kunci(' + i + ',\'' + o + '\')" aria-pressed="' + kunci + '" aria-label="Jadikan ' + o + ' kunci" class="wg-huruf wg-opt-' + o + ' ' + (kunci ? 'ring-4 ring-emerald-400' : 'opacity-60') + '" style="width:36px;height:36px;color:#fff;cursor:pointer">' + o + '</button>' +
+              '<input class="wg-input" maxlength="100" placeholder="Pilihan ' + o + '" value="' + esc(q[o]) + '" oninput="WG.s(' + i + ',\'' + o + '\',this.value)"></div>';
+          }).join('');
+      }
+      return b + '</div>';
+    }).join('');
+
+    out += '<div class="flex gap-2"><button type="button" class="' + BTN_NETRAL + ' flex-1" onclick="WG.tambahSoal()"' + (f.soal.length >= 50 ? ' disabled' : '') + '>＋ Tambah soal (' + f.soal.length + '/50)</button>' +
+      '<button type="button" class="' + BTN_ISI + ' flex-1" onclick="WG.simpan()"' + (W.sibuk ? ' disabled' : '') + '>' + (W.sibuk ? 'Menyimpan...' : edit ? 'Simpan perubahan' : 'Simpan kuis') + '</button></div>';
+    return out;
+  }
+
+  function warnaPersen(p) { return p == null ? '#94a3b8' : p < 40 ? '#ef4444' : p < 70 ? '#f59e0b' : '#10b981'; }
+
+  function chipRinci(no, v) {
+    if (v === 1) return chip(no + ' ✔', 'wg-chip-h');
+    if (v === '-') return chip(no + ' ⏰', 'wg-chip-w');
+    if (v === 0 || v === undefined || v === null) return chip(no + ' ✘', 'wg-chip-r');
+    return chip(no + ' ✘ ' + esc(v), 'wg-chip-r');
+  }
+
+  function htmlAnalitik() {
+    var a = W.analitik;
+    var balik = '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.kembali()">Kembali</button>';
+    if (!a) return kepala('Analitik kuis', 'Memuat data...', balik) + memuat();
+    var r = a.ringkas;
+    var out = kepala(esc(a.judul), 'Kode ' + esc(a.kode) + ' • ' + a.jumlahSoal + ' soal • ' + (a.buka ? 'Dibuka' : 'Ditutup'), balik);
+    var info = chipTenggat({ tenggat: a.tenggat, berakhir: a.tenggat && a.tenggat <= Date.now() }) + (a.percobaan ? chip('🔁 maks ' + a.percobaan + ' percobaan', '') : chip('🔁 percobaan tak terbatas', '')) + (a.papan ? '' : chip('🙈 peringkat disembunyikan', 'wg-chip-w'));
+    out += '<div class="flex flex-wrap gap-1.5 px-1">' + info + '</div>';
+    out += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' + [
+      [r.peserta + '/' + r.jumlahSiswa, 'Sudah mengerjakan'], [r.rataSkor, 'Rata-rata skor'], [r.rataAkurasi + '%', 'Rata-rata akurasi'], [r.tertinggi, 'Skor tertinggi']
+    ].map(function (s) { return '<div class="surface-card rounded-[26px] p-4 text-center"><div class="text-xl font-extrabold">' + s[0] + '</div><div class="text-[11px] font-bold text-slate-500">' + s[1] + '</div></div>'; }).join('') + '</div>';
+
+    out += '<div class="surface-card rounded-[30px] p-4 flex flex-wrap items-center justify-between gap-3">' +
+      '<div class="flex items-center gap-2"><span class="text-xs font-extrabold">Perbarui otomatis (15 dtk)</span>' + saklarMini('wgAuto', 'data-wgauto="1"', W.auto, 'Perbarui otomatis') + '</div>' +
+      '<div class="flex gap-2"><button type="button" class="' + BTN_NETRAL + '" onclick="WG.analitik(\'' + esc(a.kode) + '\')">Muat ulang</button>' +
+      (W.resetTanya ? '<button type="button" class="' + BTN_BAHAYA + '" onclick="WG.reset(\'' + esc(a.kode) + '\')">Yakin reset semua hasil?</button>'
+        : '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.resetTanya()">Reset hasil</button>') + '</div></div>';
+
+    out += '<div class="surface-card rounded-[30px] p-5 space-y-3"><h3 class="text-sm font-extrabold">Tingkat ketepatan tiap soal</h3>' +
+      (a.perSoal.length ? a.perSoal.map(function (s) {
+        var det = '';
+        if (s.sebar) {
+          var kunci = String(s.kunci).split(',');
+          det = '<div class="wg-sb mt-1.5">' + ['A', 'B', 'C', 'D'].filter(function (o) { return s.opsi[o]; }).map(function (o) {
+            return '<span class="' + (kunci.indexOf(o) > -1 ? 'k' : '') + '" title="' + esc(s.opsi[o]) + '">' + o + ': ' + s.sebar[o] + '</span>';
+          }).join('') + (s.kosong ? '<span>⏰ ' + s.kosong + '</span>' : '') + '</div>';
+        } else if (s.salahTeratas && s.salahTeratas.length) {
+          det = '<div class="text-[11px] text-slate-500 mt-1">Jawaban salah terbanyak: ' + s.salahTeratas.map(function (t) { return esc(t.j) + ' (' + t.n + ')'; }).join(', ') + '</div>';
+        }
+        return '<div><div class="flex justify-between gap-2 text-xs font-bold"><span class="truncate">' + s.no + '. ' + esc(s.teks) + '</span><span class="shrink-0">' + (s.persen == null ? '-' : s.persen + '%') + '</span></div>' +
+          '<div class="wg-bar mt-1"><i style="width:' + (s.persen || 0) + '%;background:' + warnaPersen(s.persen) + '"></i></div>' + det + '</div>';
+      }).join('') : '<p class="text-xs">Belum ada data.</p>') +
+      '<p class="text-[11px] text-slate-500">Batang merah = soal yang paling banyak salah; layak dibahas ulang di kelas. Angka A–D = berapa siswa memilih opsi itu (hijau = kunci).</p></div>';
+
+    out += '<div class="surface-card rounded-[30px] p-5 space-y-2"><div class="flex items-center justify-between gap-2"><h3 class="text-sm font-extrabold">Nilai siswa</h3>' +
+      '<button type="button" class="' + BTN_ISI + '" onclick="WG.csv()"' + (a.hasil.length ? '' : ' disabled') + '>Unduh CSV</button></div>';
+    if (!a.hasil.length) out += '<p class="text-xs text-slate-600 dark:text-slate-300">Belum ada siswa yang menyelesaikan kuis ini.</p>';
+    out += a.hasil.map(function (s) {
+      var buka = !!W.rinci[s.absen];
+      var baris = '<button type="button" onclick="WG.rinci(' + s.absen + ')" aria-expanded="' + buka + '" class="w-full text-left surface-sub rounded-2xl p-2.5 flex items-center gap-3 spring-btn"><div class="w-8 text-center text-xs font-extrabold">#' + s.peringkat + '</div>' + avatarWg(s.avatar, 'frame-none', 'w-9 h-9 text-lg') +
+        '<div class="min-w-0 flex-1"><div class="text-sm font-extrabold truncate">' + esc(s.nama) + '</div><div class="text-[11px] text-slate-600 dark:text-slate-300">Absen ' + s.absen + ' • ' + s.benar + '/' + s.total + ' benar • ' + s.akurasi + '% • ' + s.percobaan + 'x main</div></div>' +
+        '<div class="text-sm font-extrabold">' + s.skor + '</div><span aria-hidden="true" class="text-xs">' + (buka ? '▴' : '▾') + '</span></button>';
+      if (buka) {
+        baris += '<div class="surface-sub rounded-2xl p-3 flex flex-wrap gap-1.5">' + (s.rinci
+          ? a.perSoal.map(function (q) { return chipRinci(q.no, s.rinci[q.no]); }).join('')
+          : '<span class="text-[11px] text-slate-500">Rincian per soal tidak tersedia.</span>') + '</div>';
+      }
+      return baris;
+    }).join('') + '</div>';
+
+    out += '<div class="surface-card rounded-[30px] p-5"><h3 class="text-sm font-extrabold mb-2">Belum mengerjakan (' + a.belum.length + ')</h3>' +
+      (a.belum.length ? '<div class="flex flex-wrap gap-2">' + a.belum.map(function (s) { return '<span class="surface-sub px-3 py-1.5 rounded-full text-[11px] font-bold">' + s.absen + '. ' + esc(getShortCallName(s.nama)) + '</span>'; }).join('') + '</div>'
+        : '<p class="text-xs text-emerald-600 dark:text-emerald-300 font-bold">Semua siswa sudah mengerjakan 🎉</p>') + '</div>';
+    return out;
+  }
+
+  /* =====================================================================
+     Aksi yang dipanggil dari tombol (window.WG)
+     ===================================================================== */
+  function csvSel(v) {
+    var t = String(v == null ? '' : v);
+    if (/^[=+\-@]/.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  }
+
+  window.WG = {
+    muat: function () { W.gagal = false; W.data = null; muatBeranda(); },
+    suara: function () {
+      W.suara = !W.suara;
+      try { localStorage.setItem('wg_suara', W.suara ? '1' : '0'); } catch (e) {}
+      bunyi('klik'); gambar();
+    },
+    kode: function (v) { W.kode = String(v || '').replace(/\D/g, '').slice(0, 6); },
+    mode: function (m) { W.mode = m === 'solo' ? 'solo' : 'live'; bunyi('klik'); gambar(); var i = el('wgKode'); if (i) i.focus(); },
+    kembali: function () {
+      stopTimer(); stopAuto(); W.auto = false;
+      W.game = null; W.form = null; W.analitik = null; W.hapusTanya = ''; W.resetTanya = false; W.rinci = {};
+      W.view = 'beranda'; gambar(); naikKeAtas(); muatBeranda(true);
+    },
+    cariKode: function (k) { W.kode = k; WG.cari(); },
+    cari: function () {
+      var i = el('wgKode'); if (i) W.kode = i.value.replace(/\D/g, '').slice(0, 6);
+      if (W.kode.length !== 6) { showToast('Kode ruang terdiri dari 6 angka.', 'error'); return; }
+      if (W.mencari) return;
+      W.mencari = true; gambar();
+      panggil('waygroundCariGAS', [W.kode], function (res) {
+        W.mencari = false; W.ruang = res.kuis;
+        if (res.kuis.lanjut) W.mode = res.kuis.lanjut.mode;
+        else if (res.kuis.percobaan && res.kuis.pakai >= res.kuis.percobaan) W.mode = 'solo';
+        ke('lobi'); bunyi('klik');
+      }, function () { W.mencari = false; gambar(); });
+    },
+    main: function (kode, mode) {   // dari layar hasil: ulangi kuis yang sama
+      if (!kode) { WG.kembali(); return; }
+      if (mode) W.mode = mode;
+      W.kode = kode; W.hasil = null;
+      panggil('waygroundCariGAS', [kode], function (res) { W.ruang = res.kuis; WG.mulai(); });
+    },
+    mulai: function () {
+      if (W.sibuk || !W.ruang) return;
+      W.sibuk = true; gambar();
+      panggil('waygroundMulaiGAS', [W.ruang.kode, W.mode], function (res) { W.sibuk = false; mulaiDari(res); }, function () { W.sibuk = false; gambar(); });
+    },
+    lanjutkan: function () {   // melanjutkan permainan yang belum selesai (mis. setelah halaman di-refresh)
+      var l = W.data && W.data.lanjut;
+      if (!l || W.sibuk) return;
+      W.sibuk = true; gambar();
+      panggil('waygroundLanjutGAS', [l.id], function (res) { W.sibuk = false; mulaiDari(res); },
+        function () { W.sibuk = false; muatBeranda(true); });
+    },
+    pilih: function (o) {
+      var g = W.game; if (!g || !g.menjawab || g.tunggu) return;
+      var q = soalAktif();
+      if (q.tipe === 'multi') {
+        var k = g.multi.indexOf(o);
+        if (k > -1) g.multi.splice(k, 1); else g.multi.push(o);
+        bunyi('klik'); gambar();
+      } else kirim(o);
+    },
+    kirimMulti: function () {
+      var g = W.game; if (!g || !g.menjawab || g.tunggu) return;
+      if (!g.multi.length) { showToast('Pilih minimal satu jawaban dulu.', 'error'); return; }
+      kirim(g.multi.slice().sort().join(','));
+    },
+    isian: function (v) { if (W.game) W.game.isian = v; },
+    kirimIsian: function () {
+      var g = W.game; if (!g) return;
+      var i = el('wgIsian'); var v = String(i ? i.value : g.isian || '').trim();
+      if (!v) { showToast('Ketik jawabanmu dulu.', 'error'); return; }
+      kirim(v);
+    },
+    power: function (jenis) {
+      var g = W.game;
+      if (!g || !g.menjawab || g.tunggu || g.pu[jenis] || g.tebus) return;
+      g.tunggu = true;
+      panggil('waygroundPowerGAS', [g.id, jenis], function (res) {
+        if (W.game !== g) return;
+        g.tunggu = false; g.pu[jenis] = true; bunyi('power');
+        if (jenis === 'fifty') g.sembunyi = res.sembunyi || [];
+        else if (jenis === 'double') g.double = true;
+        else if (jenis === 'shield') g.perisai = true;
+        else if (jenis === 'freeze') { g.tambah += 5; g.bekuSampai = Date.now() + 5000; showToast('Waktu ditambah 5 detik.', 'info'); }
+        gambar();
+      }, function () { if (W.game === g) { g.tunggu = false; gambar(); } });
+    },
+    keluar: function (yakin) {
+      var g = W.game; if (!g) return;
+      if (yakin === true) {
+        stopTimer();
+        if (g.mode === 'solo') panggil('waygroundTinggalkanGAS', [g.id], function () {}, null, true);
+        else showToast('Kamu bisa melanjutkan kuis ini dari beranda. Waktu soal tetap berjalan.', 'info');
+        W.game = null; W.view = 'beranda'; gambar(); muatBeranda(true); return;
+      }
+      g.keluarTanya = yakin === undefined; gambar();
+    },
+    selesai: function () { selesai(); },
+    tabHasil: function (t) { W.tabHasil = t; gambar(); },
+
+    toko: function () {
+      if (!W.data || !W.data.profil) return;
+      modalBody().innerHTML = '<div id="wgTokoRoot">' + htmlToko() + '</div>';
+      tampilModal();
+    },
+    beli: function (id) {
+      panggil('waygroundBeliBingkaiGAS', [id], function (res) { bunyi('power'); showToast('Bingkai berhasil dibuka dan dipasang!', 'success'); setProfil(res); });
+    },
+    pasang: function (id) { panggil('waygroundPasangBingkaiGAS', [id], function (res) { bunyi('klik'); setProfil(res); }); },
+    pilihAvatar: function (a) { panggil('waygroundAvatarGAS', [a], function (res) { bunyi('klik'); setProfil(res); }); },
+    klaim: function () {
+      panggil('waygroundKlaimMisiGAS', [], function (res) { bunyi('menang'); konfeti(); showToast('Misi harian diklaim! +100 koin dan +150 XP.', 'success'); setProfil(res); });
+    },
+    spin: function () {
+      if (!W.data || !W.data.profil) return;
+      var sudah = W.data.profil.sudahPutar;
+      modalBody().innerHTML = '<div class="flex items-center justify-between mb-3"><h3 class="text-base font-extrabold">🎲 Spin Harian</h3>' +
+        '<button type="button" onclick="closeModal(\'dynamicModal\')" aria-label="Tutup" class="w-8 h-8 rounded-full surface-sub text-xs font-extrabold">' + ic('tutup') + '</button></div>' +
+        '<div class="text-center space-y-4 py-4"><div id="wgSpinAngka" class="text-5xl font-extrabold">' + (sudah ? '✔' : '🪙 ?') + '</div>' +
+        '<p id="wgSpinKet" class="text-xs text-slate-600 dark:text-slate-300">' + (sudah ? 'Spin hari ini sudah dipakai. Coba lagi besok.' : 'Putar sekali sehari untuk dapat koin gratis.') + '</p>' +
+        '<button type="button" id="wgSpinBtn" class="' + BTN_ISI + ' w-full"' + (sudah ? ' disabled' : '') + ' onclick="WG.putar()">Putar sekarang</button></div>';
+      tampilModal();
+    },
+    putar: function () {
+      var btn = el('wgSpinBtn'); if (btn) btn.disabled = true;
+      panggil('waygroundPutarGAS', [], function (res) {
+        var daftar = res.hadiahDaftar, n = 0, angka = el('wgSpinAngka');
+        var t = setInterval(function () {
+          n++;
+          if (angka) angka.textContent = '🪙 ' + daftar[Math.floor(Math.random() * daftar.length)];
+          if (n >= 18) {
+            clearInterval(t);
+            if (angka) angka.textContent = '🪙 +' + res.hadiah;
+            var ket = el('wgSpinKet'); if (ket) ket.textContent = 'Selamat! Kamu mendapat ' + res.hadiah + ' koin.';
+            bunyi('menang'); konfeti(); setProfil(res);
+          }
+        }, 90);
+      }, function () { if (btn) btn.disabled = false; });
+    },
+
+    baruKuis: function () {
+      W.kodeBaru = ''; W.form = formBaru(); ke('buat');
+    },
+    edit: function (kode) {
+      panggil('waygroundDetailGAS', [kode], function (res) {
+        W.kodeBaru = '';
+        W.form = {
+          kode: res.kode, judul: res.judul, deskripsi: res.deskripsi, waktu: res.waktu, acak: res.acak, powerup: res.powerup, papan: res.papan,
+          tenggat: res.tenggat, percobaan: res.percobaan, jumlahHasil: res.jumlahHasil,
+          soal: res.soal.length ? res.soal : [soalBaru()]
+        };
+        ke('buat');
+      });
+    },
+    salinKuis: function (kode) {
+      panggil('waygroundSalinGAS', [kode], function (res) {
+        W.kodeBaru = res.kode; showToast('Kuis diduplikat (ruang ditutup dulu, buka setelah diedit).', 'success'); gambar(); naikKeAtas(); muatBeranda(true);
+      });
+    },
+    f: function (k, v) { if (W.form) W.form[k] = v; },
+    s: function (i, k, v) { if (W.form && W.form.soal[i]) W.form.soal[i][k] = v; },
+    tipe: function (i, t) { var q = W.form.soal[i]; q.tipe = t; q.kunci = ''; gambar(); },
+    kunci: function (i, o) {
+      var q = W.form.soal[i];
+      if (q.tipe === 'multi') {
+        var arr = q.kunci ? q.kunci.split(',') : [], k = arr.indexOf(o);
+        if (k > -1) arr.splice(k, 1); else arr.push(o);
+        q.kunci = arr.sort().join(',');
+      } else q.kunci = o;
+      gambar();
+    },
+    tenggat: function (v) {
+      var ms = v ? new Date(v).getTime() : 0;
+      W.form.tenggat = isNaN(ms) ? 0 : ms; gambar();
+    },
+    tambahSoal: function () { if (W.form.soal.length < 50) { W.form.soal.push(soalBaru()); gambar(); } },
+    hapusSoal: function (i) { if (W.form.soal.length > 1) { W.form.soal.splice(i, 1); gambar(); } },
+    geser: function (i, arah) {
+      var s = W.form.soal, j = i + arah;
+      if (j < 0 || j >= s.length) return;
+      var t = s[i]; s[i] = s[j]; s[j] = t; gambar();
+    },
+    simpan: function () {
+      var f = W.form; if (!f || W.sibuk) return;
+      if (!String(f.judul).trim()) { showToast('Judul kuis wajib diisi.', 'error'); return; }
+      var data = {
+        judul: f.judul, deskripsi: f.deskripsi, waktu: Number(f.waktu) || 15, acak: !!f.acak, powerup: !!f.powerup, papan: !!f.papan,
+        tenggat: f.tenggat || 0, percobaan: Number(f.percobaan) || 0,
+        soal: f.soal.map(function (q) { return { tipe: q.tipe, teks: q.teks, gambar: q.gambar, A: q.A, B: q.B, C: q.C, D: q.D, kunci: q.kunci }; })
+      };
+      W.sibuk = true; gambar();
+      var selesaiSimpan = function (res) {
+        W.sibuk = false; W.form = null; W.kodeBaru = res.kode; W.view = 'beranda'; bunyi('menang');
+        gambar(); naikKeAtas(); muatBeranda(true);
+      };
+      if (f.kode) panggil('waygroundUbahGAS', [f.kode, data], selesaiSimpan, function () { W.sibuk = false; gambar(); });
+      else panggil('waygroundBuatGAS', [data], selesaiSimpan, function () { W.sibuk = false; gambar(); });
+    },
+    bukaTutup: function (kode, buka) {
+      panggil('waygroundBukaTutupGAS', [kode, buka], function () {
+        if (W.data && W.data.kuis) W.data.kuis.forEach(function (k) { if (k.kode === kode) k.buka = !!buka; });
+        showToast(buka ? 'Ruang kuis dibuka.' : 'Ruang kuis ditutup.', 'success'); muatBeranda(true);
+      }, function () { gambar(); });   // gagal: gambar ulang agar saklar kembali ke status sebenarnya
+    },
+    hapusTanya: function (kode) { W.hapusTanya = kode; gambar(); },
+    hapus: function (kode) {
+      panggil('waygroundHapusGAS', [kode], function () {
+        W.hapusTanya = ''; showToast('Kuis dihapus.', 'success'); muatBeranda(true);
+      }, function () { W.hapusTanya = ''; gambar(); });
+    },
+    salin: function (kode) {
+      try { navigator.clipboard.writeText(kode); showToast('Kode ' + kode + ' disalin.', 'success'); } catch (e) { showToast('Kode: ' + kode, 'info'); }
+    },
+    analitik: function (kode) {
+      W.analitik = null; W.analitikKode = kode; W.resetTanya = false; W.rinci = {}; ke('analitik'); aturAuto();
+      panggil('waygroundAnalitikGAS', [kode], function (res) { W.analitik = res; gambar(); }, function () { WG.kembali(); });
+    },
+    rinci: function (absen) { W.rinci[absen] = !W.rinci[absen]; gambar(); },
+    auto: function (nyala) { W.auto = !!nyala; aturAuto(); },
+    resetTanya: function () { W.resetTanya = true; gambar(); },
+    reset: function (kode) {
+      panggil('waygroundResetGAS', [kode], function () {
+        W.resetTanya = false; showToast('Semua hasil kuis direset.', 'success'); WG.analitik(kode);
+      }, function () { W.resetTanya = false; gambar(); });
+    },
+    csv: function () {
+      var a = W.analitik; if (!a || !a.hasil.length) return;
+      var kepalaCsv = ['Peringkat', 'Absen', 'Nama', 'Skor', 'Benar', 'Total', 'Akurasi (%)', 'Percobaan'];
+      a.perSoal.forEach(function (q) { kepalaCsv.push('Soal ' + q.no); });
+      var baris = [kepalaCsv].concat(a.hasil.map(function (s) {
+        var r = [s.peringkat, s.absen, s.nama, s.skor, s.benar, s.total, s.akurasi, s.percobaan];
+        a.perSoal.forEach(function (q) {
+          var v = s.rinci ? s.rinci[q.no] : undefined;
+          r.push(v === 1 ? 'Benar' : v === '-' ? 'Waktu habis' : (v === undefined || v === 0) ? 'Salah' : 'Salah: ' + v);
+        });
+        return r;
+      }));
+      a.belum.forEach(function (s) { baris.push(['-', s.absen, s.nama, 'Belum mengerjakan']); });
+      var teks = '\ufeff' + baris.map(function (r) { return r.map(csvSel).join(','); }).join('\r\n');
+      var url = URL.createObjectURL(new Blob([teks], { type: 'text/csv;charset=utf-8' }));
+      var lk = document.createElement('a');
+      lk.href = url; lk.download = 'nilai_wayground_' + a.kode + '.csv';
+      document.body.appendChild(lk); lk.click(); document.body.removeChild(lk);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+  };
+})();
+</script>
+
 <script id="deuaPolishJs">
 (function () {
   'use strict';
