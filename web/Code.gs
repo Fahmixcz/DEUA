@@ -403,6 +403,7 @@ function bacaAkun_() {
 
 // Data aman untuk browser: tanpa NISN dan tanpa sandi
 function siswaAman_(s) {
+  if (s.guru) return { key: 'G' + s.absen, absen: s.absen, nama: s.nama, jabatan: s.jabatan, guru: true, panggilan: s.panggilan, mapel: s.mapel, permissions: ['full_admin'] };
   const data = { key: 'S' + s.absen, absen: s.absen, nama: s.nama, jabatan: s.jabatan };
   if (s.absen > BATAS_SISWA) data.tamu = true;
   if (s.absen === KETUA_ABSEN) data.permissions = ['full_admin'];
@@ -410,7 +411,14 @@ function siswaAman_(s) {
 }
 
 function cariAkun_(absen) {
-  return bacaAkun_().find(s => s.absen === Number(absen));
+  absen = Number(absen);
+  if (absen >= GURU_ABSEN_AWAL) return cariGuru_(absen) || undefined;   // akun Guru (Guru.gs) ada di sheet terpisah
+  return bacaAkun_().find(s => s.absen === absen);
+}
+
+// Ketua Kelas atau Guru (Guru memiliki kendali setara Super Admin)
+function ketuaAtauGuru_(akun) {
+  return !!akun && (akun.absen === KETUA_ABSEN || !!akun.guru);
 }
 
 function akunDariToken_(token) {
@@ -493,8 +501,9 @@ function cekVersiPublikGAS() {
 // Sama seperti siswaAman_, ditambah hak akses yang diberikan Ketua Kelas (hanya untuk pemilik sesi)
 function userSesi_(akun) {
   const data = siswaAman_(akun);
+  if (akun.guru) return data;   // Guru: full_admin, tanpa Menfess
   if (akun.tamu) data.permissions = [];   // akun Non-Siswa / Tamu: view-only
-  else if (akun.absen !== KETUA_ABSEN) data.permissions = bacaIzin_()[akun.absen] || [];
+  else if (!ketuaAtauGuru_(akun)) data.permissions = bacaIzin_()[akun.absen] || [];
   return data;
 }
 
@@ -508,6 +517,7 @@ function loginUserGAS(absen, password) {
     return { success: false, message: 'Terlalu banyak percobaan. Coba lagi 5 menit lagi.' };
   }
   const akun = cariAkun_(absen);
+  if (akun && akun.guru) return { success: false, message: 'Akun Guru masuk lewat tab "Login Guru".' };
   if (akun && akun.tamu) return { success: false, message: 'Akun Non-Siswa masuk lewat "Daftar / Masuk Non-Siswa (Tamu)".' };
   const sandi = String(password || '').trim();
   if (!akun || !sandi || !cocokSandi_(akun.password, sandi)) {
@@ -690,6 +700,7 @@ function isiUlangDataSiswa() {
 }
 
 function tulisSandi_(absen, sandiBaru) {
+  if (Number(absen) >= GURU_ABSEN_AWAL) return tulisSandiGuru_(absen, sandiBaru);
   siapkanSheetSiswa_();
   const akun = cariAkun_(absen);
   if (!akun) return false;
@@ -705,8 +716,8 @@ function changePasswordGAS(token, sandiBaru, targetAbsen, sandiLama) {
     const akun = akunDariToken_(token);
     if (!akun) return { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' };
     const target = targetAbsen ? Number(targetAbsen) : akun.absen;
-    if (target !== akun.absen && akun.absen !== KETUA_ABSEN) {
-      return { success: false, message: 'Hanya Ketua Kelas yang bisa mereset sandi akun lain.' };
+    if (target !== akun.absen && !ketuaAtauGuru_(akun)) {
+      return { success: false, message: 'Hanya Ketua Kelas atau Guru yang bisa mereset sandi akun lain.' };
     }
     const tAkun = cariAkun_(target);
     if (!tAkun) return { success: false, message: 'Akun tidak ditemukan.' };
@@ -728,7 +739,7 @@ function resetSandiInstanGAS(token, targetAbsen) {
   return denganKunci_(() => {
     const akun = akunDariToken_(token);
     if (!akun) return { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' };
-    if (akun.absen !== KETUA_ABSEN) return { success: false, message: 'Hanya Ketua Kelas yang bisa mereset sandi.' };
+    if (!ketuaAtauGuru_(akun)) return { success: false, message: 'Hanya Ketua Kelas yang bisa mereset sandi.' };
     const target = Number(targetAbsen);
     const tAkun = cariAkun_(target);
     if (!tAkun) return { success: false, message: 'Akun tidak ditemukan.' };
@@ -1007,7 +1018,7 @@ function addCommentShareGAS(token, id, isiKomentar) {
 
 function deleteShareGAS(token, id) {
   return aksiFavorit_(token, (akun, sheet) => ubahPost_(sheet, id, (post, baris) => {
-    if (post.authorAbsen !== akun.absen && akun.absen !== KETUA_ABSEN) return 'Kamu tidak bisa menghapus postingan ini.';
+    if (post.authorAbsen !== akun.absen && !ketuaAtauGuru_(akun)) return 'Kamu tidak bisa menghapus postingan ini.';
     sheet.deleteRow(baris);
     addLog_(akun.nama, 'Hapus Favorit', String(id));
     return 'DIHAPUS';
@@ -1232,7 +1243,7 @@ function saveTampilanGAS(token, input) {
   return denganKunci_(() => {
     const akun = akunDariToken_(token);
     if (!akun) return { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' };
-    if (akun.absen !== KETUA_ABSEN) {
+    if (!ketuaAtauGuru_(akun)) {
       return { success: false, message: 'Hanya Ketua Kelas yang bisa mengubah tampilan.' };
     }
     input = input || {};
@@ -1341,7 +1352,7 @@ function getLatarGAS(token) {
   try {
     const meta = bacaLatarMeta_();
     const akun = token ? akunDariToken_(token) : null;
-    const ketua = !!akun && akun.absen === KETUA_ABSEN;
+    const ketua = ketuaAtauGuru_(akun);
     if (!meta.aktif && !ketua) return { success: true, meta: meta, fotos: ['', '', ''] };
     return { success: true, meta: meta, fotos: bacaLatarFoto_() };
   } catch (e) {
@@ -1352,7 +1363,7 @@ function getLatarGAS(token) {
 function cekKetuaLatar_(token) {
   const akun = akunDariToken_(token);
   if (!akun) return { galat: { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' } };
-  if (akun.absen !== KETUA_ABSEN) return { galat: { success: false, message: 'Hanya Ketua Kelas yang bisa mengatur latar belakang.' } };
+  if (!ketuaAtauGuru_(akun)) return { galat: { success: false, message: 'Hanya Ketua Kelas yang bisa mengatur latar belakang.' } };
   return { akun: akun };
 }
 
@@ -1477,7 +1488,7 @@ function idTimValid_(id) {
 function cekEditorTim_(token) {
   const akun = akunDariToken_(token);
   if (!akun) return { galat: { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' } };
-  if (akun.absen !== KETUA_ABSEN) {
+  if (!ketuaAtauGuru_(akun)) {
     return { galat: { success: false, message: 'Hanya Ketua Kelas yang bisa mengubah struktur kelas.' } };
   }
   return { akun: akun };
@@ -1809,7 +1820,7 @@ function deleteMemoryGAS(token, id) {
     const rows = sheet ? sheet.getDataRange().getValues() : [];
     for (let i = 1; i < rows.length; i++) {
       if (String(rows[i][0]) !== String(id)) continue;
-      if (JSON.parse(rows[i][1]).authorAbsen !== akun.absen && akun.absen !== KETUA_ABSEN) {
+      if (JSON.parse(rows[i][1]).authorAbsen !== akun.absen && !ketuaAtauGuru_(akun)) {
         return { success: false, message: 'Kamu tidak bisa menghapus foto ini.' };
       }
       sheet.deleteRow(i + 1);
@@ -1908,6 +1919,7 @@ function bacaIzin_() {
 
 // Sama persis dengan hasPermission() di Index.html
 function punyaIzin_(akun, izin, peta) {
+  if (akun.guru) return true;    // Guru = setara Super Admin
   if (akun.tamu) return false;   // akun Non-Siswa / Tamu: view-only
   if (akun.absen === KETUA_ABSEN) return true;
   const p = (peta || bacaIzin_())[akun.absen] || [];
@@ -2219,6 +2231,7 @@ const MAKS_MENFESS = 200;
 
 // akun (opsional): menambahkan post.mine = reaksi milik akun itu. Daftar pemberi reaksi tidak pernah dikirim ke browser.
 function bacaMenfess_(akun) {
+  if (akun && akun.guru) return [];   // Menfess disembunyikan dari Guru
   const sh = getSS().getSheetByName(SHEET_MENFESS);
   if (!sh || sh.getLastRow() < 2) return [];
   const n = Math.min(sh.getLastRow() - 1, MAKS_MENFESS);
@@ -2240,6 +2253,7 @@ function naikVersiMenfess_() {
 
 // Mengubah satu menfess; fn(post, baris) mengembalikan 'HAPUS' untuk menghapus
 function ubahMenfess_(id, fn, akun) {
+  if (akun && akun.guru) return { success: false, message: 'Menfess tidak tersedia untuk akun Guru.' };
   return denganKunci_(() => {
     const sh = ensureSheet_(SHEET_MENFESS, ['ID', 'DataJSON']);
     const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues() : [];
@@ -2287,6 +2301,7 @@ function postMenfessGAS(item, token) {
   return denganKunci_(() => {
     item = item || {};
     const penulis = item.pakaiProfil === true ? akunDariToken_(token) : null;
+    if (penulis && penulis.guru) return { success: false, message: 'Menfess tidak tersedia untuk akun Guru.' };
     if (item.pakaiProfil === true && !penulis) return { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' };
     const pesan = sensorKata_(teks_(item.message, 600));
     if (pesan.length < 3) return { success: false, message: 'Pesan menfess minimal 3 karakter.' };
