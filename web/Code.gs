@@ -60,12 +60,6 @@ const DEFAULT_SISWA = [
 
 function doGet(e) {
   const page = String((e && e.parameter && e.parameter.page) || '').toLowerCase();
-  if (page === 'wayground') {
-    return HtmlService.createHtmlOutputFromFile('Wayground')
-      .setTitle('Wayground - Kuis Interaktif')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-      .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
-  }
   const judul = page === 'menfess' ? 'Menfess X DKV 2' : (page === 'login' ? 'Masuk Portal Kelas X DKV 2' : 'DEUA');
   const out = HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(judul)
