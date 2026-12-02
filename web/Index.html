@@ -19230,5 +19230,56 @@ html.theme-glass.dark .mot-box,html.theme-glass .dark .mot-box{background:linear
   };
 })();
 </script>
+<style id="deuaPolishCss">
+/* ===== Polish: lebih halus & rapi ===== */
+/* 1) Tombol mengambang (naik / cari) menepi saat layar digulir supaya tidak menutupi isi */
+#dock { transition: opacity .28s ease, transform .4s cubic-bezier(.2,.8,.2,1); }
+html.sedang-gulir #dock { opacity: .0; transform: translateX(14px); pointer-events: none; }
+/* 2) Target sentuh lebih besar di HP/tablet */
+@media (pointer: coarse) {
+  html body #mainContent :is(button, a[role="button"], select):not(.mot-mini):not(.mot-sw):not(.lg-tab):not(.dr-tile):not(.lgt-btn):not(.mot-chip):not(.gur-q):not(.mot-btn) { min-height: 40px; }
+  html body #mainContent button.text-xs:not([class*="px-"]), html body #mainContent button[class*="text-sky-"]:not([class*="px-"]) { padding-block: 9px; }
+  html body #mainContent input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), html body #dynamicModalBody input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 42px; }
+  html body #mainContent input[type="checkbox"], html body #mainContent input[type="radio"] { width: 20px; height: 20px; }
+}
+/* 3) iOS memperbesar layar otomatis saat mengetik di kolom < 16px: matikan supaya tidak "loncat" */
+@supports (-webkit-touch-callout: none) {
+  html body :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) { font-size: 16px !important; }
+}
+/* 4) Daftar panjang: gambar hanya yang terlihat (scroll lebih ringan) */
+.mot-card { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+#mainContent .grid > .surface-sub { content-visibility: auto; contain-intrinsic-size: auto 66px; }
+/* 5) Fokus keyboard yang jelas dan seragam */
+html body :is(button, a, select, input, textarea, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--a1, #0ea5e9); outline-offset: 2px; border-radius: inherit; }
+html body :is(button, a, select, input, textarea):focus:not(:focus-visible) { outline: none; }
+/* 6) Gulir & teks */
+html, body { overflow-x: clip; }
+body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+img, video, canvas, svg { max-width: 100%; }
+#mainContent, #publicView main { scroll-margin-top: 80px; }
+/* 7) Animasi masuk halaman: satu kurva yang sama di mana-mana */
+#mainContent > div { animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #dock { transition: none; } }
+</style>
+<script id="deuaPolishJs">
+(function () {
+  'use strict';
+  var root = document.documentElement, t = 0, ticking = false, last = window.scrollY;
+  // tombol mengambang menepi saat menggulir, kembali saat berhenti
+  window.addEventListener('scroll', function () {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var y = window.scrollY;
+      if (Math.abs(y - last) > 6) { root.classList.add('sedang-gulir'); clearTimeout(t); t = setTimeout(function () { root.classList.remove('sedang-gulir'); }, 380); }
+      last = y;
+    });
+  }, { passive: true });
+  // gambar didekode di luar thread utama (tidak menahan gulir)
+  function dekode(n) { var l = (n.querySelectorAll ? n.querySelectorAll('img:not([decoding])') : []); for (var i = 0; i < l.length; i++) l[i].decoding = 'async'; }
+  dekode(document);
+  try { new MutationObserver(function (m) { for (var i = 0; i < m.length; i++) for (var j = 0; j < m[i].addedNodes.length; j++) { var n = m[i].addedNodes[j]; if (n.nodeType === 1) { if (n.tagName === 'IMG' && !n.decoding) n.decoding = 'async'; dekode(n); } } }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+})();
+</script>
 </body>
 </html>
