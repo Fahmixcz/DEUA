@@ -29,7 +29,7 @@ async function tukar(token) {
 
 // Mengembalikan { sesi } bila berhasil masuk, atau { galat } (galat boleh kosong = belum masuk)
 export async function mulai() {
-  const m = /[#&]t=([^&]+)/.exec(location.hash || '');
+  const m = /[#&]token=([^&]+)/.exec(location.hash || '');
   if (m) {
     const token = decodeURIComponent(m[1]);
     history.replaceState(null, '', location.pathname + location.search);

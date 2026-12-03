@@ -1,6 +1,6 @@
 # Deua Music
 
-Aplikasi musik (PWA) tanpa iklan untuk kelas DEUA. Login memakai akun Deua, musik dari Audius dan Jamendo (Tahap 1).
+Aplikasi musik (PWA) tanpa iklan untuk kelas DEUA. Login memakai token bertanda tangan dari aplikasi Deua, musik dari Audius dan Jamendo (Tahap 1).
 
 ```
 deua-music/
@@ -9,31 +9,47 @@ deua-music/
 │  └─ js/ config.js · auth.js · db.js · sumber.js · player.js · app.js
 └─ supabase/
    ├─ migrations/0001_fondasi.sql     tabel + aturan keamanan (RLS)
-   ├─ functions/deua-login/index.ts   tukar token Deua → token Supabase
+   ├─ functions/deua-login/           index.ts (fungsi) + token.ts (periksa/buat token)
    └─ config.toml
+└─ contoh-aplikasi-deua/             contoh membuat URL bertoken di aplikasi Deua
 ```
 
-## Cara kerja login
+## Cara kerja login (token bertanda tangan)
 
-1. Aplikasi Deua membuka `https://ALAMAT-MUSIK/#t=TOKEN_SESI_DEUA` (token di bagian `#`, tidak dikirim ke server).
-2. Deua Music menghapus token dari alamat, lalu memanggil fungsi `deua-login`.
-3. `deua-login` bertanya ke Apps Script (`Code.gs` → `musikVerifikasi_`) siapa pemilik token, mencatat pengguna di tabel `pengguna`, lalu menerbitkan token Supabase 12 jam.
-4. Semua akses database memakai token itu; RLS memastikan tiap orang hanya melihat suka/riwayat/playlist miliknya.
+1. Tombol **Deua Music** di aplikasi Deua membuat token JWT (HS256) berumur 2 menit berisi `user_id` dan `nama`, ditandatangani dengan rahasia `MUSIK_RAHASIA`, lalu membuka `https://ALAMAT-MUSIK/#token=...` (di bagian `#`, jadi tidak ikut terkirim ke server hosting).
+2. Deua Music menghapus token dari alamat, lalu mengirimnya ke fungsi `deua-login`.
+3. `deua-login` memeriksa sendiri tanda tangan, masa berlaku (maks. 10 menit), audiens `deua-music`, dan format `user_id`; tanpa memanggil server luar.
+4. Profil dibuat atau dimuat di tabel `pengguna` berdasarkan `user_id`, lalu fungsi menerbitkan token Supabase 12 jam. RLS memastikan tiap orang hanya melihat suka/riwayat/playlist miliknya.
+
+Isi token dari aplikasi Deua:
+
+| klaim | isi |
+|---|---|
+| `aud` | `deua-music` |
+| `iat`, `exp` | waktu buat dan kedaluwarsa (detik), selisih maksimal 600 |
+| `user_id` | id unik pengguna di aplikasi Deua (huruf, angka, `. _ @ : -`, maks. 64) |
+| `nama` | nama tampilan (maks. 80 karakter) |
+
+> **Peringatan keamanan.** Siapa pun yang memegang `MUSIK_RAHASIA` bisa membuat token atas nama pengguna mana pun.
+> Kalau rahasia ini ditanam di dalam aplikasi yang dipasang di HP/PC siswa, rahasia itu bisa diambil dengan membongkar aplikasi.
+> Untuk kelas kecil yang saling kenal risikonya mungkin dapat diterima, tetapi cara yang aman adalah membuat token di server aplikasi Deua
+> (setelah server memastikan siapa penggunanya) dan hanya mengirim token jadi ke aplikasi. Fungsi `deua-login` tidak perlu diubah untuk itu.
+> Jika rahasia bocor: ganti `MUSIK_RAHASIA` di Supabase dan di aplikasi Deua.
 
 ## Pemasangan (sekali saja)
 
-### 1. Apps Script (Deua utama)
-- Ganti `Code.gs` dengan versi terbaru (ada fungsi `musikVerifikasi_`), lalu deploy ulang di deployment yang sama.
-- Project Settings → Script Properties → tambah `MUSIK_RAHASIA` = teks acak panjang (≥ 32 karakter). Simpan teks ini.
+### 1. Buat rahasia
+Buat teks acak panjang (minimal 32 karakter), misalnya `openssl rand -base64 48`. Ini `MUSIK_RAHASIA`.
 
 ### 2. Supabase
 1. Buat proyek di supabase.com (paket gratis).
 2. SQL Editor → tempel isi `supabase/migrations/0001_fondasi.sql` → Run.
+   (Kalau versi lama sudah pernah dijalankan: `alter table public.pengguna drop column absen_deua; alter table public.pengguna add column deua_user_id text unique;` lalu isi/ganti datanya, atau hapus tabel dan jalankan ulang karena masih kosong.)
 3. Install Supabase CLI, lalu di folder `deua-music`:
    ```
    supabase login
    supabase link --project-ref KODE_PROYEK
-   supabase secrets set DEUA_URL="https://script.google.com/macros/s/XXXX/exec" DEUA_RAHASIA="(teks MUSIK_RAHASIA)" MUSIK_JWT_SECRET="(JWT Secret proyek)"
+   supabase secrets set MUSIK_RAHASIA="(rahasia dari langkah 1)" MUSIK_JWT_SECRET="(JWT Secret proyek)"
    supabase functions deploy deua-login --no-verify-jwt
    ```
    JWT Secret ada di Project Settings → API (bagian JWT Settings / legacy JWT secret).
@@ -42,14 +58,38 @@ deua-music/
 Daftar di devportal.jamendo.com, buat aplikasi, salin **Client ID**. Audius tidak perlu kunci untuk memutar/mencari (cukup `app_name`).
 
 ### 4. Isi `web/js/config.js`
-`SUPABASE_URL`, `SUPABASE_KEY` (anon/publishable key), `JAMENDO_CLIENT_ID`, `DEUA_URL` (alamat web app Deua).
+`SUPABASE_URL`, `SUPABASE_KEY` (anon/publishable key), `JAMENDO_CLIENT_ID`. `DEUA_URL` boleh kosong (hanya untuk tombol cadangan di layar masuk).
 
 ### 5. Hosting
-Unggah isi folder `web/` ke hosting statis berHTTPS (GitHub Pages, Netlify, Cloudflare Pages, atau Supabase Storage publik). PWA butuh HTTPS.
+Unggah isi folder `web/` ke hosting statis berHTTPS (GitHub Pages, Netlify, Cloudflare Pages, dll.). PWA butuh HTTPS.
 
-### 6. Tombol di aplikasi Deua
-Buka Deua Music lewat: `window.open('https://ALAMAT-MUSIK/#t=' + encodeURIComponent(TOKEN_SESI))`.
-(Tombol ini belum dipasang di `Index.html`; ditambahkan di langkah berikutnya.)
+### 6. Tombol di aplikasi Deua utama
+Contoh lengkap (JavaScript) ada di `contoh-aplikasi-deua/buatUrlDeuaMusic.mjs`. Intinya:
+
+```js
+const url = await buatUrlDeuaMusic({ id: akun.id, nama: akun.nama }, MUSIK_RAHASIA, 'https://musik.contoh.id/');
+window.open(url, '_blank');
+```
+
+Untuk aplikasi Android (Kotlin), pola yang sama (belum diuji, sesuaikan ke kode aplikasi):
+
+```kotlin
+import android.util.Base64
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
+import org.json.JSONObject
+
+fun urlDeuaMusic(userId: String, nama: String, rahasia: String, urlMusik: String): String {
+    fun b64(b: ByteArray) = Base64.encodeToString(b, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+    val now = System.currentTimeMillis() / 1000
+    val header = b64("""{"alg":"HS256","typ":"JWT"}""".toByteArray())
+    val payload = b64(JSONObject().put("aud", "deua-music").put("iat", now).put("exp", now + 120)
+        .put("user_id", userId).put("nama", nama).toString().toByteArray())
+    val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(rahasia.toByteArray(), "HmacSHA256")) }
+    val sig = b64(mac.doFinal("$header.$payload".toByteArray()))
+    return urlMusik + "#token=" + java.net.URLEncoder.encode("$header.$payload.$sig", "UTF-8")
+}
+```
 
 ## Catatan lisensi
 Musik hanya dari Audius, Jamendo (Creative Commons), dan nanti file Deua milik sendiri/teman kelas/berlisensi bebas. Spotify dan YouTube Music hanya dipakai sebagai sumber daftar lagu (Tahap 3), bukan sumber audio.
