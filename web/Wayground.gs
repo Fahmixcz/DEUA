@@ -10,7 +10,7 @@
 const WG_SHEET_KUIS = 'WG_Kuis';       // kode | guruAbsen | json
 const WG_SHEET_MAIN = 'WG_Main';       // id | kode | absen | mode | status | json
 const WG_SHEET_PROFIL = 'WG_Profil';   // absen | json
-const WG_AVATAR = ['🦊', '🐼', '🐯', '🐸', '🦁', '🐵', '🐧', '🦄', '🐙', '🐳', '🦉', '🐲', '🤖', '👾', '🚀', '⚽'];
+const WG_AVATAR = ['rubah', 'kucing', 'panda', 'kelinci', 'beruang', 'singa', 'katak', 'burung', 'robot', 'alien', 'naga', 'babi'];   // id maskot; gambarnya vektor di Index.html
 const WG_BINGKAI = [
   { id: 'frame-none', nama: 'Polos', ket: 'Tanpa bingkai', harga: 0 },
   { id: 'frame-gold', nama: 'Emas', ket: 'Bingkai emas klasik', harga: 300 },
@@ -167,6 +167,7 @@ function wgProfilBaca_(absen) {
     if (Number(rows[i][0]) === Number(absen)) {
       const p = Object.assign(wgProfilBaru_(), wgParse_(rows[i][1]) || {});
       p._baris = i + 2;
+      if (WG_AVATAR.indexOf(p.avatar) < 0) p.avatar = WG_AVATAR[0];
       return p;
     }
   }
@@ -175,7 +176,7 @@ function wgProfilBaca_(absen) {
 
 function wgProfilPeta_() {
   const rows = wgSemuaBaris_(wgSheet_(WG_SHEET_PROFIL, ['absen', 'json']), 2), peta = {};
-  rows.forEach(r => { peta[Number(r[0])] = Object.assign(wgProfilBaru_(), wgParse_(r[1]) || {}); });
+  rows.forEach(r => { const p = Object.assign(wgProfilBaru_(), wgParse_(r[1]) || {}); if (WG_AVATAR.indexOf(p.avatar) < 0) p.avatar = WG_AVATAR[0]; peta[Number(r[0])] = p; });
   return peta;
 }
 

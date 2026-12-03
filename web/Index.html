@@ -19266,48 +19266,195 @@ img, video, canvas, svg { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } #dock { transition: none; } }
 </style>
 <style id="waygroundCss">
-.wg-av{display:inline-flex;align-items:center;justify-content:center;border-radius:20px;background:rgba(148,163,184,.18);flex-shrink:0;line-height:1}
-.wg-frame-none{border:2px solid rgba(148,163,184,.5)}
+/* ===== Wayground — gaya platform kuis (ungu, kartu putih, tombol 3D). Hanya berlaku di halaman Wayground. ===== */
+.wg{--wp:#7c3aed;--wp2:#5b21b6;--wpl:#ede9fe;--wk:#ec4899;--wo:#f59e0b;--wh:#10b981;--wb:#2563eb;--wr:#ef4444;--w-ink:#1e1b4b;--w-mut:#64748b;--w-card:rgba(255,255,255,.95);--w-sub:rgba(124,58,237,.07);--w-line:rgba(124,58,237,.16);color:var(--w-ink)}
+html.dark .wg{--w-ink:#f1f5f9;--w-mut:#a8b2c7;--w-card:rgba(30,27,75,.86);--w-sub:rgba(167,139,250,.12);--w-line:rgba(167,139,250,.26);--wpl:rgba(124,58,237,.28)}
+.wgi{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em}
+.wgi-f{fill:currentColor}
+.wg-card{background:var(--w-card);border:1px solid var(--w-line);border-radius:26px;box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 14px 34px -20px rgba(76,29,149,.45);color:var(--w-ink)}
+.wg-sub{background:var(--w-sub);border-radius:18px}
+.wg-mut{color:var(--w-mut)}
+.wg-judul{font-size:13px;font-weight:800;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+/* kepala halaman */
+.wg-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wg-top h2{font-size:22px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;line-height:1.1}
+.wg-logo{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#8b5cf6,#6d28d9);box-shadow:0 8px 18px -8px #6d28d9}
+.wg-top p{font-size:12px;color:var(--w-mut);font-weight:600;margin-top:3px}
+/* tombol */
+.wg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:15px;font-size:13px;font-weight:800;white-space:nowrap;line-height:1;transition:transform .12s,box-shadow .12s,filter .2s;cursor:pointer}
+.wg-btn:disabled{opacity:.5;cursor:not-allowed}
+.wg-btn:active:not(:disabled){transform:translateY(3px)}
+.wg-b1{background:linear-gradient(180deg,#8b5cf6,#7c3aed);color:#fff;box-shadow:0 4px 0 #5b21b6,0 12px 20px -10px #5b21b6}
+.wg-b1:active:not(:disabled){box-shadow:0 1px 0 #5b21b6}
+.wg-b1:hover:not(:disabled){filter:brightness(1.07)}
+.wg-b2{background:var(--w-sub);color:var(--w-ink);border:1px solid var(--w-line)}
+.wg-b2:hover:not(:disabled){filter:brightness(.97)}
+.wg-b3{background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#3b2400;box-shadow:0 4px 0 #b45309}
+.wg-b3:active:not(:disabled){box-shadow:0 1px 0 #b45309}
+.wg-b4{background:linear-gradient(180deg,#fb7185,#e11d48);color:#fff;box-shadow:0 4px 0 #9f1239}
+.wg-b4:active:not(:disabled){box-shadow:0 1px 0 #9f1239}
+.wg-btn.wg-sm{min-height:36px;padding:0 13px;font-size:12px;border-radius:12px}
+.wg-btn.wg-blok{width:100%}
+.wg-ik{width:40px;height:40px;border-radius:13px;display:inline-grid;place-items:center;background:var(--w-sub);border:1px solid var(--w-line);color:var(--w-ink);flex:none;cursor:pointer}
+/* hero ungu */
+.wg-hero{position:relative;overflow:hidden;border-radius:30px;padding:26px 22px 22px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#a78bfa 0%,#7c3aed 45%,#4c1d95 100%);box-shadow:0 22px 40px -22px #4c1d95}
+.wg-hero::before,.wg-hero::after{content:"";position:absolute;pointer-events:none;opacity:.16;background:#fff}
+.wg-hero::before{width:130px;height:130px;border-radius:50%;right:-30px;top:-34px}
+.wg-hero::after{width:74px;height:74px;border-radius:18px;left:-18px;bottom:-22px;transform:rotate(22deg)}
+.wg-hero h3{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1.15;position:relative}
+.wg-hero p{font-size:13px;font-weight:600;opacity:.88;margin-top:4px;position:relative}
+.wg-join{display:flex;gap:10px;margin-top:16px;position:relative}
+.wg-kode{flex:1;min-width:0;height:58px;border-radius:18px;border:3px solid rgba(255,255,255,.35);background:#fff;color:#1e1b4b;text-align:center;font-size:26px;font-weight:800;letter-spacing:.4em;padding-left:.4em;outline:0;font-variant-numeric:tabular-nums}
+.wg-kode::placeholder{color:#c4b5fd;letter-spacing:.3em}
+.wg-kode:focus{border-color:#fde047;box-shadow:0 0 0 5px rgba(253,224,71,.3)}
+.wg-join .wg-btn{height:58px;padding:0 22px;font-size:15px;border-radius:18px}
+.wg-seg{display:flex;gap:8px;margin-top:12px;position:relative}
+.wg-seg button{flex:1;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;text-align:left;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;transition:background .2s,transform .15s;min-width:0;cursor:pointer}
+.wg-seg button b{display:block;font-size:12.5px;font-weight:800;line-height:1.15}
+.wg-seg button small{display:block;font-size:10.5px;font-weight:600;opacity:.82;line-height:1.25}
+.wg-seg button[aria-pressed="true"]{background:#fff;color:#4c1d95;border-color:#fff;box-shadow:0 8px 18px -10px #000}
+.wg-seg button:disabled{opacity:.4;cursor:not-allowed}
+.wg-seg .wgi{width:22px;height:22px}
+/* lobi (dalam kartu putih) */
+.wg-lobi .wg-seg button{background:var(--w-sub);border-color:var(--w-line);color:var(--w-ink)}
+.wg-lobi .wg-seg button[aria-pressed="true"]{background:linear-gradient(180deg,#8b5cf6,#7c3aed);color:#fff;border-color:transparent}
+/* profil */
+.wg-av{display:inline-flex;align-items:center;justify-content:center;border-radius:22px;flex-shrink:0;line-height:1;overflow:hidden;box-sizing:border-box}
+.wg-av svg{width:100%;height:100%;display:block}
+.wg-frame-none{border:3px solid rgba(124,58,237,.25)}
 .wg-frame-neon{border:3px solid #22d3ee;box-shadow:0 0 14px #22d3ee}
 .wg-frame-gold{border:3px solid #facc15;box-shadow:0 0 16px #eab308}
 .wg-frame-fire{border:3px solid #f97316;box-shadow:0 0 18px #ea580c}
 .wg-frame-diamond{border:3px solid #e879f9;box-shadow:0 0 20px #d946ef}
-.wg-opt{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 16px;border-radius:20px;color:#fff;font-weight:800;font-size:14px;text-align:left;box-shadow:0 4px 0 rgba(0,0,0,.22);transition:transform .12s,opacity .2s,filter .2s;cursor:pointer;border:0}
-.wg-opt:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
-.wg-opt:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
-.wg-opt:disabled{cursor:default}
-.wg-opt-A{background:#2563eb}.wg-opt-B{background:#db2777}.wg-opt-C{background:#b45309}.wg-opt-D{background:#047857}
-.wg-huruf{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.22);font-size:13px;flex-shrink:0}
-.wg-opt.wg-sel{outline:4px solid #0f172a;outline-offset:2px;transform:scale(1.015)}
-html.dark .wg-opt.wg-sel{outline-color:#fff}
-.wg-opt.wg-ok{outline:4px solid #34d399;outline-offset:2px}
-.wg-opt.wg-no{outline:4px solid #fb7185;outline-offset:2px;opacity:.75;animation:wgGoyang .4s}
-.wg-opt.wg-dim{opacity:.38}
-.wg-tm{height:12px;border-radius:999px;background:rgba(148,163,184,.3);overflow:hidden}
-.wg-tm-i{height:100%;width:100%;border-radius:999px;background:#10b981;transition:width .1s linear,background .3s}
-.wg-tm-i.wg-warn{background:#f59e0b}.wg-tm-i.wg-bahaya{background:#ef4444}.wg-tm-i.wg-beku{background:linear-gradient(90deg,#38bdf8,#818cf8)}
-.wg-pu{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:16px;font-size:10px;font-weight:800;min-width:0;flex:1}
-.wg-pu:disabled{opacity:.3;text-decoration:line-through;cursor:not-allowed}
-.wg-pu b{font-size:18px;font-weight:400}
-.wg-input{width:100%;padding:12px 14px;border-radius:16px;border:1px solid rgba(148,163,184,.45);background:transparent;font-size:14px;font-weight:600;color:inherit}
-.wg-input:focus{outline:2px solid #0ea5e9;outline-offset:1px}
-.wg-fever{box-shadow:0 0 0 3px #f97316,0 0 26px rgba(249,115,22,.45)}
-.wg-konfeti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
-.wg-konfeti span{position:absolute;top:-30px;font-size:22px;animation:wgJatuh 2s ease-in forwards}
-.wg-bar{height:10px;border-radius:999px;background:rgba(148,163,184,.3);overflow:hidden}
-.wg-bar>i{display:block;height:100%;border-radius:999px}
-@keyframes wgJatuh{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
-@keyframes wgGoyang{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
-@keyframes wgMuncul{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
-.wg-muncul{animation:wgMuncul .3s cubic-bezier(.34,1.56,.64,1)}
-@media (prefers-reduced-motion:reduce){.wg-opt,.wg-tm-i{transition:none}.wg-opt.wg-no,.wg-muncul,.wg-konfeti span{animation:none}}
-.wg-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:rgba(148,163,184,.2)}
+.wg-lv{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:10.5px;font-weight:800;background:var(--wpl);color:var(--wp);letter-spacing:.03em;text-transform:uppercase}
+html.dark .wg-lv{color:#ddd6fe}
+.wg-koin{display:inline-flex;align-items:center;gap:7px;padding:7px 13px 7px 8px;border-radius:999px;font-weight:800;font-size:15px;background:linear-gradient(180deg,#fef3c7,#fde68a);color:#78350f;border:1px solid #fcd34d}
+.wg-koin svg{width:22px;height:22px}
+.wg-bar{height:10px;border-radius:999px;background:rgba(124,58,237,.14);overflow:hidden}
+.wg-bar>i{display:block;height:100%;border-radius:999px;transition:width .5s}
+.wg-tile{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:20px;text-align:left;background:var(--w-sub);border:1px solid var(--w-line);min-width:0;transition:transform .15s,filter .2s;cursor:pointer;color:var(--w-ink)}
+.wg-tile:hover{filter:brightness(.97);transform:translateY(-1px)}
+.wg-tile b{display:block;font-size:13px;font-weight:800}
+.wg-tile small{display:block;font-size:11px;font-weight:600;color:var(--w-mut)}
+.wg-tic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;flex:none}
+.wg-c-v{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}.wg-c-p{background:linear-gradient(135deg,#f472b6,#db2777)}.wg-c-o{background:linear-gradient(135deg,#fbbf24,#ea580c)}.wg-c-h{background:linear-gradient(135deg,#34d399,#059669)}.wg-c-b{background:linear-gradient(135deg,#60a5fa,#2563eb)}.wg-c-t{background:linear-gradient(135deg,#2dd4bf,#0d9488)}
+/* kartu kuis */
+.wg-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.wg-quiz{display:flex;flex-direction:column;overflow:hidden;border-radius:24px;background:var(--w-card);border:1px solid var(--w-line);box-shadow:0 14px 30px -22px rgba(76,29,149,.55);transition:transform .18s}
+.wg-quiz:hover{transform:translateY(-3px)}
+.wg-cover{position:relative;height:84px;display:flex;align-items:flex-end;justify-content:space-between;padding:10px 12px;color:#fff;overflow:hidden}
+.wg-cover::before{content:"";position:absolute;right:-18px;top:-26px;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.18)}
+.wg-cover::after{content:"";position:absolute;left:28%;bottom:-30px;width:58px;height:58px;border-radius:14px;background:rgba(255,255,255,.13);transform:rotate(24deg)}
+.wg-cover>*{position:relative;z-index:1}
+.wg-cv0{background:linear-gradient(135deg,#8b5cf6,#5b21b6)}.wg-cv1{background:linear-gradient(135deg,#ec4899,#be185d)}.wg-cv2{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}.wg-cv3{background:linear-gradient(135deg,#10b981,#047857)}.wg-cv4{background:linear-gradient(135deg,#f59e0b,#c2410c)}.wg-cv5{background:linear-gradient(135deg,#14b8a6,#0e7490)}
+.wg-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(255,255,255,.22);backdrop-filter:blur(4px);color:#fff}
+.wg-qb{padding:14px 14px 14px;display:flex;flex-direction:column;gap:9px;flex:1}
+.wg-qb h4{font-size:15px;font-weight:800;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wg-qb .meta{font-size:11.5px;font-weight:600;color:var(--w-mut)}
+.wg-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;background:var(--w-sub);color:var(--w-ink)}
+.wg-chip .wgi{width:12px;height:12px}
 .wg-chip-w{background:rgba(245,158,11,.18);color:#b45309}html.dark .wg-chip-w{color:#fcd34d}
 .wg-chip-r{background:rgba(244,63,94,.16);color:#be123c}html.dark .wg-chip-r{color:#fda4af}
 .wg-chip-h{background:rgba(16,185,129,.16);color:#047857}html.dark .wg-chip-h{color:#6ee7b7}
+.wg-kodebig{font-weight:800;letter-spacing:.22em;font-size:22px;font-variant-numeric:tabular-nums}
+.wg-note{display:flex;gap:10px;align-items:flex-start;padding:11px 13px;border-radius:16px;font-size:12px;font-weight:700;line-height:1.45}
+.wg-note .wgi{margin-top:1px}
+.wg-n-w{background:rgba(245,158,11,.16);color:#92400e}html.dark .wg-n-w{color:#fde68a}
+.wg-n-b{background:rgba(124,58,237,.14);color:#5b21b6}html.dark .wg-n-b{color:#ddd6fe}
+.wg-stat{text-align:center;padding:14px 8px;border-radius:20px;background:var(--w-sub)}
+.wg-stat b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.wg-stat span{font-size:11px;font-weight:700;color:var(--w-mut)}
+/* gameplay */
+.wg-hud{padding:14px 16px;display:grid;gap:10px}
+.wg-hud .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wg-hp{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:800;background:var(--w-sub);border:1px solid var(--w-line)}
+.wg-hp.api{background:linear-gradient(135deg,#fb923c,#ef4444);color:#fff;border-color:transparent}
+.wg-hp.bintang{color:#b45309}html.dark .wg-hp.bintang{color:#fcd34d}
+.wg-tm{height:14px;border-radius:999px;background:rgba(124,58,237,.16);overflow:hidden}
+.wg-tm-i{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#34d399,#10b981);transition:width .1s linear,background .3s}
+.wg-tm-i.wg-warn{background:linear-gradient(90deg,#fbbf24,#f59e0b)}.wg-tm-i.wg-bahaya{background:linear-gradient(90deg,#fb7185,#ef4444)}.wg-tm-i.wg-beku{background:linear-gradient(90deg,#38bdf8,#818cf8)}
+.wg-detik{font-size:12px;font-weight:800;display:flex;align-items:center;gap:6px;color:var(--w-mut)}
+.wg-soal{padding:22px 20px;text-align:center;display:grid;gap:12px;justify-items:center}
+.wg-soal h3{font-size:clamp(18px,3.2vw,26px);font-weight:800;line-height:1.3;letter-spacing:-.01em}
+.wg-tipe{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;background:var(--wpl);color:var(--wp);text-transform:uppercase;letter-spacing:.05em}
+html.dark .wg-tipe{color:#ddd6fe}
+.wg-opts{display:grid;gap:12px;grid-template-columns:1fr 1fr;width:100%}
+@media(max-width:560px){.wg-opts{grid-template-columns:1fr}}
+.wg-opt{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:12px 14px;border-radius:20px;color:#fff;font-weight:800;font-size:15px;text-align:left;line-height:1.3;transition:transform .12s,opacity .2s,filter .2s;cursor:pointer;border:0}
+.wg-opt:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-2px)}
+.wg-opt:active:not(:disabled){transform:translateY(3px)}
+.wg-opt:disabled{cursor:default}
+.wg-opt-A{background:linear-gradient(180deg,#3b82f6,#2563eb);box-shadow:0 5px 0 #1d4ed8}
+.wg-opt-B{background:linear-gradient(180deg,#ec4899,#db2777);box-shadow:0 5px 0 #9d174d}
+.wg-opt-C{background:linear-gradient(180deg,#f59e0b,#d97706);box-shadow:0 5px 0 #92400e;color:#2b1700}
+.wg-opt-D{background:linear-gradient(180deg,#10b981,#059669);box-shadow:0 5px 0 #065f46}
+.wg-opt:active:not(:disabled){box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.wg-huruf{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.26);flex:none}
+.wg-huruf svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.wg-opt .l{margin-left:auto;font-size:11px;font-weight:800;opacity:.65}
+.wg-opt.wg-sel{outline:4px solid #1e1b4b;outline-offset:2px;transform:scale(1.015)}
+html.dark .wg-opt.wg-sel{outline-color:#fff}
+.wg-opt.wg-ok{outline:4px solid #4ade80;outline-offset:2px}
+.wg-opt.wg-no{outline:4px solid #fb7185;outline-offset:2px;opacity:.78;animation:wgGoyang .4s}
+.wg-opt.wg-dim{opacity:.36}
+.wg-ceklis{position:absolute;right:10px;top:-10px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#22c55e;color:#fff;box-shadow:0 4px 10px -2px rgba(0,0,0,.4)}
+.wg-ceklis.no{background:#ef4444}
+.wg-input{width:100%;padding:13px 15px;border-radius:16px;border:2px solid var(--w-line);background:var(--w-card);font-size:15px;font-weight:700;color:var(--w-ink)}
+.wg-input:focus{outline:0;border-color:#8b5cf6;box-shadow:0 0 0 4px rgba(139,92,246,.22)}
+.wg-pus{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.wg-pu{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 4px;border-radius:18px;font-size:11px;font-weight:800;min-width:0;background:var(--w-sub);border:1px solid var(--w-line);color:var(--w-ink);cursor:pointer;transition:transform .12s}
+.wg-pu:hover:not(:disabled){transform:translateY(-2px)}
+.wg-pu .wg-tic{width:34px;height:34px;border-radius:11px}
+.wg-pu:disabled{opacity:.35;cursor:not-allowed}
+.wg-pu:disabled span{text-decoration:line-through}
+.wg-fever{box-shadow:0 0 0 3px #f97316,0 0 26px rgba(249,115,22,.45)}
+.wg-fb{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;font-size:14px;font-weight:800;line-height:1.35}
+.wg-fb.ok{background:rgba(16,185,129,.16);color:#047857}html.dark .wg-fb.ok{color:#6ee7b7}
+.wg-fb.no{background:rgba(244,63,94,.15);color:#be123c}html.dark .wg-fb.no{color:#fda4af}
+.wg-fb .wg-tic{width:36px;height:36px;border-radius:50%}
+/* hasil */
+.wg-skor{position:relative;overflow:hidden;border-radius:30px;padding:26px 20px;color:#fff;text-align:center;background:radial-gradient(120% 140% at 50% 0%,#a78bfa 0%,#7c3aed 50%,#4c1d95 100%);box-shadow:0 22px 40px -22px #4c1d95}
+.wg-skor::before{content:"";position:absolute;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.12);left:-40px;top:-60px}
+.wg-skor>*{position:relative}
+.wg-medal{width:76px;height:76px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#fde047,#f59e0b);color:#78350f;box-shadow:0 10px 22px -8px #f59e0b,inset 0 2px 0 rgba(255,255,255,.7)}
+.wg-medal svg{width:38px;height:38px}
+.wg-big{font-size:54px;font-weight:800;letter-spacing:-.03em;line-height:1;margin-top:4px;font-variant-numeric:tabular-nums}
+.wg-skor .st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+.wg-skor .st div{padding:11px 6px;border-radius:16px;background:rgba(255,255,255,.16)}
+.wg-skor .st b{display:block;font-size:19px;font-weight:800}
+.wg-skor .st span{font-size:10.5px;font-weight:700;opacity:.85}
+.wg-tab{display:flex;gap:6px;padding:5px;border-radius:18px;background:var(--w-sub);width:fit-content}
+.wg-tab button{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:13px;font-size:12px;font-weight:800;color:var(--w-mut);cursor:pointer}
+.wg-tab button[aria-pressed="true"]{background:var(--w-card);color:var(--wp);box-shadow:0 6px 14px -8px rgba(76,29,149,.6)}
+html.dark .wg-tab button[aria-pressed="true"]{color:#ddd6fe}
+.wg-rk{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:var(--w-sub)}
+.wg-rk.saya{background:var(--wpl);outline:2px solid #8b5cf6}
+.wg-no1{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:rgba(124,58,237,.14);color:var(--w-ink);flex:none}
+.wg-no1.r1{background:linear-gradient(135deg,#fde047,#f59e0b);color:#78350f}.wg-no1.r2{background:linear-gradient(135deg,#e5e7eb,#9ca3af);color:#1f2937}.wg-no1.r3{background:linear-gradient(135deg,#fdba74,#c2410c);color:#431407}
+.wg-ulas{padding:14px 16px;border-radius:20px;background:var(--w-card);border:1px solid var(--w-line);border-left:5px solid #ef4444}
+.wg-ulas.b{border-left-color:#10b981}.wg-ulas.t{border-left-color:#f59e0b}
 .wg-sb{display:flex;gap:4px;flex-wrap:wrap}
-.wg-sb span{padding:2px 7px;border-radius:8px;font-size:10px;font-weight:800;background:rgba(148,163,184,.2)}
+.wg-sb span{padding:2px 7px;border-radius:8px;font-size:10px;font-weight:800;background:var(--w-sub)}
 .wg-sb span.k{background:rgba(16,185,129,.2);color:#047857}html.dark .wg-sb span.k{color:#6ee7b7}
+.wg-kosong{padding:28px 16px;text-align:center;font-size:13px;font-weight:700;color:var(--w-mut)}
+.wg-kosong .wg-tic{margin:0 auto 10px;width:52px;height:52px;border-radius:18px;background:var(--wpl);color:var(--wp)}
+.wg-konfeti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.wg-konfeti span{position:absolute;top:-30px;width:10px;height:14px;border-radius:3px;animation:wgJatuh 2.2s ease-in forwards}
+@keyframes wgJatuh{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
+@keyframes wgGoyang{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+@keyframes wgMuncul{from{transform:scale(.95) translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.wg-muncul{animation:wgMuncul .32s cubic-bezier(.34,1.56,.64,1)}
+@media (prefers-reduced-motion:reduce){.wg-opt,.wg-tm-i,.wg-quiz,.wg-btn{transition:none}.wg-opt.wg-no,.wg-muncul,.wg-konfeti span{animation:none}}
+@media(max-width:480px){.wg-top h2{font-size:19px}.wg-kode{font-size:22px;height:54px}.wg-join .wg-btn{height:54px;padding:0 16px}.wg-hero{padding:22px 16px 18px}.wg-big{font-size:46px}}
+/* tombol penanda kunci di form buat kuis */
+.wg-kb{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;font-weight:800;flex:none;cursor:pointer;opacity:.55;transition:opacity .15s,transform .15s}
+.wg-kb:hover{opacity:.85}
+.wg-kb.on{opacity:1;transform:scale(1.06);box-shadow:0 0 0 3px #fff,0 0 0 6px #22c55e}
+.wg-kb-A{background:#2563eb}.wg-kb-B{background:#db2777}.wg-kb-C{background:#d97706}.wg-kb-D{background:#059669}
+.wg-logo .wgi{width:22px;height:22px}
+.wg-c-r{background:linear-gradient(135deg,#fb7185,#e11d48)}
+.wg-skor .wg-b2{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.3)}
+.wg-tic .wgi{width:20px;height:20px}
 </style>
 <script id="waygroundJs">
 /* =====================================================================
@@ -19331,6 +19478,127 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     };
   }
 
+
+  /* ---------- ikon SVG & avatar (tanpa emoji) ---------- */
+  var IK = {
+    gamepad: 'M6 12h4M8 10v4M15 13h.01M18 11h.01M17.3 5H6.7a4 4 0 0 0-3.9 3.1l-1.5 6.6A3 3 0 0 0 4.2 18.5c.9 0 1.7-.5 2.1-1.3L7 16h10l.7 1.2c.4.8 1.2 1.3 2.1 1.3a3 3 0 0 0 2.9-3.8l-1.5-6.6A4 4 0 0 0 17.3 5z',
+    volume: 'M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14',
+    volumex: 'M11 5 6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6',
+    shop: 'M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0',
+    dice: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01',
+    target: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+    play: 'M7 4.5v15l13-7.5z',
+    timer: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',
+    book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z',
+    flame: 'M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4.100 2-6 .5 2.500 2 4.900 4 6.500 2 1.600 3 3.500 3 5.500a7 7 0 1 1-14 0c0-1.200.4-2.300 1-3a2.500 2.500 0 0 0 2.500 2.500z',
+    shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+    bolt: 'M13 2 3 14h9l-1 8 10-12h-9l1-8z',
+    scissors: 'M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12',
+    snow: 'M2 12h20M12 2v20M20 16l-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4',
+    trophy: 'M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .5-.5 1-1 1.200C7.800 18.800 7 20.200 7 22M14 14.7V17c0 .5.5 1 1 1.200 1.200.6 2 2 2 3.800M18 2H6v7a6 6 0 0 0 12 0V2z',
+    award: 'M12 15a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM8.2 13.9 7 23l5-3 5 3-1.2-9.100',
+    crown: 'M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zM5 20h14',
+    check: 'M20 6 9 17l-5-5',
+    x: 'M18 6 6 18M6 6l12 12',
+    hourglass: 'M5 22h14M5 2h14M17 22v-4.200a2 2 0 0 0-.6-1.400L12 12l-4.400 4.400A2 2 0 0 0 7 17.800V22M7 2v4.200a2 2 0 0 0 .6 1.400L12 12l4.400-4.400A2 2 0 0 0 17 6.200V2',
+    repeat: 'M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3',
+    eyeoff: 'M9.9 9.900a3 3 0 1 0 4.200 4.200M10.700 5.100A10.400 10.400 0 0 1 12 5c7 0 10 7 10 7a13.200 13.200 0 0 1-1.700 2.700M6.600 6.600A13.500 13.500 0 0 0 2 12s3 7 10 7a9.700 9.700 0 0 0 5.400-1.600M2 2l20 20',
+    star: 'M12 2l3.1 6.300 6.900 1-5 4.900 1.200 6.900L12 17.800l-6.200 3.300L7 14.200 2 9.300l6.900-1z',
+    redo: 'M21 12a9 9 0 1 1-3-6.700L21 8M21 3v5h-5',
+    chart: 'M18 20V10M12 20V4M6 20v-6',
+    pencil: 'M17 3a2.8 2.8 0 1 1 4 4L7.500 20.500 2 22l1.500-5.500z',
+    copy: 'M20 9h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1',
+    trash: 'M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+    plus: 'M12 5v14M5 12h14',
+    arrow: 'M5 12h14M12 5l7 7-7 7',
+    arrowleft: 'M19 12H5M12 19l-7-7 7-7',
+    arrowup: 'M12 19V5M5 12l7-7 7 7',
+    arrowdown: 'M12 5v14M19 12l-7 7-7-7',
+    chevup: 'M18 15l-6-6-6 6',
+    chevdown: 'M6 9l6 6 6-6',
+    listcheck: 'M10 6h11M10 12h11M10 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2',
+    list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+    penline: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+    mcq: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+    ban: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM4.900 4.900l14.200 14.200',
+    spark: 'M12 3l1.900 5.800L20 10.700l-6.100 1.900L12 18.500l-1.900-5.900L4 10.700l6.100-1.900z',
+    users: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.900M16 3.100a4 4 0 0 1 0 7.800',
+    download: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+    door: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9',
+    gift: 'M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.500a2.500 2.500 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.500a2.500 2.500 0 0 0 0-5C13 2 12 7 12 7z',
+    refresh: 'M3 12a9 9 0 0 1 15-6.700L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.700L3 16M3 21v-5h5',
+    flag: 'M4 22V4M4 4h13l-2 4 2 4H4'
+  };
+  function wi(n, k) {
+    return '<svg class="wgi ' + (k || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (IK[n] || '') + '"/></svg>';
+  }
+  function koinIk() {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#fbbf24" stroke="#d97706" stroke-width="1.6"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#f59e0b" stroke-width="1.6"/><path d="M12 8.4v7.200M10.100 10.300c.4-.7 1.200-1 1.900-1 1.100 0 2 .5 2 1.400 0 1.900-4 1-4 2.900 0 .9.9 1.500 2 1.500.8 0 1.500-.3 1.900-1" fill="none" stroke="#b45309" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  }
+  function koinPil(n) { return '<span class="wg-koin">' + koinIk() + '<span>' + n + '</span></span>'; }
+  var BENTUK = {
+    A: '<svg viewBox="0 0 24 24"><path d="M12 4 22 20H2z"/></svg>',
+    B: '<svg viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12z"/></svg>',
+    C: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>',
+    D: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>'
+  };
+  /* Maskot avatar: gambar vektor sederhana, dipilih lewat id (server menyimpan id-nya) */
+  var AVA = {
+    rubah: { bg: '#ffedd5', head: '#f97316', face: '#fff7ed', ear: 'cat' },
+    kucing: { bg: '#e0e7ff', head: '#94a3b8', face: '#f1f5f9', ear: 'cat' },
+    panda: { bg: '#dcfce7', head: '#ffffff', face: '#f8fafc', ear: 'round', earC: '#1f2937', patch: 1 },
+    kelinci: { bg: '#fce7f3', head: '#ffffff', face: '#fdf2f8', ear: 'bunny', inner: '#f9a8d4' },
+    beruang: { bg: '#fef3c7', head: '#a16207', face: '#fde68a', ear: 'round' },
+    singa: { bg: '#fef9c3', head: '#fbbf24', face: '#fef3c7', ear: 'round', mane: '#c2410c' },
+    katak: { bg: '#d1fae5', head: '#4ade80', face: '#bbf7d0', ear: 'eyes' },
+    burung: { bg: '#dbeafe', head: '#3b82f6', face: '#bfdbfe', ear: 'tuft', beak: 1 },
+    robot: { bg: '#e2e8f0', head: '#94a3b8', face: '#e2e8f0', ear: 'antena', kotak: 1 },
+    alien: { bg: '#ede9fe', head: '#a3e635', face: '#d9f99d', ear: 'antena2' },
+    naga: { bg: '#ccfbf1', head: '#14b8a6', face: '#99f6e4', ear: 'horn' },
+    babi: { bg: '#ffe4e6', head: '#fda4af', face: '#fecdd3', ear: 'cat', snout: 1 }
+  };
+  function avSvg(id) {
+    var a = AVA[id] || AVA.rubah, h = a.head, ink = '#1e1b4b';
+    var s = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + a.bg + '"/>';
+    if (a.mane) s += '<circle cx="32" cy="37" r="26" fill="' + a.mane + '"/>';
+    if (a.ear === 'cat') s += '<path d="M10 32 13 9 30 21zM54 32 51 9 34 21z" fill="' + h + '"/><path d="M15 25 16 15 24 21zM49 25 48 15 40 21z" fill="#fda4af" opacity=".75"/>';
+    else if (a.ear === 'round') s += '<circle cx="15" cy="17" r="8" fill="' + (a.earC || h) + '"/><circle cx="49" cy="17" r="8" fill="' + (a.earC || h) + '"/>';
+    else if (a.ear === 'bunny') s += '<ellipse cx="22" cy="13" rx="6" ry="14" fill="' + h + '" stroke="#e5e7eb"/><ellipse cx="42" cy="13" rx="6" ry="14" fill="' + h + '" stroke="#e5e7eb"/><ellipse cx="22" cy="14" rx="3" ry="9" fill="' + a.inner + '"/><ellipse cx="42" cy="14" rx="3" ry="9" fill="' + a.inner + '"/>';
+    else if (a.ear === 'antena') s += '<path d="M32 17V8" stroke="' + h + '" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="7" r="4" fill="#f43f5e"/>';
+    else if (a.ear === 'antena2') s += '<path d="M24 19 19 8M40 19 45 8" stroke="' + h + '" stroke-width="3" stroke-linecap="round"/><circle cx="18" cy="7" r="3.500" fill="' + h + '"/><circle cx="46" cy="7" r="3.500" fill="' + h + '"/>';
+    else if (a.ear === 'horn') s += '<path d="M17 24 13 6 28 17zM47 24 51 6 36 17z" fill="#fbbf24"/>';
+    else if (a.ear === 'tuft') s += '<path d="M32 17 25 4 32 11 39 4z" fill="' + h + '"/>';
+    else if (a.ear === 'eyes') s += '<circle cx="21" cy="21" r="8.500" fill="' + h + '"/><circle cx="43" cy="21" r="8.500" fill="' + h + '"/>';
+    s += a.kotak ? '<rect x="11" y="17" width="42" height="37" rx="11" fill="' + h + '"/>' : '<circle cx="32" cy="37" r="21" fill="' + h + '"/>';
+    s += '<ellipse cx="32" cy="44" rx="13" ry="10" fill="' + a.face + '"/>';
+    if (a.patch) s += '<ellipse cx="23" cy="34" rx="5" ry="6.500" fill="#1f2937" transform="rotate(-18 23 34)"/><ellipse cx="41" cy="34" rx="5" ry="6.500" fill="#1f2937" transform="rotate(18 41 34)"/>';
+    if (a.ear === 'eyes') s += '<circle cx="21" cy="21" r="4.800" fill="#fff"/><circle cx="43" cy="21" r="4.800" fill="#fff"/><circle cx="21" cy="21.500" r="2.500" fill="' + ink + '"/><circle cx="43" cy="21.500" r="2.500" fill="' + ink + '"/>';
+    else s += '<circle cx="24.500" cy="35" r="3.200" fill="' + ink + '"/><circle cx="39.500" cy="35" r="3.200" fill="' + ink + '"/><circle cx="25.600" cy="33.900" r="1" fill="#fff"/><circle cx="40.600" cy="33.900" r="1" fill="#fff"/>';
+    if (a.beak) s += '<path d="M27 41h10l-5 7z" fill="#f59e0b"/>';
+    else if (a.snout) s += '<ellipse cx="32" cy="44" rx="7.500" ry="5.500" fill="#fb7185"/><circle cx="29.300" cy="44" r="1.300" fill="#9f1239"/><circle cx="34.700" cy="44" r="1.300" fill="#9f1239"/>';
+    else s += '<ellipse cx="32" cy="42" rx="3" ry="2.200" fill="' + ink + '"/><path d="M28 47q4 3.500 8 0" fill="none" stroke="' + ink + '" stroke-width="1.800" stroke-linecap="round"/>';
+    return s + '</svg>';
+  }
+  function avatarWg(av, bingkai, kelas) {
+    return '<span class="wg-av wg-' + esc(bingkai || 'frame-none') + ' ' + (kelas || 'w-12 h-12') + '">' + avSvg(av) + '</span>';
+  }
+  function konfeti() {
+    var w = document.createElement('div');
+    w.className = 'wg-konfeti';
+    var wr = ['#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#facc15'];
+    for (var i = 0; i < 40; i++) {
+      var s = document.createElement('span');
+      s.style.background = wr[i % wr.length];
+      s.style.left = Math.round(Math.random() * 98) + '%';
+      s.style.animationDelay = (Math.random() * 0.7).toFixed(2) + 's';
+      if (i % 3 === 0) s.style.borderRadius = '50%';
+      w.appendChild(s);
+    }
+    document.body.appendChild(w);
+    setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 3200);
+  }
+  function hashKode(k) { var h = 0, t = String(k); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 9973; return h % 6; }
+
   /* ---------- pembantu ---------- */
   function esc(s) { return escapeHtml(s); }
   function saya() { var u = state.currentUser; return u && !u.tamu ? u : null; }
@@ -19339,10 +19607,10 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
   function modalBody() { return document.getElementById('dynamicModalBody'); }
   function tampilModal() { document.getElementById('dynamicModal').classList.remove('hidden'); }
   function el(id) { return document.getElementById(id); }
-  var BTN = 'spring-btn min-h-[40px] px-4 py-2 rounded-2xl text-xs font-extrabold ';
-  var BTN_ISI = BTN + 'bg-sky-600 text-white';
-  var BTN_NETRAL = BTN + 'surface-sub';
-  var BTN_BAHAYA = BTN + 'bg-rose-600 text-white';
+  var BTN = 'wg-btn ';
+  var BTN_ISI = BTN + 'wg-b1';
+  var BTN_NETRAL = BTN + 'wg-b2';
+  var BTN_BAHAYA = BTN + 'wg-b4';
 
   /* ---------- pembantu tambahan ---------- */
   function fmtTgl(ms) {
@@ -19362,15 +19630,15 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     var d = new Date(ms), p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
-  function chip(teks, kelas) { return '<span class="wg-chip ' + (kelas || '') + '">' + teks + '</span>'; }
+  function chip(teks, kelas, ik) { return '<span class="wg-chip ' + (kelas || '') + '">' + (ik ? wi(ik) : '') + teks + '</span>'; }
   function chipTenggat(k) {
     if (!k.tenggat) return '';
-    return k.berakhir ? chip('⛔ Berakhir ' + fmtTgl(k.tenggat), 'wg-chip-r') : chip('⏳ ' + sisaTeks(k.tenggat) + ' lagi • ' + fmtTgl(k.tenggat), 'wg-chip-w');
+    return k.berakhir ? chip('Berakhir ' + fmtTgl(k.tenggat), 'wg-chip-r', 'ban') : chip(sisaTeks(k.tenggat) + ' lagi · ' + fmtTgl(k.tenggat), 'wg-chip-w', 'hourglass');
   }
   function chipPercobaan(k) {
     if (!k.percobaan) return '';
     var habis = k.pakai != null && k.pakai >= k.percobaan;
-    return chip('🔁 ' + (k.pakai != null ? k.pakai + '/' : 'maks ') + k.percobaan + ' percobaan', habis ? 'wg-chip-r' : '');
+    return chip((k.pakai != null ? k.pakai + '/' : 'maks ') + k.percobaan + ' percobaan', habis ? 'wg-chip-r' : '', 'repeat');
   }
   /* Toggle Switch Liquid Glass (komponen LgSwitch milik portal). Status dibalik oleh komponen (data-lgs-auto),
      perubahan ditangkap lewat event "lgs:ubah" di bawah, jadi form tidak digambar ulang dan animasinya mulus. */
@@ -19379,7 +19647,7 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
       ' class="no-elastic shrink-0">' + (window.LgSwitch ? LgSwitch.html() : '') + '</button>';
   }
   function saklar(id, atribut, nyala, judul, ket) {
-    return '<div class="flex items-center justify-between gap-3 surface-sub rounded-2xl p-3"><div class="min-w-0"><div class="text-xs font-extrabold">' + judul + '</div>' +
+    return '<div class="flex items-center justify-between gap-3 wg-sub rounded-2xl p-3"><div class="min-w-0"><div class="text-xs font-extrabold">' + judul + '</div>' +
       (ket ? '<div class="text-[11px] text-slate-500 dark:text-slate-400">' + ket + '</div>' : '') + '</div>' + saklarMini(id, atribut, nyala, judul) + '</div>';
   }
   document.addEventListener('lgs:ubah', function (e) {
@@ -19390,6 +19658,7 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     else if (t.hasAttribute('data-wgbuka')) window.WG.bukaTutup(t.getAttribute('data-wgbuka'), nyala);
     else window.WG.auto(nyala);
   });
+  function spinTeks(t) { return '<span class="inline-flex w-12 h-12">' + koinIk() + '</span><span>' + t + '</span>'; }
   function stopAuto() { if (W.tmAuto) { clearInterval(W.tmAuto); W.tmAuto = null; } }
   function aturAuto() {
     stopAuto();
@@ -19455,25 +19724,6 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     } catch (e) {}
   }
 
-  function konfeti() {
-    var w = document.createElement('div');
-    w.className = 'wg-konfeti';
-    var ik = ['🎉', '✨', '⭐', '🎊'];
-    for (var i = 0; i < 34; i++) {
-      var s = document.createElement('span');
-      s.textContent = ik[i % ik.length];
-      s.style.left = Math.round(Math.random() * 96) + '%';
-      s.style.animationDelay = (Math.random() * 0.6).toFixed(2) + 's';
-      w.appendChild(s);
-    }
-    document.body.appendChild(w);
-    setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 3000);
-  }
-
-  function avatarWg(av, bingkai, kelas) {
-    return '<span class="wg-av wg-' + esc(bingkai || 'frame-none') + ' ' + (kelas || 'w-12 h-12 text-2xl') + '">' + esc(av || '🦊') + '</span>';
-  }
-
   function gambar() { var r = el('wgRoot'); if (r) r.innerHTML = isi(); }
   function naikKeAtas() { try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} }
   function ke(view) { W.view = view; gambar(); naikKeAtas(); }
@@ -19481,7 +19731,7 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
   window.renderWayground = function () {
     if (!saya()) return '';
     if (!W.data && !W.muat && !W.gagal) setTimeout(function () { muatBeranda(); }, 0);
-    return '<div id="wgRoot" class="max-w-3xl mx-auto space-y-4">' + isi() + '</div>';
+    return '<div id="wgRoot" class="wg max-w-4xl mx-auto space-y-4">' + isi() + '</div>';
   };
 
   window.waygroundBerhenti = function () {
@@ -19509,82 +19759,79 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
   }
 
   function kepala(judul, sub, kanan) {
-    return '<div class="surface-card rounded-[30px] p-5 sm:p-6">' +
-      '<div class="flex items-start justify-between gap-3"><div class="min-w-0">' +
-      '<h2 class="text-lg font-extrabold">' + ic('game') + ' ' + judul + '</h2>' +
-      (sub ? '<p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">' + sub + '</p>' : '') +
-      '</div>' + (kanan || '') + '</div></div>';
+    return '<div class="wg-top"><div class="min-w-0"><h2><span class="wg-logo">' + wi('gamepad') + '</span><span class="truncate">' + judul + '</span></h2>' +
+      (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (kanan || '') + '</div>';
   }
   function memuat() {
-    return '<div class="surface-card rounded-[30px] p-8 text-center text-sm font-bold text-slate-500 animate-pulse">Memuat Wayground...</div>';
+    return '<div class="wg-card p-5 animate-pulse space-y-3"><div class="h-28 rounded-3xl wg-sub"></div><div class="h-16 rounded-2xl wg-sub"></div><div class="h-16 rounded-2xl wg-sub"></div></div>';
   }
   function galat() {
-    return '<div class="surface-card rounded-[30px] p-8 text-center space-y-3"><p class="text-sm font-bold">Wayground gagal dimuat.</p>' +
-      '<button type="button" class="' + BTN_ISI + '" onclick="WG.muat()">Coba lagi</button></div>';
+    return '<div class="wg-card wg-kosong"><span class="wg-tic wg-c-p">' + wi('refresh') + '</span><p>Wayground gagal dimuat.</p>' +
+      '<button type="button" class="' + BTN_ISI + ' mt-3" onclick="WG.muat()">Coba lagi</button></div>';
   }
+  function kosong(ik, teks) { return '<div class="wg-kosong"><span class="wg-tic">' + wi(ik, '') + '</span>' + teks + '</div>'; }
 
   /* =====================================================================
-     SISWA — beranda
+     SISWA — beranda & lobi
      ===================================================================== */
   function htmlSiswaBeranda() {
     if (W.gagal && !W.data) return kepala('Wayground', '') + galat();
     if (!W.data) return kepala('Wayground', 'Kuis interaktif dari guru') + memuat();   // render pertama: data belum ada
-    var d = W.data, p = d.profil;
-    var out = kepala('Wayground', 'Masuk dengan kode dari guru, kumpulkan poin, dan naik peringkat.',
-      '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.suara()" aria-label="Suara">' + (W.suara ? '🔊' : '🔇') + '</button>');
+    var d = W.data, p = d.profil, nama = esc(getShortCallName(state.currentUser.nama));
+    var out = kepala('Wayground', 'Kuis kelas X DKV 2',
+      '<button type="button" class="wg-ik" onclick="WG.suara()" aria-label="Suara ' + (W.suara ? 'hidup' : 'mati') + '">' + wi(W.suara ? 'volume' : 'volumex') + '</button>');
 
     if (d.lanjut) {
-      out += '<div class="surface-card rounded-[30px] p-5 flex items-center justify-between gap-3 ring-2 ring-sky-500 wg-muncul">' +
-        '<div class="min-w-0"><div class="text-sm font-extrabold">▶️ Kuis belum selesai</div>' +
-        '<div class="text-xs text-slate-600 dark:text-slate-300 truncate">' + esc(d.lanjut.judul) + ' • soal ' + Math.min(d.lanjut.i + 1, d.lanjut.total) + '/' + d.lanjut.total +
-        (d.lanjut.mode === 'live' ? ' • waktu soal tetap berjalan' : '') + '</div></div>' +
-        '<button type="button" class="' + BTN_ISI + '" onclick="WG.lanjutkan()"' + (W.sibuk ? ' disabled' : '') + '>Lanjutkan</button></div>';
+      out += '<div class="wg-card p-4 flex items-center gap-3 wg-muncul" style="border:2px solid #8b5cf6">' +
+        '<span class="wg-tic wg-c-v">' + wi('play', 'wgi-f') + '</span>' +
+        '<div class="min-w-0 flex-1"><div class="text-sm font-extrabold">Kuis belum selesai</div>' +
+        '<div class="text-xs wg-mut truncate">' + esc(d.lanjut.judul) + ' · soal ' + Math.min(d.lanjut.i + 1, d.lanjut.total) + '/' + d.lanjut.total +
+        (d.lanjut.mode === 'live' ? ' · waktu soal tetap berjalan' : '') + '</div></div>' +
+        '<button type="button" class="' + BTN_ISI + ' wg-sm" onclick="WG.lanjutkan()"' + (W.sibuk ? ' disabled' : '') + '>Lanjutkan</button></div>';
     }
 
-    out += '<div class="surface-card rounded-[30px] p-5"><div class="flex items-center gap-4">' +
-      avatarWg(p.avatar, p.bingkai, 'w-16 h-16 text-3xl') +
-      '<div class="min-w-0 flex-1"><div class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">Lv.' + p.level + ' ' + esc(p.gelar) + '</div>' +
-      '<div class="font-extrabold truncate">' + esc(getShortCallName(state.currentUser.nama)) + '</div>' +
-      '<div class="wg-bar mt-2"><i style="width:' + Math.max(6, p.persenLevel) + '%;background:#0ea5e9"></i></div>' +
-      '<div class="text-[11px] font-bold text-slate-500 mt-1">' + p.xp + ' XP</div></div>' +
-      '<div class="text-right shrink-0"><div class="text-xl font-extrabold">🪙 ' + p.koin + '</div></div></div>' +
-      '<div class="flex flex-wrap gap-2 mt-4">' +
-      '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.toko()">🛍️ Toko &amp; Avatar</button>' +
-      '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.spin()">🎲 Spin Harian' + (p.sudahPutar ? ' (sudah)' : '') + '</button></div></div>';
+    out += '<div class="wg-hero"><h3>Halo, ' + nama + '!</h3><p>Masukkan kode dari gurumu untuk mulai bermain.</p>' +
+      '<div class="wg-join"><input id="wgKode" class="wg-kode" inputmode="numeric" maxlength="6" placeholder="000000" value="' + esc(W.kode) + '" oninput="WG.kode(this.value)" onkeydown="if(event.key===\'Enter\')WG.cari()" aria-label="Kode ruang kuis" autocomplete="off">' +
+      '<button type="button" class="wg-btn wg-b3" onclick="WG.cari()"' + (W.mencari ? ' disabled' : '') + '>' + (W.mencari ? 'Mencari...' : 'Gabung') + '</button></div>' +
+      '<div class="wg-seg">' + modeTombol('live', 'timer', 'Live', 'Berwaktu, masuk peringkat') + modeTombol('solo', 'book', 'Latihan', 'Tanpa waktu dan peringkat') + '</div></div>';
+
+    out += '<div class="wg-card p-4 sm:p-5 space-y-4"><div class="flex items-center gap-4">' +
+      avatarWg(p.avatar, p.bingkai, 'w-16 h-16') +
+      '<div class="min-w-0 flex-1"><div class="flex items-center gap-2 flex-wrap"><span class="font-extrabold truncate">' + nama + '</span>' +
+      '<span class="wg-lv">' + wi('award') + 'Lv.' + p.level + ' ' + esc(p.gelar) + '</span></div>' +
+      '<div class="wg-bar mt-2"><i style="width:' + Math.max(6, p.persenLevel) + '%;background:linear-gradient(90deg,#a78bfa,#7c3aed)"></i></div>' +
+      '<div class="text-[11px] font-bold wg-mut mt-1">' + p.xp + ' XP</div></div>' + koinPil(p.koin) + '</div>' +
+      '<div class="grid grid-cols-2 gap-3">' +
+      '<button type="button" class="wg-tile" onclick="WG.toko()"><span class="wg-tic wg-c-p">' + wi('shop') + '</span><span class="min-w-0"><b>Toko dan Avatar</b><small>Bingkai &amp; karakter</small></span></button>' +
+      '<button type="button" class="wg-tile" onclick="WG.spin()"><span class="wg-tic wg-c-o">' + wi('dice') + '</span><span class="min-w-0"><b>Spin Harian</b><small>' + (p.sudahPutar ? 'Sudah dipakai hari ini' : 'Koin gratis tersedia') + '</small></span></button></div></div>';
 
     var misi;
-    if (p.misiKlaim) misi = '<span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-300">✔ Hadiah hari ini sudah diklaim</span>';
-    else if (p.misiSelesai) misi = '<button type="button" class="' + BTN + 'bg-amber-400 text-slate-900" onclick="WG.klaim()">Klaim +100 🪙 +150 XP</button>';
-    else misi = '<span class="text-xs font-bold text-slate-500">Belum selesai</span>';
-    out += '<div class="surface-card rounded-[30px] p-5 flex items-center justify-between gap-3">' +
-      '<div><div class="text-sm font-extrabold">🎯 Misi harian</div><div class="text-xs text-slate-600 dark:text-slate-300">Selesaikan satu kuis hari ini.</div></div>' + misi + '</div>';
+    if (p.misiKlaim) misi = chip('Sudah diklaim', 'wg-chip-h', 'check');
+    else if (p.misiSelesai) misi = '<button type="button" class="wg-btn wg-b3 wg-sm" onclick="WG.klaim()">' + wi('gift') + 'Klaim hadiah</button>';
+    else misi = chip('Belum selesai', '', 'timer');
+    out += '<div class="wg-card p-4 flex items-center gap-3"><span class="wg-tic wg-c-h">' + wi('target') + '</span>' +
+      '<div class="min-w-0 flex-1"><div class="text-sm font-extrabold">Misi harian</div><div class="text-xs wg-mut">Selesaikan satu kuis hari ini. Hadiah 100 koin dan 150 XP.</div></div>' + misi + '</div>';
 
-    out += '<div class="surface-card rounded-[30px] p-5 space-y-3">' +
-      '<h3 class="text-sm font-extrabold">Masuk ruang kuis</h3>' +
-      '<div class="flex gap-2"><input id="wgKode" class="wg-input tracking-[0.3em] text-center text-lg font-extrabold" inputmode="numeric" maxlength="6" placeholder="000000" value="' + esc(W.kode) + '" oninput="WG.kode(this.value)" onkeydown="if(event.key===\'Enter\')WG.cari()" aria-label="Kode ruang kuis">' +
-      '<button type="button" class="' + BTN_ISI + '" onclick="WG.cari()"' + (W.mencari ? ' disabled' : '') + '>' + (W.mencari ? 'Mencari...' : 'Cari') + '</button></div>' +
-      '<div class="flex gap-2">' + modeTombol('live', '⏱️ Live', 'Berwaktu, masuk peringkat') + modeTombol('solo', '📘 Latihan', 'Tanpa waktu, tanpa peringkat') + '</div></div>';
-
-    out += '<div class="surface-card rounded-[30px] p-5"><h3 class="text-sm font-extrabold mb-3">Kuis terbuka</h3>';
-    if (!d.kuis.length) out += '<p class="text-xs text-slate-600 dark:text-slate-300">Belum ada kuis yang dibuka guru.</p>';
-    else out += '<div class="space-y-2">' + d.kuis.map(function (k) {
+    out += '<div class="space-y-3"><div class="flex items-center justify-between px-1"><h3 class="wg-judul">' + wi('spark') + 'Kuis terbuka</h3>' +
+      (d.kuis.length ? '<span class="wg-chip">' + d.kuis.length + ' kuis</span>' : '') + '</div>';
+    if (!d.kuis.length) out += '<div class="wg-card">' + kosong('book', 'Belum ada kuis yang dibuka guru.') + '</div>';
+    else out += '<div class="wg-grid">' + d.kuis.map(function (k) {
       var habis = k.percobaan && k.pakai >= k.percobaan;
-      var tombol = k.berakhir ? '<button type="button" class="' + BTN_NETRAL + '" disabled>Berakhir</button>'
-        : '<button type="button" class="' + (habis ? BTN_NETRAL : BTN_ISI) + '" onclick="WG.cariKode(\'' + esc(k.kode) + '\')">' + (habis ? 'Latihan' : 'Main') + '</button>';
-      return '<div class="surface-sub rounded-2xl p-3 flex items-center gap-3"><div class="min-w-0 flex-1 space-y-1">' +
-        '<div class="font-extrabold text-sm truncate">' + esc(k.judul) + '</div>' +
-        '<div class="text-[11px] text-slate-600 dark:text-slate-300">' + esc(k.guru) + ' • ' + k.jumlahSoal + ' soal • ' + k.waktu + ' dtk/soal</div>' +
+      var tombol = k.berakhir ? '<button type="button" class="' + BTN_NETRAL + ' wg-blok" disabled>Berakhir</button>'
+        : '<button type="button" class="' + (habis ? BTN_NETRAL : BTN_ISI) + ' wg-blok" onclick="WG.cariKode(\'' + esc(k.kode) + '\')">' + wi(habis ? 'book' : 'play', habis ? '' : 'wgi-f') + (habis ? 'Latihan' : 'Main') + '</button>';
+      return '<div class="wg-quiz"><div class="wg-cover wg-cv' + hashKode(k.kode) + '"><span class="wg-pill">' + wi('list') + k.jumlahSoal + ' soal</span><span class="wg-pill">' + wi('timer') + k.waktu + ' dtk</span></div>' +
+        '<div class="wg-qb"><h4>' + esc(k.judul) + '</h4><div class="meta">' + esc(k.guru) + '</div>' +
         ((k.tenggat || k.percobaan) ? '<div class="flex flex-wrap gap-1.5">' + chipTenggat(k) + chipPercobaan(k) + '</div>' : '') +
-        (k.terbaik ? '<div class="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-300">Terbaikmu: ' + k.terbaik.skor + ' poin (' + k.terbaik.akurasi + '%)</div>' : '') +
-        '</div>' + tombol + '</div>';
+        (k.terbaik ? '<div>' + chip('Terbaikmu ' + k.terbaik.skor + ' poin · ' + k.terbaik.akurasi + '%', 'wg-chip-h', 'trophy') + '</div>' : '') +
+        '<div class="mt-auto pt-1">' + tombol + '</div></div></div>';
     }).join('') + '</div>';
     return out + '</div>';
   }
 
-  function modeTombol(m, judul, ket, mati) {
+  function modeTombol(m, ik, judul, ket, mati) {
     var on = W.mode === m;
-    return '<button type="button" onclick="WG.mode(\'' + m + '\')" aria-pressed="' + on + '"' + (mati ? ' disabled' : '') + ' class="spring-btn flex-1 rounded-2xl px-3 py-2.5 text-left ' +
-      (mati ? 'surface-sub opacity-40 ' : on ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 ' : 'surface-sub ') + '"><div class="text-xs font-extrabold">' + judul + '</div><div class="text-[10px] font-semibold opacity-80">' + ket + '</div></button>';
+    return '<button type="button" onclick="WG.mode(\'' + m + '\')" aria-pressed="' + on + '"' + (mati ? ' disabled' : '') + '>' + wi(ik) +
+      '<span class="min-w-0"><b>' + judul + '</b><small>' + ket + '</small></span></button>';
   }
 
   function htmlLobi() {
@@ -19594,22 +19841,21 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     var lanjut = r.lanjut && r.lanjut.mode === W.mode;
     var info = '';
     if (r.tenggat || r.percobaan) info = '<div class="flex flex-wrap gap-1.5">' + chipTenggat(r) + chipPercobaan(r) + '</div>';
-    if (habis) info += '<div class="rounded-2xl px-3 py-2 text-xs font-bold bg-amber-500/15 text-amber-800 dark:text-amber-200">Percobaan Live untuk kuis ini sudah habis. Kamu masih bisa berlatih di Mode Latihan (tanpa peringkat, hadiah lebih kecil).</div>';
-    if (lanjut) info += '<div class="rounded-2xl px-3 py-2 text-xs font-bold bg-sky-500/15 text-sky-800 dark:text-sky-200">Kamu punya permainan yang belum selesai (soal ' + (r.lanjut.i + 1) + '). Tekan tombol di bawah untuk melanjutkan.</div>';
-    return kepala('Siap bermain?', 'Ruang ' + esc(r.kode)) +
-      '<div class="surface-card rounded-[30px] p-5 space-y-4">' +
-      '<div><div class="text-lg font-extrabold">' + esc(r.judul) + '</div>' +
-      '<div class="text-xs text-slate-600 dark:text-slate-300">Guru: ' + esc(r.guru) + '</div>' +
-      (r.deskripsi ? '<p class="text-sm mt-2">' + esc(r.deskripsi) + '</p>' : '') + '</div>' + info +
-      '<div class="grid grid-cols-3 gap-2 text-center">' +
-      '<div class="surface-sub rounded-2xl p-3"><div class="text-lg font-extrabold">' + r.jumlahSoal + '</div><div class="text-[10px] font-bold text-slate-500">Soal</div></div>' +
-      '<div class="surface-sub rounded-2xl p-3"><div class="text-lg font-extrabold">' + (W.mode === 'live' ? r.waktu + ' dtk' : '∞') + '</div><div class="text-[10px] font-bold text-slate-500">Per soal</div></div>' +
-      '<div class="surface-sub rounded-2xl p-3"><div class="text-lg font-extrabold">' + (r.powerup ? 'Aktif' : 'Mati') + '</div><div class="text-[10px] font-bold text-slate-500">Power-up</div></div></div>' +
-      '<div class="flex gap-2">' + modeTombol('live', '⏱️ Live', habis ? 'Percobaan habis' : 'Berwaktu, masuk peringkat', habis) + modeTombol('solo', '📘 Latihan', 'Tanpa waktu, tanpa peringkat') + '</div>' +
-      '<div class="flex items-center gap-3 surface-sub rounded-2xl p-3">' + (p ? avatarWg(p.avatar, p.bingkai, 'w-11 h-11 text-xl') : '') +
-      '<div class="text-xs"><div class="font-extrabold">' + esc(getShortCallName(state.currentUser.nama)) + '</div><div class="text-slate-600 dark:text-slate-300">Mode: ' + (W.mode === 'live' ? 'Live (masuk peringkat)' : 'Latihan (tanpa peringkat)') + '</div></div></div>' +
+    if (habis) info += '<div class="wg-note wg-n-w">' + wi('repeat') + '<span>Percobaan Live untuk kuis ini sudah habis. Kamu masih bisa berlatih di Mode Latihan (tanpa peringkat, hadiah lebih kecil).</span></div>';
+    if (lanjut) info += '<div class="wg-note wg-n-b">' + wi('play') + '<span>Kamu punya permainan yang belum selesai (soal ' + (r.lanjut.i + 1) + '). Tekan tombol di bawah untuk melanjutkan.</span></div>';
+    return kepala('Siap bermain?', 'Ruang ' + esc(r.kode), '<button type="button" class="wg-ik" onclick="WG.kembali()" aria-label="Kembali">' + wi('arrowleft') + '</button>') +
+      '<div class="wg-card wg-lobi p-5 space-y-4 wg-muncul">' +
+      '<div class="wg-cover wg-cv' + hashKode(r.kode) + '" style="height:92px;border-radius:20px;align-items:center"><span class="wg-kodebig">' + esc(r.kode) + '</span><span class="wg-pill">' + wi('users') + esc(r.guru) + '</span></div>' +
+      '<div><div class="text-lg font-extrabold leading-snug">' + esc(r.judul) + '</div>' + (r.deskripsi ? '<p class="text-sm mt-1 wg-mut">' + esc(r.deskripsi) + '</p>' : '') + '</div>' + info +
+      '<div class="grid grid-cols-3 gap-2">' +
+      '<div class="wg-stat"><b>' + r.jumlahSoal + '</b><span>Soal</span></div>' +
+      '<div class="wg-stat"><b>' + (W.mode === 'live' ? r.waktu + ' dtk' : 'Bebas') + '</b><span>Per soal</span></div>' +
+      '<div class="wg-stat"><b>' + (r.powerup ? 'Aktif' : 'Mati') + '</b><span>Power-up</span></div></div>' +
+      '<div class="wg-seg">' + modeTombol('live', 'timer', 'Live', habis ? 'Percobaan habis' : 'Berwaktu, masuk peringkat', habis) + modeTombol('solo', 'book', 'Latihan', 'Tanpa waktu dan peringkat') + '</div>' +
+      '<div class="flex items-center gap-3 wg-sub p-3">' + (p ? avatarWg(p.avatar, p.bingkai, 'w-11 h-11') : '') +
+      '<div class="text-xs"><div class="font-extrabold">' + esc(getShortCallName(state.currentUser.nama)) + '</div><div class="wg-mut">Mode ' + (W.mode === 'live' ? 'Live, masuk peringkat' : 'Latihan, tanpa peringkat') + '</div></div></div>' +
       '<div class="flex gap-2"><button type="button" class="' + BTN_NETRAL + '" onclick="WG.kembali()">Kembali</button>' +
-      '<button type="button" class="' + BTN_ISI + ' flex-1" onclick="WG.mulai()"' + (W.sibuk ? ' disabled' : '') + '>' + (W.sibuk ? 'Menyiapkan...' : lanjut ? 'Lanjutkan kuis' : 'Mulai Kuis') + '</button></div></div>';
+      '<button type="button" class="' + BTN_ISI + ' flex-1" onclick="WG.mulai()"' + (W.sibuk ? ' disabled' : '') + '>' + wi('play', 'wgi-f') + (W.sibuk ? 'Menyiapkan...' : lanjut ? 'Lanjutkan kuis' : 'Mulai kuis') + '</button></div></div>';
   }
 
   /* =====================================================================
@@ -19621,63 +19867,64 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     var g = W.game;
     if (!g) { W.view = 'beranda'; return isi(); }
     var q = soalAktif(), live = g.mode === 'live', fb = g.fb;
-    var out = '<div class="surface-card rounded-[30px] p-4 space-y-3' + (g.streak >= 3 ? ' wg-fever' : '') + '">' +
-      '<div class="flex items-center justify-between gap-2 text-xs font-extrabold">' +
-      '<span class="surface-sub px-3 py-1.5 rounded-full">' + (g.tebus ? '🔄 BONUS' : 'Soal ' + (g.i + 1) + '/' + g.soal.length) + '</span>' +
-      '<span>' + (g.streak >= 2 ? '🔥 ' + g.streak + 'x' : '') + (g.perisai ? ' 🛡️' : '') + (g.double ? ' ⚡2x' : '') + '</span>' +
-      '<span class="surface-sub px-3 py-1.5 rounded-full">⭐ ' + g.skor + '</span></div>';
-    if (live && !g.tebus) out += '<div class="wg-tm"><div id="wgBar" class="wg-tm-i"></div></div><div class="text-right text-[11px] font-extrabold" id="wgDetik">' + g.kuis.waktu + ' dtk</div>';
+    var pr = Math.round(((g.tebus ? g.soal.length : g.i) / g.soal.length) * 100);
+    var out = '<div class="wg-card wg-hud' + (g.streak >= 3 ? ' wg-fever' : '') + '"><div class="row">' +
+      '<span class="wg-hp">' + (g.tebus ? wi('redo') + 'Soal bonus' : 'Soal ' + (g.i + 1) + ' / ' + g.soal.length) + '</span>' +
+      '<div class="flex items-center gap-2">' + (g.streak >= 2 ? '<span class="wg-hp api">' + wi('flame', 'wgi-f') + g.streak + 'x</span>' : '') +
+      (g.perisai ? '<span class="wg-hp">' + wi('shield') + '</span>' : '') + (g.double ? '<span class="wg-hp">' + wi('bolt', 'wgi-f') + '2x</span>' : '') +
+      '<span class="wg-hp bintang">' + wi('star', 'wgi-f') + g.skor + '</span></div></div>' +
+      '<div class="wg-bar" style="height:6px"><i style="width:' + pr + '%;background:linear-gradient(90deg,#a78bfa,#7c3aed)"></i></div>';
+    if (live && !g.tebus) out += '<div class="wg-tm"><div id="wgBar" class="wg-tm-i"></div></div><div class="wg-detik" style="justify-content:flex-end">' + wi('timer') + '<span id="wgDetik">' + g.kuis.waktu + ' dtk</span></div>';
     out += '</div>';
 
-    out += '<div class="surface-card rounded-[30px] p-5 space-y-4 wg-muncul">' +
-      '<div class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">' +
-      (q.tipe === 'multi' ? '☑️ Pilih lebih dari satu jawaban' : q.tipe === 'blank' ? '✍️ Isian singkat' : '🎯 Pilihan ganda') + '</div>' +
-      '<div class="text-base sm:text-lg font-extrabold leading-snug">' + esc(q.teks) + '</div>' +
+    out += '<div class="wg-card wg-soal wg-muncul"><span class="wg-tipe">' +
+      (q.tipe === 'multi' ? wi('listcheck') + 'Pilih lebih dari satu' : q.tipe === 'blank' ? wi('penline') + 'Isian singkat' : wi('mcq') + 'Pilihan ganda') + '</span>' +
+      '<h3>' + esc(q.teks) + '</h3>' +
       (q.gambar && /^https:\/\//i.test(q.gambar) ? '<img src="' + esc(q.gambar) + '" alt="" class="max-h-56 mx-auto rounded-2xl" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '');
 
     if (q.tipe === 'blank') {
-      out += '<input id="wgIsian" class="wg-input" maxlength="120" placeholder="Ketik jawabanmu..." autocomplete="off" value="' + esc(g.isian || '') + '"' +
+      out += '<div class="w-full space-y-3"><input id="wgIsian" class="wg-input" maxlength="120" placeholder="Ketik jawabanmu..." autocomplete="off" value="' + esc(g.isian || '') + '"' +
         ((g.tunggu || fb) ? ' disabled' : '') + ' oninput="WG.isian(this.value)" onkeydown="if(event.key===\'Enter\')WG.kirimIsian()">' +
-        (fb ? '' : '<button type="button" class="' + BTN_ISI + ' w-full" onclick="WG.kirimIsian()"' + (g.tunggu ? ' disabled' : '') + '>Kirim jawaban</button>');
+        (fb ? '' : '<button type="button" class="' + BTN_ISI + ' wg-blok" onclick="WG.kirimIsian()"' + (g.tunggu ? ' disabled' : '') + '>Kirim jawaban</button>') + '</div>';
     } else {
-      out += '<div class="grid sm:grid-cols-2 gap-3">' + ['A', 'B', 'C', 'D'].map(function (o) {
+      out += '<div class="wg-opts">' + ['A', 'B', 'C', 'D'].map(function (o) {
         if (!q.opsi[o]) return '';
         if (g.sembunyi.indexOf(o) > -1) return '';
-        var kelas = 'wg-opt wg-opt-' + o;
+        var kelas = 'wg-opt wg-opt-' + o, tanda = '';
         if (fb) {
           var kunci = String(fb.kunci).toUpperCase().split(',');
           var pilih = String(g.pilihan || '').toUpperCase().split(',');
-          if (kunci.indexOf(o) > -1) kelas += ' wg-ok';
-          else if (pilih.indexOf(o) > -1) kelas += ' wg-no';
+          if (kunci.indexOf(o) > -1) { kelas += ' wg-ok'; tanda = '<span class="wg-ceklis">' + wi('check') + '</span>'; }
+          else if (pilih.indexOf(o) > -1) { kelas += ' wg-no'; tanda = '<span class="wg-ceklis no">' + wi('x') + '</span>'; }
           else kelas += ' wg-dim';
         } else if (g.multi.indexOf(o) > -1) kelas += ' wg-sel';
         return '<button type="button" class="' + kelas + '" onclick="WG.pilih(\'' + o + '\')"' + ((fb || g.tunggu) ? ' disabled' : '') + '>' +
-          '<span class="wg-huruf">' + o + '</span><span>' + esc(q.opsi[o]) + '</span></button>';
+          '<span class="wg-huruf">' + BENTUK[o] + '</span><span>' + esc(q.opsi[o]) + '</span><span class="l">' + o + '</span>' + tanda + '</button>';
       }).join('') + '</div>';
-      if (q.tipe === 'multi' && !fb) out += '<button type="button" class="' + BTN_ISI + ' w-full" onclick="WG.kirimMulti()"' + (g.tunggu ? ' disabled' : '') + '>Kirim jawaban</button>';
+      if (q.tipe === 'multi' && !fb) out += '<button type="button" class="' + BTN_ISI + ' wg-blok" onclick="WG.kirimMulti()"' + (g.tunggu ? ' disabled' : '') + '>Kirim jawaban</button>';
     }
 
     if (fb) {
       var teksFb;
-      if (fb.benar) teksFb = (g.tebus ? '🔄 Penebusan berhasil! +' : '🎉 Tepat sekali! +') + fb.poin + ' poin' + (fb.streak >= 3 && !g.tebus ? ' 🔥 Fever bonus!' : '');
-      else if (fb.perisai) teksFb = '🛡️ Shield menyelamatkan streak-mu! Kunci: ' + esc(fb.kunci);
-      else teksFb = (fb.waktuHabis ? '⏰ Waktu habis! ' : '❌ Kurang tepat. ') + 'Kunci: ' + esc(fb.kunci);
-      out += '<div class="rounded-2xl px-4 py-3 text-sm font-extrabold ' + (fb.benar ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300') + '" role="status">' + teksFb + '</div>';
+      if (fb.benar) teksFb = (g.tebus ? 'Penebusan berhasil! +' : 'Tepat sekali! +') + fb.poin + ' poin' + (fb.streak >= 3 && !g.tebus ? ' · Fever bonus!' : '');
+      else if (fb.perisai) teksFb = 'Shield menyelamatkan streak-mu! Kunci: ' + esc(fb.kunci);
+      else teksFb = (fb.waktuHabis ? 'Waktu habis. ' : 'Kurang tepat. ') + 'Kunci: ' + esc(fb.kunci);
+      out += '<div class="wg-fb w-full ' + (fb.benar ? 'ok' : 'no') + '" role="status"><span class="wg-tic ' + (fb.benar ? 'wg-c-h' : 'wg-c-r') + '">' + wi(fb.benar ? 'check' : 'x') + '</span><div class="text-left">' + teksFb + '</div></div>';
     }
-    if (g.perluSelesai) out += '<div class="rounded-2xl p-4 surface-sub text-center space-y-2"><p class="text-xs font-bold">Hasil belum terkirim ke guru.</p><button type="button" class="' + BTN_ISI + '" onclick="WG.selesai()">Kirim ulang hasil</button></div>';
+    if (g.perluSelesai) out += '<div class="wg-sub p-4 text-center space-y-2 w-full"><p class="text-xs font-bold">Hasil belum terkirim ke guru.</p><button type="button" class="' + BTN_ISI + '" onclick="WG.selesai()">Kirim ulang hasil</button></div>';
     out += '</div>';
 
     if (g.kuis.powerup && !g.tebus) {
-      out += '<div class="surface-card rounded-[26px] p-3"><div class="flex gap-2">' + [
-        ['double', '⚡', '2x Poin'], ['fifty', '✂️', '50:50'], ['freeze', '❄️', '+5 detik'], ['shield', '🛡️', 'Shield']
+      out += '<div class="wg-card p-3"><div class="wg-pus">' + [
+        ['double', 'bolt', '2x Poin', 'wg-c-o'], ['fifty', 'scissors', '50:50', 'wg-c-b'], ['freeze', 'snow', '+5 detik', 'wg-c-t'], ['shield', 'shield', 'Shield', 'wg-c-h']
       ].map(function (pu) {
         var mati = g.pu[pu[0]] || !!fb || g.tunggu || (pu[0] === 'freeze' && !live);
-        return '<button type="button" class="wg-pu surface-sub" onclick="WG.power(\'' + pu[0] + '\')"' + (mati ? ' disabled' : '') + '><b>' + pu[1] + '</b>' + pu[2] + '</button>';
+        return '<button type="button" class="wg-pu" onclick="WG.power(\'' + pu[0] + '\')"' + (mati ? ' disabled' : '') + '><span class="wg-tic ' + pu[3] + '">' + wi(pu[1]) + '</span><span>' + pu[2] + '</span></button>';
       }).join('') + '</div></div>';
     }
     out += '<div class="text-center">' + (g.keluarTanya
-      ? '<button type="button" class="' + BTN_BAHAYA + '" onclick="WG.keluar(true)">' + (g.mode === 'live' ? 'Keluar? Waktu soal tetap berjalan' : 'Yakin keluar? Latihan tidak tersimpan') + '</button> <button type="button" class="' + BTN_NETRAL + '" onclick="WG.keluar(false)">Lanjut main</button>'
-      : '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.keluar()">Keluar dari kuis</button>') + '</div>';
+      ? '<button type="button" class="' + BTN_BAHAYA + ' wg-sm" onclick="WG.keluar(true)">' + (g.mode === 'live' ? 'Keluar? Waktu soal tetap berjalan' : 'Yakin keluar? Latihan tidak tersimpan') + '</button> <button type="button" class="' + BTN_NETRAL + ' wg-sm" onclick="WG.keluar(false)">Lanjut main</button>'
+      : '<button type="button" class="' + BTN_NETRAL + ' wg-sm" onclick="WG.keluar()">' + wi('door') + 'Keluar dari kuis</button>') + '</div>';
     return out;
   }
 
@@ -19809,11 +20056,11 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
      SISWA — hasil, peringkat, ulasan
      ===================================================================== */
   function barisPapan(e) {
-    var medali = e.peringkat === 1 ? '🥇' : e.peringkat === 2 ? '🥈' : e.peringkat === 3 ? '🥉' : '#' + e.peringkat;
-    return '<div class="flex items-center gap-3 rounded-2xl p-2.5 ' + (e.saya ? 'bg-sky-500/15 ring-2 ring-sky-500' : 'surface-sub') + '">' +
-      '<div class="w-9 text-center text-sm font-extrabold">' + medali + '</div>' + avatarWg(e.avatar, e.bingkai, 'w-10 h-10 text-xl') +
+    var r = e.peringkat;
+    return '<div class="wg-rk' + (e.saya ? ' saya' : '') + '"><span class="wg-no1' + (r <= 3 ? ' r' + r : '') + '">' + (r === 1 ? wi('crown', 'wgi-f') : r) + '</span>' +
+      avatarWg(e.avatar, e.bingkai, 'w-10 h-10') +
       '<div class="min-w-0 flex-1"><div class="text-sm font-extrabold truncate">' + esc(getShortCallName(e.nama)) + (e.saya ? ' (kamu)' : '') + '</div>' +
-      '<div class="text-[11px] text-slate-600 dark:text-slate-300">' + e.benar + '/' + e.total + ' benar • ' + e.akurasi + '%</div></div>' +
+      '<div class="text-[11px] wg-mut">' + e.benar + '/' + e.total + ' benar · ' + e.akurasi + '%</div></div>' +
       '<div class="text-sm font-extrabold">' + e.skor + '</div></div>';
   }
 
@@ -19824,38 +20071,36 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     var habis = h.mode === 'live' && pc.maks && pc.pakai >= pc.maks;
     var kodeRuang = esc(W.ruang ? W.ruang.kode : '');
     var out = kepala('Hasil kuis', h.mode === 'solo' ? 'Mode latihan: tidak masuk peringkat.' : 'Skor terbaikmu masuk peringkat kelas.');
-    out += '<div class="surface-card rounded-[30px] p-5 wg-muncul"><div class="grid grid-cols-3 gap-2 text-center">' +
-      '<div class="surface-sub rounded-2xl p-3"><div class="text-xl font-extrabold">' + h.skor + '</div><div class="text-[10px] font-bold text-slate-500">Poin</div></div>' +
-      '<div class="surface-sub rounded-2xl p-3"><div class="text-xl font-extrabold">' + h.akurasi + '%</div><div class="text-[10px] font-bold text-slate-500">Akurasi</div></div>' +
-      '<div class="surface-sub rounded-2xl p-3"><div class="text-xl font-extrabold">' + h.benar + '/' + h.total + '</div><div class="text-[10px] font-bold text-slate-500">Benar • ' + h.maksStreak + '🔥</div></div></div>' +
-      '<div class="mt-3 text-center text-sm font-extrabold">' + (h.hadiah.xp || h.hadiah.koin
-        ? 'Hadiah: +' + h.hadiah.xp + ' XP • +' + h.hadiah.koin + ' 🪙'
-        : 'Hadiah koin/XP sudah habis untuk kuis ini hari ini.') + '</div>' +
-      (h.mode === 'live' && h.saya && h.papanTampil ? '<div class="mt-1 text-center text-xs font-bold text-slate-600 dark:text-slate-300">Peringkatmu #' + h.saya.peringkat + ' dari ' + h.jumlahPeserta + ' siswa</div>' : '') +
-      (pc.maks ? '<div class="mt-1 text-center text-[11px] font-bold text-slate-500">Percobaan Live ' + pc.pakai + '/' + pc.maks + (habis ? ' • habis' : '') + '</div>' : '') +
-      '<div class="flex gap-2 mt-4"><button type="button" class="' + BTN_NETRAL + ' flex-1" onclick="WG.kembali()">Ke beranda</button>' +
-      '<button type="button" class="' + BTN_ISI + ' flex-1" onclick="WG.main(\'' + kodeRuang + '\',\'' + (habis ? 'solo' : '') + '\')">' + (habis ? '📘 Latihan lagi' : 'Main lagi') + '</button></div></div>';
+    out += '<div class="wg-skor wg-muncul"><div class="wg-medal">' + wi('trophy') + '</div>' +
+      '<div class="text-sm font-extrabold opacity-90">' + (h.akurasi >= 80 ? 'Luar biasa!' : h.akurasi >= 50 ? 'Kerja bagus!' : 'Terus semangat!') + '</div>' +
+      '<div class="wg-big">' + h.skor + '</div><div class="text-[11px] font-bold opacity-80 tracking-wider">TOTAL POIN</div>' +
+      '<div class="st"><div><b>' + h.akurasi + '%</b><span>Akurasi</span></div><div><b>' + h.benar + '/' + h.total + '</b><span>Benar</span></div><div><b>' + h.maksStreak + 'x</b><span>Streak terbaik</span></div></div>' +
+      '<div class="mt-4 text-xs font-extrabold opacity-95 space-y-1">' +
+      '<div>' + (h.hadiah.xp || h.hadiah.koin ? 'Hadiah: +' + h.hadiah.xp + ' XP dan +' + h.hadiah.koin + ' koin' : 'Hadiah koin dan XP untuk kuis ini hari ini sudah habis.') + '</div>' +
+      (h.mode === 'live' && h.saya && h.papanTampil ? '<div>Peringkatmu #' + h.saya.peringkat + ' dari ' + h.jumlahPeserta + ' siswa</div>' : '') +
+      (pc.maks ? '<div class="opacity-80">Percobaan Live ' + pc.pakai + '/' + pc.maks + (habis ? ' · habis' : '') + '</div>' : '') + '</div>' +
+      '<div class="flex gap-2 mt-6"><button type="button" class="' + BTN_NETRAL + ' flex-1" onclick="WG.kembali()">Ke beranda</button>' +
+      '<button type="button" class="wg-btn wg-b3 flex-1" onclick="WG.main(\'' + kodeRuang + '\',\'' + (habis ? 'solo' : '') + '\')">' + wi(habis ? 'book' : 'redo') + (habis ? 'Latihan lagi' : 'Main lagi') + '</button></div></div>';
 
     var t = W.tabHasil;
-    out += '<div class="flex gap-2">' + ['papan:🏆 Peringkat', 'ulasan:📝 Ulasan'].map(function (s) {
-      var a = s.split(':'), on = t === a[0];
-      return '<button type="button" onclick="WG.tabHasil(\'' + a[0] + '\')" class="spring-btn px-3.5 py-2 rounded-full text-xs font-extrabold ' + (on ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-lg' : 'surface-sub') + '">' + a[1] + '</button>';
+    out += '<div class="wg-tab">' + [['papan', 'trophy', 'Peringkat'], ['ulasan', 'list', 'Ulasan']].map(function (s) {
+      return '<button type="button" onclick="WG.tabHasil(\'' + s[0] + '\')" aria-pressed="' + (t === s[0]) + '">' + wi(s[1]) + s[2] + '</button>';
     }).join('') + '</div>';
 
     if (t === 'papan') {
-      out += '<div class="surface-card rounded-[30px] p-4 space-y-2">';
-      if (!h.papanTampil) out += '<p class="text-xs text-slate-600 dark:text-slate-300 p-2">Guru menyembunyikan peringkat untuk kuis ini.</p>';
-      else if (!h.papan.length) out += '<p class="text-xs text-slate-600 dark:text-slate-300 p-2">' + (h.mode === 'solo' ? 'Mode latihan tidak masuk peringkat. Mainkan Mode Live untuk tampil di sini.' : 'Belum ada peringkat.') + '</p>';
+      out += '<div class="wg-card p-4 space-y-2">';
+      if (!h.papanTampil) out += kosong('eyeoff', 'Guru menyembunyikan peringkat untuk kuis ini.');
+      else if (!h.papan.length) out += kosong('trophy', h.mode === 'solo' ? 'Mode latihan tidak masuk peringkat. Mainkan Mode Live untuk tampil di sini.' : 'Belum ada peringkat.');
       else {
         out += h.papan.map(barisPapan).join('');
-        if (h.saya && !h.papan.some(function (e) { return e.saya; })) out += '<div class="text-center text-xs font-extrabold text-slate-400">• • •</div>' + barisPapan(h.saya);
+        if (h.saya && !h.papan.some(function (e) { return e.saya; })) out += '<div class="text-center text-xs font-extrabold wg-mut">...</div>' + barisPapan(h.saya);
       }
       out += '</div>';
     } else {
       out += '<div class="space-y-3">' + h.ulasan.map(function (u, i) {
         var jw = u.jawab == null ? '(waktu habis)' : esc(u.jawab);
-        return '<div class="surface-card rounded-[26px] p-4 border-l-4 ' + (u.benar ? 'border-emerald-500' : u.ditebus ? 'border-amber-500' : 'border-rose-500') + '">' +
-          '<div class="text-[11px] font-extrabold text-slate-500">Soal ' + (i + 1) + (u.ditebus ? ' • ditebus ✔' : '') + '</div>' +
+        return '<div class="wg-ulas ' + (u.benar ? 'b' : u.ditebus ? 't' : '') + '">' +
+          '<div class="text-[11px] font-extrabold wg-mut flex items-center gap-1.5">' + wi(u.benar || u.ditebus ? 'check' : 'x') + 'Soal ' + (i + 1) + (u.ditebus ? ' · ditebus' : '') + '</div>' +
           '<div class="text-sm font-extrabold my-1">' + esc(u.teks) + '</div>' +
           '<div class="text-xs"><span class="font-bold">Jawabanmu:</span> ' + jw + '</div>' +
           '<div class="text-xs"><span class="font-bold">Kunci:</span> ' + esc(String(u.kunci).replace(/\|/g, ' / ')) + '</div></div>';
@@ -19869,19 +20114,19 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
      ===================================================================== */
   function htmlToko() {
     var d = W.data, p = d.profil;
-    return '<div class="flex items-center justify-between mb-3"><h3 class="text-base font-extrabold">🛍️ Toko &amp; Avatar</h3>' +
-      '<div class="flex items-center gap-2"><span class="text-sm font-extrabold">🪙 ' + p.koin + '</span>' +
-      '<button type="button" onclick="closeModal(\'dynamicModal\')" aria-label="Tutup" class="w-8 h-8 rounded-full surface-sub text-xs font-extrabold">' + ic('tutup') + '</button></div></div>' +
-      '<div class="text-xs font-extrabold mb-2">Pilih avatar</div><div class="flex flex-wrap gap-2 mb-4">' + d.avatar.map(function (a) {
-        return '<button type="button" onclick="WG.pilihAvatar(\'' + a + '\')" aria-label="Avatar ' + a + '" class="w-11 h-11 rounded-2xl text-2xl ' + (a === p.avatar ? 'ring-2 ring-sky-500 bg-sky-500/15' : 'surface-sub') + '">' + a + '</button>';
+    return '<div class="flex items-center justify-between mb-3 gap-2"><h3 class="text-base font-extrabold flex items-center gap-2">' + wi('shop') + 'Toko dan Avatar</h3>' +
+      '<div class="flex items-center gap-2">' + koinPil(p.koin) +
+      '<button type="button" onclick="closeModal(\'dynamicModal\')" aria-label="Tutup" class="wg-ik" style="width:36px;height:36px">' + ic('tutup') + '</button></div></div>' +
+      '<div class="text-xs font-extrabold mb-2">Pilih karakter</div><div class="flex flex-wrap gap-2 mb-4">' + d.avatar.map(function (a) {
+        return '<button type="button" onclick="WG.pilihAvatar(\'' + a + '\')" aria-label="Karakter ' + a + '" class="rounded-[22px] p-1 ' + (a === p.avatar ? 'ring-4 ring-violet-500' : '') + '">' + avatarWg(a, 'frame-none', 'w-12 h-12') + '</button>';
       }).join('') + '</div>' +
-      '<div class="text-xs font-extrabold mb-2">Bingkai avatar</div><div class="grid grid-cols-2 gap-3 max-h-[46vh] overflow-y-auto pr-1">' + d.bingkai.map(function (b) {
+      '<div class="text-xs font-extrabold mb-2">Bingkai avatar</div><div class="grid grid-cols-2 gap-3 max-h-[44vh] overflow-y-auto pr-1">' + d.bingkai.map(function (b) {
         var punya = p.dimiliki.indexOf(b.id) > -1, pakai = p.bingkai === b.id;
-        return '<div class="surface-sub rounded-2xl p-3 text-center ' + (pakai ? 'ring-2 ring-emerald-500' : '') + '">' + avatarWg(p.avatar, b.id, 'w-14 h-14 text-3xl mb-2') +
-          '<div class="text-sm font-extrabold">' + esc(b.nama) + '</div><div class="text-[11px] text-slate-600 dark:text-slate-300 mb-2">' + esc(b.ket) + '</div>' +
-          (pakai ? '<div class="text-xs font-extrabold text-emerald-600 dark:text-emerald-300">✔ Dipakai</div>'
-            : punya ? '<button type="button" class="' + BTN_ISI + ' w-full" onclick="WG.pasang(\'' + b.id + '\')">Pakai</button>'
-            : '<button type="button" class="' + BTN + 'bg-amber-400 text-slate-900 w-full" onclick="WG.beli(\'' + b.id + '\')">🪙 ' + b.harga + '</button>') + '</div>';
+        return '<div class="wg-sub p-3 text-center ' + (pakai ? 'ring-2 ring-emerald-500' : '') + '"><div class="flex justify-center mb-2">' + avatarWg(p.avatar, b.id, 'w-14 h-14') + '</div>' +
+          '<div class="text-sm font-extrabold">' + esc(b.nama) + '</div><div class="text-[11px] wg-mut mb-2">' + esc(b.ket) + '</div>' +
+          (pakai ? '<div class="text-xs font-extrabold text-emerald-600 dark:text-emerald-300 flex items-center justify-center gap-1">' + wi('check') + 'Dipakai</div>'
+            : punya ? '<button type="button" class="' + BTN_ISI + ' wg-sm wg-blok" onclick="WG.pasang(\'' + b.id + '\')">Pakai</button>'
+            : '<button type="button" class="wg-btn wg-b3 wg-sm wg-blok" onclick="WG.beli(\'' + b.id + '\')"><span class="inline-flex w-4 h-4">' + koinIk() + '</span>' + b.harga + '</button>') + '</div>';
       }).join('') + '</div>';
   }
 
@@ -19896,29 +20141,31 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     if (!W.data) return kepala('Wayground Guru', 'Kelola kuis kelas') + memuat();   // render pertama: data belum ada
     var d = W.data;
     var out = kepala('Wayground Guru', 'Buat kuis, bagikan kodenya, lalu pantau hasil kelas.',
-      '<button type="button" class="' + BTN_ISI + '" onclick="WG.baruKuis()">＋ Buat kuis</button>');
-    if (W.kodeBaru) out += '<div class="surface-card rounded-[30px] p-5 text-center space-y-2 wg-muncul ring-2 ring-emerald-500"><div class="text-sm font-extrabold">✅ Kuis berhasil disimpan!</div>' +
-      '<div class="text-3xl font-extrabold tracking-[0.25em]">' + esc(W.kodeBaru) + '</div><div class="text-xs text-slate-600 dark:text-slate-300">Bagikan kode ini ke siswa. Mereka memasukkannya di menu Wayground.</div>' +
-      '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.salin(\'' + esc(W.kodeBaru) + '\')">Salin kode</button></div>';
-    out += '<div class="space-y-3">';
-    if (!d.kuis.length) out += '<div class="surface-card rounded-[30px] p-6 text-center text-sm text-slate-600 dark:text-slate-300">Belum ada kuis. Tekan “Buat kuis” untuk memulai.</div>';
-    out += d.kuis.map(function (k) {
+      '<button type="button" class="' + BTN_ISI + '" onclick="WG.baruKuis()">' + wi('plus') + 'Buat kuis</button>');
+    if (W.kodeBaru) out += '<div class="wg-card p-5 text-center space-y-2 wg-muncul" style="border:2px solid #10b981"><span class="wg-tic wg-c-h" style="margin:0 auto;width:44px;height:44px;border-radius:50%">' + wi('check') + '</span>' +
+      '<div class="text-sm font-extrabold">Kuis berhasil disimpan</div>' +
+      '<div class="wg-kodebig" style="font-size:34px">' + esc(W.kodeBaru) + '</div><div class="text-xs wg-mut">Bagikan kode ini ke siswa. Mereka memasukkannya di menu Wayground.</div>' +
+      '<button type="button" class="' + BTN_NETRAL + ' wg-sm" onclick="WG.salin(\'' + esc(W.kodeBaru) + '\')">' + wi('copy') + 'Salin kode</button></div>';
+    var totPeserta = 0, dibuka = 0;
+    d.kuis.forEach(function (k) { totPeserta += k.peserta; if (k.buka && !k.berakhir) dibuka++; });
+    if (d.kuis.length) out += '<div class="grid grid-cols-3 gap-3">' +
+      '<div class="wg-stat wg-card"><b>' + d.kuis.length + '</b><span>Kuis</span></div><div class="wg-stat wg-card"><b>' + dibuka + '</b><span>Sedang dibuka</span></div><div class="wg-stat wg-card"><b>' + totPeserta + '</b><span>Total hasil</span></div></div>';
+    if (!d.kuis.length) out += '<div class="wg-card">' + kosong('plus', 'Belum ada kuis. Tekan Buat kuis untuk memulai.') + '</div>';
+    else out += '<div class="wg-grid">' + d.kuis.map(function (k) {
       var kon = W.hapusTanya === k.kode;
-      var status = k.berakhir ? chip('Berakhir', 'wg-chip-r') : k.buka ? chip('Dibuka', 'wg-chip-h') : chip('Ditutup', '');
-      return '<div class="surface-card rounded-[30px] p-5 space-y-3"><div class="flex items-start justify-between gap-3"><div class="min-w-0">' +
-        '<div class="font-extrabold truncate">' + esc(k.judul) + '</div>' +
-        '<div class="text-[11px] text-slate-600 dark:text-slate-300">' + k.jumlahSoal + ' soal • ' + k.waktu + ' dtk/soal • ' + k.peserta + ' peserta</div></div>' +
-        '<span class="shrink-0">' + status + '</span></div>' +
+      var status = k.berakhir ? '<span class="wg-pill">' + wi('ban') + 'Berakhir</span>' : k.buka ? '<span class="wg-pill">' + wi('check') + 'Dibuka</span>' : '<span class="wg-pill">' + wi('eyeoff') + 'Ditutup</span>';
+      return '<div class="wg-quiz"><div class="wg-cover wg-cv' + hashKode(k.kode) + '"><span class="wg-pill">' + wi('users') + k.peserta + ' peserta</span>' + status + '</div>' +
+        '<div class="wg-qb"><h4>' + esc(k.judul) + '</h4><div class="meta">' + k.jumlahSoal + ' soal · ' + k.waktu + ' dtk/soal</div>' +
         ((k.tenggat || k.percobaan) ? '<div class="flex flex-wrap gap-1.5">' + chipTenggat(k) + chipPercobaan(k) + '</div>' : '') +
-        '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="text-2xl font-extrabold tracking-[0.2em]">' + esc(k.kode) + '</span>' +
-        '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.salin(\'' + esc(k.kode) + '\')">Salin</button></div>' +
-        '<div class="flex items-center gap-1.5"><span class="text-[11px] font-extrabold text-slate-600 dark:text-slate-300">Ruang dibuka</span>' +
-        saklarMini('wgBuka_' + esc(k.kode), 'data-wgbuka="' + esc(k.kode) + '"', k.buka, 'Ruang dibuka') + '</div></div>' +
-        '<div class="flex flex-wrap gap-2"><button type="button" class="' + BTN_ISI + '" onclick="WG.analitik(\'' + esc(k.kode) + '\')">📊 Analitik</button>' +
-        '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.edit(\'' + esc(k.kode) + '\')">✏️ Edit</button>' +
-        '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.salinKuis(\'' + esc(k.kode) + '\')">📄 Duplikat</button>' +
-        (kon ? '<button type="button" class="' + BTN_BAHAYA + '" onclick="WG.hapus(\'' + esc(k.kode) + '\')">Yakin hapus?</button>'
-          : '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.hapusTanya(\'' + esc(k.kode) + '\')">Hapus</button>') + '</div></div>';
+        '<div class="flex items-center justify-between gap-2 wg-sub p-2.5"><span class="wg-kodebig" style="font-size:20px">' + esc(k.kode) + '</span>' +
+        '<button type="button" class="wg-ik" style="width:34px;height:34px" onclick="WG.salin(\'' + esc(k.kode) + '\')" aria-label="Salin kode">' + wi('copy') + '</button></div>' +
+        '<div class="flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold wg-mut">Ruang dibuka</span>' +
+        saklarMini('wgBuka_' + esc(k.kode), 'data-wgbuka="' + esc(k.kode) + '"', k.buka, 'Ruang dibuka') + '</div>' +
+        '<div class="flex flex-wrap gap-2 mt-auto pt-1"><button type="button" class="' + BTN_ISI + ' wg-sm flex-1" onclick="WG.analitik(\'' + esc(k.kode) + '\')">' + wi('chart') + 'Analitik</button>' +
+        '<button type="button" class="wg-ik" style="width:36px;height:36px" onclick="WG.edit(\'' + esc(k.kode) + '\')" aria-label="Edit">' + wi('pencil') + '</button>' +
+        '<button type="button" class="wg-ik" style="width:36px;height:36px" onclick="WG.salinKuis(\'' + esc(k.kode) + '\')" aria-label="Duplikat">' + wi('copy') + '</button>' +
+        (kon ? '<button type="button" class="' + BTN_BAHAYA + ' wg-sm" onclick="WG.hapus(\'' + esc(k.kode) + '\')">Yakin hapus?</button>'
+          : '<button type="button" class="wg-ik" style="width:36px;height:36px" onclick="WG.hapusTanya(\'' + esc(k.kode) + '\')" aria-label="Hapus">' + wi('trash') + '</button>') + '</div></div></div>';
     }).join('') + '</div>';
     return out;
   }
@@ -19932,8 +20179,8 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     var edit = !!f.kode;
     var out = kepala(edit ? 'Edit kuis' : 'Buat kuis baru', edit ? 'Kode ruang ' + esc(f.kode) + ' tetap sama.' : 'Soal dinilai otomatis oleh server.',
       '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.kembali()">Batal</button>');
-    if (edit && f.jumlahHasil) out += '<div class="surface-card rounded-[26px] p-4 text-xs font-bold bg-amber-500/10 text-amber-800 dark:text-amber-200">Kuis ini sudah punya ' + f.jumlahHasil + ' hasil. Mengubah jumlah/urutan soal membuat analitik lama kurang akurat; siswa yang sedang bermain harus mengulang. Gunakan “Reset hasil” di halaman Analitik bila perlu.</div>';
-    out += '<div class="surface-card rounded-[30px] p-5 space-y-3">' +
+    if (edit && f.jumlahHasil) out += '<div class="wg-card rounded-[26px] p-4 text-xs font-bold bg-amber-500/10 text-amber-800 dark:text-amber-200">Kuis ini sudah punya ' + f.jumlahHasil + ' hasil. Mengubah jumlah/urutan soal membuat analitik lama kurang akurat; siswa yang sedang bermain harus mengulang. Gunakan “Reset hasil” di halaman Analitik bila perlu.</div>';
+    out += '<div class="wg-card rounded-[30px] p-5 space-y-3">' +
       '<label class="block text-xs font-extrabold">Judul kuis<input class="wg-input mt-1" maxlength="80" value="' + esc(f.judul) + '" oninput="WG.f(\'judul\',this.value)"></label>' +
       '<label class="block text-xs font-extrabold">Deskripsi (opsional)<input class="wg-input mt-1" maxlength="200" value="' + esc(f.deskripsi) + '" oninput="WG.f(\'deskripsi\',this.value)"></label>' +
       '<div class="grid grid-cols-2 gap-3"><label class="block text-xs font-extrabold">Waktu per soal (detik)<input type="number" min="5" max="120" class="wg-input mt-1" value="' + esc(f.waktu) + '" oninput="WG.f(\'waktu\',this.value)"></label>' +
@@ -19947,10 +20194,10 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
       saklar('wgSw_papan', 'data-wgsw="papan"', f.papan, 'Tampilkan peringkat ke siswa', 'Guru tetap bisa melihat semua nilai') + '</div>';
 
     out += f.soal.map(function (q, i) {
-      var b = '<div class="surface-card rounded-[30px] p-5 space-y-3"><div class="flex items-center justify-between gap-2"><div class="text-sm font-extrabold">Soal ' + (i + 1) + '</div>' +
+      var b = '<div class="wg-card rounded-[30px] p-5 space-y-3"><div class="flex items-center justify-between gap-2"><div class="text-sm font-extrabold">Soal ' + (i + 1) + '</div>' +
         '<div class="flex gap-2 items-center">' +
-        (i > 0 ? '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.geser(' + i + ',-1)" aria-label="Naikkan soal">↑</button>' : '') +
-        (i < f.soal.length - 1 ? '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.geser(' + i + ',1)" aria-label="Turunkan soal">↓</button>' : '') +
+        (i > 0 ? '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.geser(' + i + ',-1)" aria-label="Naikkan soal">' + wi('arrowup') + '</button>' : '') +
+        (i < f.soal.length - 1 ? '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.geser(' + i + ',1)" aria-label="Turunkan soal">' + wi('arrowdown') + '</button>' : '') +
         '<select class="wg-input !w-auto !py-1.5 text-xs" onchange="WG.tipe(' + i + ',this.value)" aria-label="Tipe soal">' +
         [['single', 'Pilihan ganda'], ['multi', 'Multi-jawaban'], ['blank', 'Isian singkat']].map(function (t) { return '<option value="' + t[0] + '"' + (q.tipe === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
         (f.soal.length > 1 ? '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.hapusSoal(' + i + ')" aria-label="Hapus soal">' + ic('sampah') + '</button>' : '') + '</div></div>' +
@@ -19962,7 +20209,7 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
         b += '<div class="text-[11px] font-bold text-slate-500">Isi pilihan, lalu tekan huruf untuk menandai kunci jawaban' + (q.tipe === 'multi' ? ' (boleh lebih dari satu)' : '') + '.</div>' +
           ['A', 'B', 'C', 'D'].map(function (o) {
             var kunci = String(q.kunci).split(',').indexOf(o) > -1;
-            return '<div class="flex items-center gap-2"><button type="button" onclick="WG.kunci(' + i + ',\'' + o + '\')" aria-pressed="' + kunci + '" aria-label="Jadikan ' + o + ' kunci" class="wg-huruf wg-opt-' + o + ' ' + (kunci ? 'ring-4 ring-emerald-400' : 'opacity-60') + '" style="width:36px;height:36px;color:#fff;cursor:pointer">' + o + '</button>' +
+            return '<div class="flex items-center gap-2"><button type="button" onclick="WG.kunci(' + i + ',\'' + o + '\')" aria-pressed="' + kunci + '" aria-label="Jadikan ' + o + ' kunci" class="wg-kb wg-kb-' + o + (kunci ? ' on' : '') + '">' + (kunci ? wi('check') : o) + '</button>' +
               '<input class="wg-input" maxlength="100" placeholder="Pilihan ' + o + '" value="' + esc(q[o]) + '" oninput="WG.s(' + i + ',\'' + o + '\',this.value)"></div>';
           }).join('');
       }
@@ -19977,10 +20224,10 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
   function warnaPersen(p) { return p == null ? '#94a3b8' : p < 40 ? '#ef4444' : p < 70 ? '#f59e0b' : '#10b981'; }
 
   function chipRinci(no, v) {
-    if (v === 1) return chip(no + ' ✔', 'wg-chip-h');
-    if (v === '-') return chip(no + ' ⏰', 'wg-chip-w');
-    if (v === 0 || v === undefined || v === null) return chip(no + ' ✘', 'wg-chip-r');
-    return chip(no + ' ✘ ' + esc(v), 'wg-chip-r');
+    if (v === 1) return chip(no, 'wg-chip-h', 'check');
+    if (v === '-') return chip(no, 'wg-chip-w', 'hourglass');
+    if (v === 0 || v === undefined || v === null) return chip(no, 'wg-chip-r', 'x');
+    return chip(no + ': ' + esc(v), 'wg-chip-r', 'x');
   }
 
   function htmlAnalitik() {
@@ -19989,26 +20236,26 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     if (!a) return kepala('Analitik kuis', 'Memuat data...', balik) + memuat();
     var r = a.ringkas;
     var out = kepala(esc(a.judul), 'Kode ' + esc(a.kode) + ' • ' + a.jumlahSoal + ' soal • ' + (a.buka ? 'Dibuka' : 'Ditutup'), balik);
-    var info = chipTenggat({ tenggat: a.tenggat, berakhir: a.tenggat && a.tenggat <= Date.now() }) + (a.percobaan ? chip('🔁 maks ' + a.percobaan + ' percobaan', '') : chip('🔁 percobaan tak terbatas', '')) + (a.papan ? '' : chip('🙈 peringkat disembunyikan', 'wg-chip-w'));
+    var info = chipTenggat({ tenggat: a.tenggat, berakhir: a.tenggat && a.tenggat <= Date.now() }) + (a.percobaan ? chip('maks ' + a.percobaan + ' percobaan', '', 'repeat') : chip('percobaan tak terbatas', '', 'repeat')) + (a.papan ? '' : chip('peringkat disembunyikan', 'wg-chip-w', 'eyeoff'));
     out += '<div class="flex flex-wrap gap-1.5 px-1">' + info + '</div>';
     out += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' + [
       [r.peserta + '/' + r.jumlahSiswa, 'Sudah mengerjakan'], [r.rataSkor, 'Rata-rata skor'], [r.rataAkurasi + '%', 'Rata-rata akurasi'], [r.tertinggi, 'Skor tertinggi']
-    ].map(function (s) { return '<div class="surface-card rounded-[26px] p-4 text-center"><div class="text-xl font-extrabold">' + s[0] + '</div><div class="text-[11px] font-bold text-slate-500">' + s[1] + '</div></div>'; }).join('') + '</div>';
+    ].map(function (s) { return '<div class="wg-card rounded-[26px] p-4 text-center"><div class="text-xl font-extrabold">' + s[0] + '</div><div class="text-[11px] font-bold text-slate-500">' + s[1] + '</div></div>'; }).join('') + '</div>';
 
-    out += '<div class="surface-card rounded-[30px] p-4 flex flex-wrap items-center justify-between gap-3">' +
+    out += '<div class="wg-card rounded-[30px] p-4 flex flex-wrap items-center justify-between gap-3">' +
       '<div class="flex items-center gap-2"><span class="text-xs font-extrabold">Perbarui otomatis (15 dtk)</span>' + saklarMini('wgAuto', 'data-wgauto="1"', W.auto, 'Perbarui otomatis') + '</div>' +
       '<div class="flex gap-2"><button type="button" class="' + BTN_NETRAL + '" onclick="WG.analitik(\'' + esc(a.kode) + '\')">Muat ulang</button>' +
       (W.resetTanya ? '<button type="button" class="' + BTN_BAHAYA + '" onclick="WG.reset(\'' + esc(a.kode) + '\')">Yakin reset semua hasil?</button>'
         : '<button type="button" class="' + BTN_NETRAL + '" onclick="WG.resetTanya()">Reset hasil</button>') + '</div></div>';
 
-    out += '<div class="surface-card rounded-[30px] p-5 space-y-3"><h3 class="text-sm font-extrabold">Tingkat ketepatan tiap soal</h3>' +
+    out += '<div class="wg-card rounded-[30px] p-5 space-y-3"><h3 class="text-sm font-extrabold">Tingkat ketepatan tiap soal</h3>' +
       (a.perSoal.length ? a.perSoal.map(function (s) {
         var det = '';
         if (s.sebar) {
           var kunci = String(s.kunci).split(',');
           det = '<div class="wg-sb mt-1.5">' + ['A', 'B', 'C', 'D'].filter(function (o) { return s.opsi[o]; }).map(function (o) {
             return '<span class="' + (kunci.indexOf(o) > -1 ? 'k' : '') + '" title="' + esc(s.opsi[o]) + '">' + o + ': ' + s.sebar[o] + '</span>';
-          }).join('') + (s.kosong ? '<span>⏰ ' + s.kosong + '</span>' : '') + '</div>';
+          }).join('') + (s.kosong ? '<span>waktu habis: ' + s.kosong + '</span>' : '') + '</div>';
         } else if (s.salahTeratas && s.salahTeratas.length) {
           det = '<div class="text-[11px] text-slate-500 mt-1">Jawaban salah terbanyak: ' + s.salahTeratas.map(function (t) { return esc(t.j) + ' (' + t.n + ')'; }).join(', ') + '</div>';
         }
@@ -20017,25 +20264,25 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
       }).join('') : '<p class="text-xs">Belum ada data.</p>') +
       '<p class="text-[11px] text-slate-500">Batang merah = soal yang paling banyak salah; layak dibahas ulang di kelas. Angka A–D = berapa siswa memilih opsi itu (hijau = kunci).</p></div>';
 
-    out += '<div class="surface-card rounded-[30px] p-5 space-y-2"><div class="flex items-center justify-between gap-2"><h3 class="text-sm font-extrabold">Nilai siswa</h3>' +
+    out += '<div class="wg-card rounded-[30px] p-5 space-y-2"><div class="flex items-center justify-between gap-2"><h3 class="text-sm font-extrabold">Nilai siswa</h3>' +
       '<button type="button" class="' + BTN_ISI + '" onclick="WG.csv()"' + (a.hasil.length ? '' : ' disabled') + '>Unduh CSV</button></div>';
     if (!a.hasil.length) out += '<p class="text-xs text-slate-600 dark:text-slate-300">Belum ada siswa yang menyelesaikan kuis ini.</p>';
     out += a.hasil.map(function (s) {
       var buka = !!W.rinci[s.absen];
-      var baris = '<button type="button" onclick="WG.rinci(' + s.absen + ')" aria-expanded="' + buka + '" class="w-full text-left surface-sub rounded-2xl p-2.5 flex items-center gap-3 spring-btn"><div class="w-8 text-center text-xs font-extrabold">#' + s.peringkat + '</div>' + avatarWg(s.avatar, 'frame-none', 'w-9 h-9 text-lg') +
+      var baris = '<button type="button" onclick="WG.rinci(' + s.absen + ')" aria-expanded="' + buka + '" class="w-full text-left wg-sub rounded-2xl p-2.5 flex items-center gap-3 spring-btn"><div class="w-8 text-center text-xs font-extrabold">#' + s.peringkat + '</div>' + avatarWg(s.avatar, 'frame-none', 'w-9 h-9 text-lg') +
         '<div class="min-w-0 flex-1"><div class="text-sm font-extrabold truncate">' + esc(s.nama) + '</div><div class="text-[11px] text-slate-600 dark:text-slate-300">Absen ' + s.absen + ' • ' + s.benar + '/' + s.total + ' benar • ' + s.akurasi + '% • ' + s.percobaan + 'x main</div></div>' +
-        '<div class="text-sm font-extrabold">' + s.skor + '</div><span aria-hidden="true" class="text-xs">' + (buka ? '▴' : '▾') + '</span></button>';
+        '<div class="text-sm font-extrabold">' + s.skor + '</div><span aria-hidden="true" class="text-xs">' + wi(buka ? 'chevup' : 'chevdown') + '</span></button>';
       if (buka) {
-        baris += '<div class="surface-sub rounded-2xl p-3 flex flex-wrap gap-1.5">' + (s.rinci
+        baris += '<div class="wg-sub rounded-2xl p-3 flex flex-wrap gap-1.5">' + (s.rinci
           ? a.perSoal.map(function (q) { return chipRinci(q.no, s.rinci[q.no]); }).join('')
           : '<span class="text-[11px] text-slate-500">Rincian per soal tidak tersedia.</span>') + '</div>';
       }
       return baris;
     }).join('') + '</div>';
 
-    out += '<div class="surface-card rounded-[30px] p-5"><h3 class="text-sm font-extrabold mb-2">Belum mengerjakan (' + a.belum.length + ')</h3>' +
-      (a.belum.length ? '<div class="flex flex-wrap gap-2">' + a.belum.map(function (s) { return '<span class="surface-sub px-3 py-1.5 rounded-full text-[11px] font-bold">' + s.absen + '. ' + esc(getShortCallName(s.nama)) + '</span>'; }).join('') + '</div>'
-        : '<p class="text-xs text-emerald-600 dark:text-emerald-300 font-bold">Semua siswa sudah mengerjakan 🎉</p>') + '</div>';
+    out += '<div class="wg-card rounded-[30px] p-5"><h3 class="text-sm font-extrabold mb-2">Belum mengerjakan (' + a.belum.length + ')</h3>' +
+      (a.belum.length ? '<div class="flex flex-wrap gap-2">' + a.belum.map(function (s) { return '<span class="wg-sub px-3 py-1.5 rounded-full text-[11px] font-bold">' + s.absen + '. ' + esc(getShortCallName(s.nama)) + '</span>'; }).join('') + '</div>'
+        : '<p class="text-xs text-emerald-600 dark:text-emerald-300 font-bold">Semua siswa sudah mengerjakan.</p>') + '</div>';
     return out;
   }
 
@@ -20143,7 +20390,7 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
 
     toko: function () {
       if (!W.data || !W.data.profil) return;
-      modalBody().innerHTML = '<div id="wgTokoRoot">' + htmlToko() + '</div>';
+      modalBody().innerHTML = '<div id="wgTokoRoot" class="wg">' + htmlToko() + '</div>';
       tampilModal();
     },
     beli: function (id) {
@@ -20157,11 +20404,11 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
     spin: function () {
       if (!W.data || !W.data.profil) return;
       var sudah = W.data.profil.sudahPutar;
-      modalBody().innerHTML = '<div class="flex items-center justify-between mb-3"><h3 class="text-base font-extrabold">🎲 Spin Harian</h3>' +
-        '<button type="button" onclick="closeModal(\'dynamicModal\')" aria-label="Tutup" class="w-8 h-8 rounded-full surface-sub text-xs font-extrabold">' + ic('tutup') + '</button></div>' +
-        '<div class="text-center space-y-4 py-4"><div id="wgSpinAngka" class="text-5xl font-extrabold">' + (sudah ? '✔' : '🪙 ?') + '</div>' +
+      modalBody().innerHTML = '<div class="wg"><div class="flex items-center justify-between mb-3"><h3 class="text-base font-extrabold flex items-center gap-2">' + wi('dice') + 'Spin Harian</h3>' +
+        '<button type="button" onclick="closeModal(\'dynamicModal\')" aria-label="Tutup" class="wg-ik" style="width:34px;height:34px">' + ic('tutup') + '</button></div>' +
+        '<div class="text-center space-y-4 py-4"><div id="wgSpinAngka" class="text-5xl font-extrabold flex items-center justify-center gap-3">' + (sudah ? '<span class="wg-tic wg-c-h" style="width:56px;height:56px;border-radius:50%">' + wi('check') + '</span>' : spinTeks('?')) + '</div>' +
         '<p id="wgSpinKet" class="text-xs text-slate-600 dark:text-slate-300">' + (sudah ? 'Spin hari ini sudah dipakai. Coba lagi besok.' : 'Putar sekali sehari untuk dapat koin gratis.') + '</p>' +
-        '<button type="button" id="wgSpinBtn" class="' + BTN_ISI + ' w-full"' + (sudah ? ' disabled' : '') + ' onclick="WG.putar()">Putar sekarang</button></div>';
+        '<button type="button" id="wgSpinBtn" class="' + BTN_ISI + ' w-full"' + (sudah ? ' disabled' : '') + ' onclick="WG.putar()">Putar sekarang</button></div></div>';
       tampilModal();
     },
     putar: function () {
@@ -20170,10 +20417,10 @@ html.dark .wg-opt.wg-sel{outline-color:#fff}
         var daftar = res.hadiahDaftar, n = 0, angka = el('wgSpinAngka');
         var t = setInterval(function () {
           n++;
-          if (angka) angka.textContent = '🪙 ' + daftar[Math.floor(Math.random() * daftar.length)];
+          if (angka) angka.innerHTML = spinTeks(daftar[Math.floor(Math.random() * daftar.length)]);
           if (n >= 18) {
             clearInterval(t);
-            if (angka) angka.textContent = '🪙 +' + res.hadiah;
+            if (angka) angka.innerHTML = spinTeks('+' + res.hadiah);
             var ket = el('wgSpinKet'); if (ket) ket.textContent = 'Selamat! Kamu mendapat ' + res.hadiah + ' koin.';
             bunyi('menang'); konfeti(); setProfil(res);
           }
