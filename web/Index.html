@@ -19662,7 +19662,30 @@ html.dark .wg-tab button[aria-pressed="true"]{color:#ddd6fe}
     else window.WG.auto(nyala);
   });
   function spinTeks(t) { return '<span class="inline-flex w-12 h-12">' + koinIk() + '</span><span>' + t + '</span>'; }
-  function stopAuto() { if (W.tmAuto) { clearInterval(W.tmAuto); W.tmAuto = null; } }
+  function stopAuto() {
+    if (W.tmAuto) { clearInterval(W.tmAuto); W.tmAuto = null; }
+    if (W.tmSegar) { clearInterval(W.tmSegar); W.tmSegar = null; }
+  }
+  /* Beranda memuat ulang sendiri tiap 10 detik, jadi kuis baru dari guru muncul tanpa refresh halaman */
+  function segarBeranda() {
+    if (!aktif() || W.view !== 'beranda' || document.hidden || W.muat || W.sibuk) return;
+    var ki = el('wgKode');
+    if (ki && (document.activeElement === ki || ki.value)) return;
+    var md = el('dynamicModal');
+    if (md && !md.classList.contains('hidden')) return;
+    var gen = GEN;
+    panggil('waygroundBerandaGAS', [], function (res) {
+      if (gen !== GEN || W.view !== 'beranda' || !res || res.success === false) return;
+      var beda = JSON.stringify(res) !== JSON.stringify(W.data);
+      W.data = res;
+      if (beda) gambar();
+    }, null, true);
+  }
+  function aturSegar() {
+    if (W.tmSegar) return;
+    W.tmSegar = setInterval(segarBeranda, 10000);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) segarBeranda(); });
   function aturAuto() {
     stopAuto();
     if (!W.auto) return;
@@ -19734,6 +19757,7 @@ html.dark .wg-tab button[aria-pressed="true"]{color:#ddd6fe}
   window.renderWayground = function () {
     if (!saya()) return '';
     if (!W.data && !W.muat && !W.gagal) setTimeout(function () { muatBeranda(); }, 0);
+    aturSegar();
     return '<div id="wgRoot" class="wg max-w-4xl mx-auto space-y-4">' + isi() + '</div>';
   };
 
