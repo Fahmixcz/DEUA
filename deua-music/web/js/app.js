@@ -195,5 +195,5 @@ async function jalan() {
   muatLagu();
 }
 // PWA yang sudah terbuka lalu dibuka lagi dari Deua (alamat hanya berganti bagian #): muat ulang agar token baru dipakai
-window.addEventListener('hashchange', () => { if (/[#&]t=/.test(location.hash)) location.reload(); });
+window.addEventListener('hashchange', () => { if (/[#&]token=/.test(location.hash)) location.reload(); });
 jalan();

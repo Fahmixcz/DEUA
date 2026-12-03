@@ -2,11 +2,11 @@
 -- Jalankan di Supabase: SQL Editor → tempel seluruh isi file ini → Run.
 
 -- ---------------------------------------------------------------------
--- Pengguna: cermin akun Deua (satu baris per nomor absen)
+-- Pengguna: cermin akun Deua (satu baris per user_id dari aplikasi Deua)
 -- ---------------------------------------------------------------------
 create table if not exists public.pengguna (
   id              uuid primary key default gen_random_uuid(),
-  absen_deua      integer not null unique,
+  deua_user_id    text not null unique check (length(deua_user_id) between 1 and 64),
   nama            text not null,
   guru            boolean not null default false,
   dibuat          timestamptz not null default now(),
