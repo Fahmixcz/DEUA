@@ -6082,39 +6082,153 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
     }
 
     // foto dipotong persegi & dikecilkan agar muat di 1 sel Spreadsheet
+    // ---- foto profil: pilih foto, lalu geser & zoom di editor sebelum dipakai ----
+    var PFE = null;
+    var PFE_BLOB = '';
+    var PFE_V = 260;   // ukuran bidang edit (px)
+
     function pickFotoProfil(input) {
       var file = input.files && input.files[0];
       if (!file) return;
       var url = URL.createObjectURL(file);
+      input.value = '';
+      bukaEditorFoto(url, true);
+    }
+
+    function aturFotoProfil() {
+      var d = profilDraft || profilData;
+      if (d && d.foto) bukaEditorFoto(d.foto, false);
+    }
+
+    function bukaEditorFoto(src, blob) {
       var img = new Image();
+      if (PFE_BLOB) { URL.revokeObjectURL(PFE_BLOB); PFE_BLOB = ''; }
+      if (blob) PFE_BLOB = src;   // dilepas saat foto dipakai atau editor dibuka lagi
       img.onload = function() {
-        var size = 160;
-        var canvas = document.createElement('canvas');
-        canvas.width = size;
-        canvas.height = size;
-        var ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, size, size);
-        var side = Math.min(img.width, img.height);
-        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
-        var q = 0.85;
-        var out = canvas.toDataURL('image/jpeg', q);
-        while (out.length > 38000 && q > 0.3) {
-          q -= 0.1;
-          out = canvas.toDataURL('image/jpeg', q);
-        }
-        URL.revokeObjectURL(url);
-        if (out.length > 38000) {
-          showToast('Foto terlalu besar, pilih foto lain.', 'error');
-          return;
-        }
-        setFotoProfil(out);
+        PFE = { img: img, w: img.naturalWidth || img.width, h: img.naturalHeight || img.height, z: 1, cx: PFE_V / 2, cy: PFE_V / 2, ptr: {}, jarak: 0 };
+        pfeJepit();
+        document.getElementById('dynamicModalBody').innerHTML =
+          '<div class="flex items-center justify-between mb-3">' +
+            '<h3 class="text-base font-extrabold">' + ic('kamera') + ' Atur Foto Profil</h3>' +
+            '<button type="button" onclick="closeModal(\'dynamicModal\')" class="w-8 h-8 rounded-full surface-sub text-xs font-extrabold">' + ic('tutup') + '</button>' +
+          '</div>' +
+          '<p class="text-[11px] text-slate-500 dark:text-slate-400 mb-3 text-center">Geser foto untuk memindahkan, cubit atau pakai slider untuk memperbesar.</p>' +
+          '<div class="flex justify-center">' +
+            '<div id="pfeView" style="width:' + PFE_V + 'px;height:' + PFE_V + 'px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none" class="relative overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700 ring-4 ring-sky-400/60">' +
+              '<img id="pfeImg" alt="" draggable="false" style="position:absolute;left:0;top:0;max-width:none;pointer-events:none;transform-origin:0 0" />' +
+            '</div>' +
+          '</div>' +
+          '<div class="flex items-center gap-3 mt-4 px-2">' +
+            '<span class="text-[11px] font-extrabold">−</span>' +
+            '<input id="pfeZoom" type="range" min="1" max="4" step="0.01" value="1" class="flex-1 accent-sky-600" aria-label="Perbesar" />' +
+            '<span class="text-[11px] font-extrabold">+</span>' +
+          '</div>' +
+          '<div class="flex justify-between gap-2 mt-4">' +
+            '<button type="button" onclick="pfeReset()" class="min-h-[42px] px-4 py-2 rounded-2xl surface-sub text-xs font-extrabold">' + ic('ulang') + ' Reset</button>' +
+            '<div class="flex gap-2">' +
+              '<button type="button" onclick="closeModal(\'dynamicModal\')" class="min-h-[42px] px-4 py-2 rounded-2xl surface-sub text-xs font-extrabold">Batal</button>' +
+              '<button type="button" onclick="pfeTerapkan()" class="spring-btn min-h-[42px] px-5 py-2 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-extrabold shadow-lg">' + ic('cekbulat') + ' Pakai Foto</button>' +
+            '</div>' +
+          '</div>';
+        document.getElementById('dynamicModal').classList.remove('hidden');
+        var el = document.getElementById('pfeImg'); el.src = img.src;
+        pfeGambar();
+        var v = document.getElementById('pfeView');
+        v.addEventListener('pointerdown', pfeDown);
+        v.addEventListener('pointermove', pfeMove);
+        v.addEventListener('pointerup', pfeUp);
+        v.addEventListener('pointercancel', pfeUp);
+        v.addEventListener('wheel', function(e) { e.preventDefault(); pfeZoom(PFE.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+        document.getElementById('pfeZoom').addEventListener('input', function() { pfeZoom(parseFloat(this.value)); });
       };
       img.onerror = function() {
-        URL.revokeObjectURL(url);
+        if (blob) URL.revokeObjectURL(src);
         showToast('File gambar tidak bisa dibaca. Coba JPG atau PNG.', 'error');
       };
-      img.src = url;
+      img.src = src;
+    }
+
+    function pfeSkala() { return (PFE_V / Math.min(PFE.w, PFE.h)) * PFE.z; }
+
+    // foto selalu menutupi seluruh lingkaran (tidak ada celah kosong)
+    function pfeJepit() {
+      var s = pfeSkala(), hw = PFE.w * s / 2, hh = PFE.h * s / 2;
+      PFE.cx = Math.min(hw, Math.max(PFE_V - hw, PFE.cx));
+      PFE.cy = Math.min(hh, Math.max(PFE_V - hh, PFE.cy));
+    }
+
+    function pfeGambar() {
+      var el = document.getElementById('pfeImg');
+      if (!el || !PFE) return;
+      var s = pfeSkala();
+      el.style.width = (PFE.w * s) + 'px';
+      el.style.height = (PFE.h * s) + 'px';
+      el.style.transform = 'translate(' + (PFE.cx - PFE.w * s / 2) + 'px,' + (PFE.cy - PFE.h * s / 2) + 'px)';
+      var z = document.getElementById('pfeZoom');
+      if (z && parseFloat(z.value) !== PFE.z) z.value = PFE.z;
+    }
+
+    function pfeZoom(z) {
+      if (!PFE) return;
+      var lama = pfeSkala();
+      PFE.z = Math.min(4, Math.max(1, z));
+      var rasio = pfeSkala() / lama;   // zoom terhadap titik tengah bidang
+      PFE.cx = PFE_V / 2 + (PFE.cx - PFE_V / 2) * rasio;
+      PFE.cy = PFE_V / 2 + (PFE.cy - PFE_V / 2) * rasio;
+      pfeJepit(); pfeGambar();
+    }
+
+    function pfeReset() { if (!PFE) return; PFE.z = 1; PFE.cx = PFE.cy = PFE_V / 2; pfeJepit(); pfeGambar(); }
+
+    function pfeDown(e) {
+      if (!PFE) return;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) {}
+      PFE.ptr[e.pointerId] = { x: e.clientX, y: e.clientY };
+      PFE.jarak = 0;
+      e.currentTarget.style.cursor = 'grabbing';
+    }
+
+    function pfeMove(e) {
+      if (!PFE || !PFE.ptr[e.pointerId]) return;
+      var ids = Object.keys(PFE.ptr), lama = PFE.ptr[e.pointerId];
+      if (ids.length >= 2) {   // cubit dua jari = zoom
+        PFE.ptr[e.pointerId] = { x: e.clientX, y: e.clientY };
+        var a = PFE.ptr[ids[0]], b = PFE.ptr[ids[1]], j = Math.hypot(a.x - b.x, a.y - b.y);
+        if (PFE.jarak) pfeZoom(PFE.z * j / PFE.jarak);
+        PFE.jarak = j;
+        return;
+      }
+      PFE.cx += e.clientX - lama.x; PFE.cy += e.clientY - lama.y;
+      PFE.ptr[e.pointerId] = { x: e.clientX, y: e.clientY };
+      pfeJepit(); pfeGambar();
+    }
+
+    function pfeUp(e) {
+      if (!PFE) return;
+      delete PFE.ptr[e.pointerId]; PFE.jarak = 0;
+      if (e.currentTarget) e.currentTarget.style.cursor = 'grab';
+    }
+
+    function pfeTerapkan() {
+      if (!PFE) return;
+      var s = pfeSkala(), hasil = '';
+      // batas server ±38.000 karakter: coba ukuran besar dulu, turun kalau kebesaran
+      [192, 160, 128].some(function(size) {
+        var k = size / PFE_V, c = document.createElement('canvas');
+        c.width = c.height = size;
+        var x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, size, size);
+        x.imageSmoothingQuality = 'high';
+        x.drawImage(PFE.img, (PFE.cx - PFE.w * s / 2) * k, (PFE.cy - PFE.h * s / 2) * k, PFE.w * s * k, PFE.h * s * k);
+        var q = 0.88, out = c.toDataURL('image/jpeg', q);
+        while (out.length > 38000 && q > 0.4) { q -= 0.08; out = c.toDataURL('image/jpeg', q); }
+        if (out.length <= 38000) { hasil = out; return true; }
+        return false;
+      });
+      if (!hasil) { showToast('Foto terlalu rumit, pilih foto lain.', 'error'); return; }
+      closeModal('dynamicModal');
+      PFE = null;
+      setFotoProfil(hasil);
     }
 
     function profilInput(key, label, value, opt) {
@@ -6334,6 +6448,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
           kartu('foto', '' + ic('kamera') + ' Foto',
             d.foto ? '<img src="' + escapeHtml(d.foto) + '" alt="Foto profil" class="w-full h-full object-cover" />' : '<span class="text-3xl">' + ic('kamera') + '</span>',
             '<button type="button" onclick="event.stopPropagation();document.getElementById(\'profilFotoFile\').click()" class="' + btn + 'bg-sky-600 text-white">' + (d.foto ? 'Ganti' : 'Unggah') + '</button>' +
+            (d.foto ? '<button type="button" onclick="event.stopPropagation();aturFotoProfil()" class="' + btn + 'surface-sub">' + ic('kamera') + ' Atur</button>' : '') +
             (d.foto ? '<button type="button" onclick="event.stopPropagation();setFotoProfil(\'\')" class="' + btn + 'bg-rose-500/15 text-rose-600 dark:text-rose-300">' + ic('sampah') + ' Hapus</button>' : '')) +
           kartu('inisial', '' + ic('huruf') + ' Inisial',
             '<div class="w-16 h-16 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 text-white text-xl font-extrabold flex items-center justify-center">' + escapeHtml(getInitials(u.nama)) + '</div>', '') +
