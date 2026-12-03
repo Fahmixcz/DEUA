@@ -59,6 +59,8 @@ const DEFAULT_SISWA = [
 ];
 
 function doGet(e) {
+  // Deua Music (aplikasi terpisah) menanyakan siapa pemilik token sesi; dijawab JSON, bukan halaman
+  if (e && e.parameter && e.parameter.aksi === 'musik-verifikasi') return musikVerifikasi_(e.parameter);
   const page = String((e && e.parameter && e.parameter.page) || '').toLowerCase();
   const judul = page === 'menfess' ? 'Menfess DEUA' : (page === 'login' ? 'Masuk Portal DEUA' : 'DEUA');
   const out = HtmlService.createHtmlOutputFromFile('Index')
@@ -71,6 +73,24 @@ function doGet(e) {
   try { urlApp = ScriptApp.getService().getUrl() || ''; } catch (err) {}
   out.append('<script>window.__DEUA_BUILD=' + JSON.stringify(appVersi_(true)) + ';window.__DEUA_URL=' + JSON.stringify(urlApp) + ';</script>');
   return out;
+}
+
+// =====================================================================
+// DEUA MUSIC: verifikasi token sesi untuk aplikasi musik (dipanggil server ke server)
+// Isi properti skrip MUSIK_RAHASIA (Project Settings → Script Properties) dengan teks acak panjang.
+// Teks yang sama dipasang di Supabase sebagai DEUA_RAHASIA.
+// =====================================================================
+function musikVerifikasi_(p) {
+  const keluar = obj => ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+  try {
+    const rahasia = PropertiesService.getScriptProperties().getProperty('MUSIK_RAHASIA');
+    if (!rahasia || String(p.rahasia || '') !== rahasia) return keluar({ ok: false });
+    const akun = akunDariToken_(String(p.token || ''));
+    if (!akun) return keluar({ ok: false });
+    return keluar({ ok: true, absen: akun.absen, nama: akun.nama, guru: !!akun.guru });
+  } catch (err) {
+    return keluar({ ok: false });
+  }
 }
 
 // =====================================================================
