@@ -9,6 +9,7 @@ deua-music/
 │  └─ js/ config.js · auth.js · db.js · sumber.js · player.js · app.js
 └─ supabase/
    ├─ migrations/0001_fondasi.sql     tabel + aturan keamanan (RLS)
+   ├─ migrations/0002_perpustakaan.sql batas, urutan otomatis, indeks (Tahap 2)
    ├─ functions/deua-login/           index.ts (fungsi) + token.ts (periksa/buat token)
    └─ config.toml
 └─ contoh-aplikasi-deua/             contoh membuat URL bertoken di aplikasi Deua
@@ -44,6 +45,7 @@ Buat teks acak panjang (minimal 32 karakter), misalnya `openssl rand -base64 48`
 ### 2. Supabase
 1. Buat proyek di supabase.com (paket gratis).
 2. SQL Editor → tempel isi `supabase/migrations/0001_fondasi.sql` → Run.
+   Lalu tempel dan jalankan juga `supabase/migrations/0002_perpustakaan.sql` (Tahap 2; aman diulang).
    (Kalau versi lama sudah pernah dijalankan: `alter table public.pengguna drop column absen_deua; alter table public.pengguna add column deua_user_id text unique;` lalu isi/ganti datanya, atau hapus tabel dan jalankan ulang karena masih kosong.)
 3. Install Supabase CLI, lalu di folder `deua-music`:
    ```
@@ -90,6 +92,14 @@ fun urlDeuaMusic(userId: String, nama: String, rahasia: String, urlMusik: String
     return urlMusik + "#token=" + java.net.URLEncoder.encode("$header.$payload.$sig", "UTF-8")
 }
 ```
+
+## Fitur Tahap 2
+
+- **Playlist:** buat (judul + deskripsi), ubah, hapus; tambah lagu dari menu titik tiga di daftar lagu atau tombol `+` di pemutar penuh; hapus lagu dari playlist lewat menu lagu di dalam playlist. Batas 50 playlist per akun dan 500 lagu per playlist (ditegakkan database).
+- **Perpustakaan:** tab Playlist, Disukai, dan Riwayat (60 lagu unik terakhir; database menyimpan 200 putaran terakhir per pengguna).
+- **Antrean:** tombol Antrean di pemutar penuh membuka panel berisi lagu yang sedang diputar, "Diputar selanjutnya" (lagu yang kamu sisipkan), dan "Berikutnya". Ketuk lagu untuk melompat, ketuk X untuk menghapus tanpa memutus lagu yang berbunyi, "Kosongkan" untuk membersihkan sisa antrean. Menu lagu punya "Putar selanjutnya" dan "Tambah ke antrean".
+- Aturan RLS dari 0001 sudah cukup; `0002` hanya menambah batas, urutan otomatis, dan indeks.
+- Jamendo: alamat audio lagu dari playlist/Disukai/Riwayat diambil ulang dari API Jamendo saat diputar (tidak disimpan di database).
 
 ## Catatan lisensi
 Musik hanya dari Audius, Jamendo (Creative Commons), dan nanti file Deua milik sendiri/teman kelas/berlisensi bebas. Spotify dan YouTube Music hanya dipakai sebagai sumber daftar lagu (Tahap 3), bukan sumber audio.
