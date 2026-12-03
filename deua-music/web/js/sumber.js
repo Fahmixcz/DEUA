@@ -21,13 +21,17 @@ function buat(sumber, idSumber, f) {
 }
 
 // ---------------- Audius ----------------
+export function urlAudius(id) {
+  return AUDIUS + '/tracks/' + encodeURIComponent(id) + '/stream?app_name=' + encodeURIComponent(CONFIG.AUDIUS_APP_NAME);
+}
+
 function dariAudius(t) {
   if (!t || !t.id || t.is_streamable === false) return null;
   var art = t.artwork || {};
   return buat('audius', t.id, {
     judul: t.title, artis: t.user && t.user.name, durasi: t.duration,
     cover: art['480x480'] || art['150x150'] || art['1000x1000'] || '',
-    url: AUDIUS + '/tracks/' + encodeURIComponent(t.id) + '/stream?app_name=' + encodeURIComponent(CONFIG.AUDIUS_APP_NAME),
+    url: urlAudius(t.id),
     lisensi: 'Audius'
   });
 }
@@ -70,6 +74,18 @@ const jamendo = {
   cari(q) { return jamendoAmbil('search=' + encodeURIComponent(q)); },
   populer() { return jamendoAmbil('order=popularity_week'); }
 };
+
+// Alamat audio yang bisa diputar untuk lagu yang berasal dari database (tanpa url tersimpan).
+export async function resolusiUrl(t) {
+  if (t.url) return t.url;
+  if (t.sumber === 'audius') return urlAudius(t.idSumber);
+  if (t.sumber === 'jamendo') {
+    const h = await jamendoAmbil('id=' + encodeURIComponent(t.idSumber));
+    if (!h.length) throw new Error('lagu Jamendo tidak tersedia');
+    return h[0].url;
+  }
+  throw new Error('sumber tidak dikenal');
+}
 
 export const SUMBER = { audius: audius, jamendo: jamendo };
 
