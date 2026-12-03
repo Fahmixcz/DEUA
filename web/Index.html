@@ -19557,7 +19557,10 @@ html.dark .wg-tab button[aria-pressed="true"]{color:#ddd6fe}
     naga: { bg: '#ccfbf1', head: '#14b8a6', face: '#99f6e4', ear: 'horn' },
     babi: { bg: '#ffe4e6', head: '#fda4af', face: '#fecdd3', ear: 'cat', snout: 1 }
   };
+  /* Kompatibilitas: server lama masih mengirim avatar berupa emoji, jadi dipetakan ke maskot vektor */
+  var AVA_LAMA = { '\uD83E\uDD8A': 'rubah', '\uD83D\uDC3C': 'panda', '\uD83D\uDC2F': 'kucing', '\uD83D\uDC38': 'katak', '\uD83E\uDD81': 'singa', '\uD83D\uDC35': 'beruang', '\uD83D\uDC27': 'burung', '\uD83E\uDD84': 'kelinci', '\uD83D\uDC19': 'alien', '\uD83D\uDC33': 'naga', '\uD83E\uDD89': 'babi', '\uD83D\uDC32': 'naga', '\uD83E\uDD16': 'robot', '\uD83D\uDC7E': 'alien', '\uD83D\uDE80': 'robot', '\u26BD': 'babi' };
   function avSvg(id) {
+    id = AVA_LAMA[id] || id;
     var a = AVA[id] || AVA.rubah, h = a.head, ink = '#1e1b4b';
     var s = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="' + a.bg + '"/>';
     if (a.mane) s += '<circle cx="32" cy="37" r="26" fill="' + a.mane + '"/>';
