@@ -57,7 +57,7 @@ function sosSiswa_(absen) {
 function sosSesi_(token, fn) {
   const akun = akunDariToken_(token);
   if (!akun) return { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' };
-  if (akun.tamu || akun.absen > BATAS_SISWA) return sosGagal_('Fitur Teman khusus siswa kelas X DKV 2.');
+  if (akun.tamu || akun.absen > BATAS_SISWA) return sosGagal_('Fitur Teman khusus siswa kelas DEUA.');
   return fn(akun);
 }
 

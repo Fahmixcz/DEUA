@@ -60,7 +60,7 @@ const DEFAULT_SISWA = [
 
 function doGet(e) {
   const page = String((e && e.parameter && e.parameter.page) || '').toLowerCase();
-  const judul = page === 'menfess' ? 'Menfess X DKV 2' : (page === 'login' ? 'Masuk Portal Kelas X DKV 2' : 'DEUA');
+  const judul = page === 'menfess' ? 'Menfess DEUA' : (page === 'login' ? 'Masuk Portal DEUA' : 'DEUA');
   const out = HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(judul)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
@@ -325,7 +325,7 @@ function getInitialData_() {
     }
   }
 
-  // 12. Biodata & Favorit Siswa X DKV 2
+  // 12. Biodata & Favorit Siswa DEUA
   let biodata = [];
   const bioSheet = ss.getSheetByName(SHEET_NAMES.BIODATA);
   if (bioSheet && bioSheet.getLastRow() > 1) {
@@ -367,7 +367,7 @@ function getInitialData_() {
 // LOGIN: Pilih Nama + Kata Sandi (dicek di server, tanpa NISN)
 // =====================================================================
 const KETUA_ABSEN = 21; // akun Ketua Kelas
-const BATAS_SISWA = 40;        // ID 1-40 = siswa X DKV 2 (login nama + sandi)
+const BATAS_SISWA = 40;        // ID 1-40 = siswa DEUA (login nama + sandi)
 const ABSEN_TAMU_AWAL = 41;    // ID 41+ = non-siswa / tamu (daftar & masuk mandiri: Nama Lengkap + Kata Sandi)
 const PERAN_TAMU = 'Non-Siswa / Tamu';
 const TIM_OPERASIONAL = [21, 7, 1, 35, 26];   // Fahmi, Destiana, Amanina, Sherin, Putri Al: jadwal, piket, MBG, pengumuman, tugas
@@ -2316,8 +2316,8 @@ function postMenfessGAS(item, token) {
     if (!ids.some(r => String(r[0]) === id)) { // kirim ulang dengan ID sama tidak menggandakan
       const post = {
         id: id,
-        to: sensorKata_(teks_(item.to, 60)) || 'Semua Anak X DKV 2',
-        alias: sensorKata_(teks_(item.alias, 40)) || 'Anonim X DKV 2',
+        to: sensorKata_(teks_(item.to, 60)) || 'Semua Anak DEUA',
+        alias: sensorKata_(teks_(item.alias, 40)) || 'Anonim DEUA',
         tag: TAG_MENFESS.indexOf(item.tag) > -1 ? item.tag : 'Random',
         message: pesan,
         song: sensorKata_(teks_(item.song, 100)),
