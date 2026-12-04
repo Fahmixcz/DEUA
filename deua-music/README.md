@@ -130,5 +130,22 @@ supabase secrets set AUDIUS_APP_NAME=DeuaMusic                              # op
 - Mix otomatis YouTube (RD/UL/LM/WL) tidak didukung. Playlist maksimal 500 lagu; batas 10 impor per jam per pengguna.
 - Fungsi memeriksa token pengguna sendiri, jadi `verify_jwt = false` (sudah ada di `config.toml`).
 
+## Fitur Tahap 4: Audio Deua & kenyamanan pemutar
+
+### Pasang
+1. Jalankan `supabase/migrations/0004_unggah_audio.sql` di SQL Editor. Ini membuat bucket publik `audio` (maks 15 MB/file) dan `sampul` (maks 1 MB), aturan keamanan (hanya pemilik folder `<id pengguna>/` yang boleh menulis/menghapus), kolom `pengunggah_id` + `lisensi_dikonfirmasi`, dan batas 20 unggahan per akun.
+2. Ganti isi folder `web/` dengan versi terbaru. Tidak ada variabel baru.
+
+### Unggah lagu
+Perpustakaan → tab **Unggahan** → **Unggah lagu**. Form meminta file audio, judul, artis, sampul (opsional, otomatis dipotong persegi dan dikecilkan ke 600 px), status hak cipta (karya sendiri / karya teman kelas / Creative Commons), dan **centang pernyataan**. Tombol baru aktif setelah semuanya terisi; pernyataan itu juga diperiksa oleh database (`lagu_unggah_deua`), jadi tidak bisa dilewati lewat API. Lagu langsung muncul di pencarian (chip **Deua**), bisa dimasukkan ke playlist, dan pemiliknya bisa menghapusnya (file ikut terhapus).
+
+Catatan: file di bucket bersifat publik bagi yang tahu alamatnya (nama acak). Hapus lagu bila ada keluhan hak cipta. Penyimpanan gratis Supabase 1 GB; 20 lagu x 15 MB maksimal 300 MB per akun.
+
+### Pemutar
+- **Latar adaptif:** pemutar penuh mengambil warna dominan sampul (gradien lembut + sampul buram). Bila server gambar tidak mengizinkan pembacaan piksel (CORS), warna diturunkan dari judul + artis, jadi tetap berwarna dan stabil per lagu.
+- **Preload:** lagu berikutnya dimuat di elemen audio cadangan sehingga pindah lagu hampir tanpa jeda. Ini bukan gapless murni (ada celah milidetik, dan lagu dengan jeda bawaan di rekamannya tetap berjeda).
+- **Layar kunci / notifikasi:** Media Session menampilkan judul, artis, sampul, tombol putar/jeda/sebelum/berikut, dan bilah posisi.
+- **Timer Tidur:** tombol Timer di pemutar penuh (5-60 menit atau setelah lagu ini selesai); volume mengecil pelan sekitar 4 detik lalu musik berhenti.
+
 ## Catatan lisensi
 Musik hanya dari Audius, Jamendo (Creative Commons), dan nanti file Deua milik sendiri/teman kelas/berlisensi bebas. Spotify dan YouTube Music hanya dipakai sebagai sumber daftar lagu (Tahap 3), bukan sumber audio.

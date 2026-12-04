@@ -172,3 +172,86 @@ export async function hapusDariPlaylist(playlistId, t) {
     await rest('isi_playlist?playlist_id=eq.' + playlistId + '&lagu_id=eq.' + laguId, { metode: 'DELETE' });
   } catch (e) { throw terjemahGalat(e); }
 }
+
+// ---------------- Katalog Deua (lagu unggahan) ----------------
+const bersih = q => String(q || '').replace(/[%_\\,()*:."']/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+
+export async function cariDeua(q) {
+  const k = bersih(q);
+  if (!k) return [];
+  const pola = encodeURIComponent('*' + k + '*');
+  const d = await rest('lagu?sumber=eq.deua&aktif=eq.true&url_audio=not.is.null&or=(judul.ilike.' + pola + ',artis_nama.ilike.' + pola + ')&order=dibuat.desc&limit=20');
+  return (d || []).map(trackDariLagu);
+}
+
+export async function populerDeua() {
+  const d = await rest('lagu?sumber=eq.deua&aktif=eq.true&url_audio=not.is.null&order=diputar_jumlah.desc,dibuat.desc&limit=20');
+  return (d || []).map(trackDariLagu);
+}
+
+// ---------------- Unggahan ----------------
+const PREFIKS = '/storage/v1/object/public/';
+export const urlPublik = (bucket, path) => CONFIG.SUPABASE_URL + PREFIKS + bucket + '/' + path;
+const jalurDari = (url, bucket) => { const i = String(url || '').indexOf(PREFIKS + bucket + '/'); return i < 0 ? '' : url.slice(i + (PREFIKS + bucket + '/').length); };
+
+export async function unggahanSaya() {
+  const s = sesiSaatIni();
+  if (!s) throw new Error('belum masuk');
+  const d = await rest('lagu?sumber=eq.deua&pengunggah_id=eq.' + s.pengguna.id + '&order=dibuat.desc');
+  return (d || []).map(trackDariLagu);
+}
+
+// Unggah satu berkas ke Storage dengan laporan kemajuan. bucket: 'audio' | 'sampul'
+export function unggahBerkas(bucket, path, berkas, tipe, kemajuan) {
+  const s = sesiSaatIni();
+  return new Promise((ok, gagal) => {
+    if (!s) { gagal(new Error('Sesi berakhir. Buka lagi lewat aplikasi Deua.')); return; }
+    const x = new XMLHttpRequest();
+    x.open('POST', CONFIG.SUPABASE_URL + '/storage/v1/object/' + bucket + '/' + path);
+    x.setRequestHeader('apikey', CONFIG.SUPABASE_KEY);
+    x.setRequestHeader('Authorization', 'Bearer ' + s.access_token);
+    x.setRequestHeader('Content-Type', tipe);
+    x.setRequestHeader('x-upsert', 'false');
+    x.upload.onprogress = e => { if (kemajuan && e.lengthComputable) kemajuan(e.loaded / e.total); };
+    x.onload = () => x.status >= 200 && x.status < 300 ? ok(path) : gagal(new Error(x.status === 413 ? 'File terlalu besar.' : (x.status === 400 || x.status === 415 ? 'Jenis file tidak diterima.' : 'Unggahan ditolak (' + x.status + ').')));
+    x.onerror = () => gagal(new Error('Koneksi terputus saat mengunggah. Coba lagi.'));
+    x.onabort = () => gagal(new Error('Unggahan dibatalkan.'));
+    x.send(berkas);
+  });
+}
+
+export async function hapusBerkas(bucket, path) {
+  const s = sesiSaatIni();
+  if (!s || !path) return;
+  try {
+    await fetch(CONFIG.SUPABASE_URL + '/storage/v1/object/' + bucket + '/' + path, { method: 'DELETE', headers: { apikey: CONFIG.SUPABASE_KEY, Authorization: 'Bearer ' + s.access_token } });
+  } catch (e) {}
+}
+
+// m: { idSumber, judul, artis, durasi, lisensi, jalurAudio, jalurSampul }
+export async function simpanUnggahan(m) {
+  const s = sesiSaatIni();
+  if (!s) throw new Error('Sesi berakhir. Buka lagi lewat aplikasi Deua.');
+  try {
+    const b = await rest('lagu', {
+      metode: 'POST', header: { Prefer: 'return=representation' },
+      badan: {
+        judul: m.judul, artis_nama: m.artis, durasi_detik: m.durasi || null, sumber: 'deua', id_sumber: m.idSumber,
+        url_audio: m.jalurAudio, cover: m.jalurSampul ? urlPublik('sampul', m.jalurSampul) : null, lisensi: m.lisensi,
+        lisensi_dikonfirmasi: true, pengunggah_id: s.pengguna.id
+      }
+    });
+    return trackDariLagu(b[0]);
+  } catch (e) {
+    if (/BATAS_UNGGAH/.test(e.pesan || '')) throw new Error('Maksimal 20 lagu unggahan per akun. Hapus satu dulu.');
+    throw new Error('Lagu gagal disimpan. Coba lagi.');
+  }
+}
+
+export async function hapusUnggahan(t) {
+  if (!t.laguId) throw new Error('Lagu tidak dikenali.');
+  try { await rest('lagu?id=eq.' + t.laguId + '&sumber=eq.deua', { metode: 'DELETE' }); }
+  catch (e) { throw new Error('Gagal menghapus. Coba lagi.'); }
+  await hapusBerkas('audio', jalurDari(t.url, 'audio'));
+  await hapusBerkas('sampul', jalurDari(t.cover, 'sampul'));
+}

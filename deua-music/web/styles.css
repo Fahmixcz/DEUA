@@ -197,3 +197,30 @@ h3.sub.besar { font-size: 18px; text-transform: none; letter-spacing: -.01em; co
 .ib-nol { color: var(--redup); font-size: 13px; }
 .kosong.kecil { padding: 14px 8px; }
 .ib-ulang { margin-top: 18px; }
+
+/* ---------------- Unggah lagu ---------------- */
+.ug-berkas { display: flex !important; align-items: center; justify-content: center; text-align: center; min-height: 84px; padding: 10px; border: 1.5px dashed var(--garis); border-radius: 14px; background: var(--kartu); cursor: pointer; overflow-wrap: anywhere; }
+.ug-berkas input, .ug-sampul input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ug-berkas:focus-within, .ug-sampul:focus-within { border-color: var(--aksen); }
+.ug-baris2 { display: flex; gap: 12px; align-items: stretch; }
+.ug-sampul { flex: none; width: 104px; height: 104px; border: 1.5px dashed var(--garis); border-radius: 14px; background: var(--kartu); display: grid !important; place-items: center; text-align: center; cursor: pointer; overflow: hidden; font-size: 12px; position: relative; }
+.ug-sampul img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ug-kolom { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.ug-lis { display: flex; flex-direction: column; gap: 6px; }
+.ug-judul { font-size: 13px; color: var(--redup); font-weight: 600; }
+.ug-opsi, .ug-setuju { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--garis); border-radius: 12px; background: var(--kartu); color: var(--teks) !important; font-weight: 500 !important; cursor: pointer; }
+.ug-opsi.on { border-color: var(--aksen); background: color-mix(in srgb, var(--aksen) 8%, transparent); }
+.ug-opsi input, .ug-setuju input { accent-color: var(--aksen); width: 18px; height: 18px; flex: none; padding: 0; }
+.ug-setuju { align-items: flex-start; font-size: 13px !important; line-height: 1.45; }
+
+/* ---------------- Latar adaptif pemutar penuh ---------------- */
+@property --w1 { syntax: '<color>'; inherits: true; initial-value: #2f6bff; }
+@property --w2 { syntax: '<color>'; inherits: true; initial-value: #8b5cf6; }
+.penuh { --w1: #2f6bff; --w2: #8b5cf6; overflow: hidden;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--w1) 36%, var(--bg)) 0%, color-mix(in srgb, var(--w2) 20%, var(--bg)) 55%, var(--bg) 100%);
+  transition: transform .28s ease, --w1 .9s ease, --w2 .9s ease; }
+.penuh > *:not(.latar-img) { position: relative; z-index: 1; }
+.latar-img { position: absolute; left: -25%; top: -10%; width: 150%; height: 70%; object-fit: cover; filter: blur(56px) saturate(1.4); opacity: .38; z-index: 0; pointer-events: none; }
+.alat { gap: 8px; flex-wrap: wrap; }
+.alat .chip.on { background: var(--teks); color: var(--bg); border-color: var(--teks); }
+@media (prefers-reduced-motion: reduce) { .penuh { transition: none; } }
