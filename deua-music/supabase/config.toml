@@ -1,4 +1,7 @@
 # Kunci publik Supabase terbaru bukan JWT, jadi pengecekan JWT bawaan dimatikan.
-# Fungsi ini memverifikasi sendiri token Deua ke Apps Script.
+# Fungsi memeriksa token sendiri (HS256), jadi pemeriksaan bawaan tidak dipakai.
 [functions.deua-login]
 verify_jwt = false
+
+[functions.deua-impor]
+verify_jwt = false   # token pengguna diperiksa sendiri (HS256) di dalam fungsi
