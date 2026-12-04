@@ -178,3 +178,19 @@ Jika ingin tanpa permintaan ke Google Fonts, hapus tiga baris `<link>` font di `
 
 ## Catatan lisensi
 Musik hanya dari Audius, Jamendo (Creative Commons), dan nanti file Deua milik sendiri/teman kelas/berlisensi bebas. Spotify dan YouTube Music hanya dipakai sebagai sumber daftar lagu (Tahap 3), bukan sumber audio.
+
+## Skema database (migrasi 0001–0007)
+
+Jalankan berurutan di Supabase (SQL Editor, atau lewat connector Supabase):
+
+| File | Isi |
+|---|---|
+| 0001_fondasi | pengguna, katalog, playlist, suka, riwayat + RLS |
+| 0002_perpustakaan | batas playlist/lagu, urutan otomatis, indeks |
+| 0003_impor | impor_job, impor_baris (impor Spotify/YouTube/CSV/teks) |
+| 0004_unggah_audio | bucket `audio`/`sampul`, kebijakan unggah, batas 20 lagu |
+| 0005_berbagi_playlist | RPC `info_playlist_publik`, `salin_playlist` |
+| 0006_lirik | kolom `lagu.lirik_lrc` (format LRC, maks 20.000 karakter); pengunggah boleh mengubahnya |
+| 0007_perketat | `search_path` tetap pada `batasi_unggahan` |
+
+Catatan: 0006 baru menyiapkan kolom. Tampilan lirik sinkron di pemutar belum dibuat.
