@@ -4,7 +4,8 @@ const enc = new TextEncoder();
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const bagian = (obj) => b64url(enc.encode(JSON.stringify(obj)));
 
-export async function buatUrlDeuaMusic(pengguna, rahasia, urlMusik) {
+// idPlaylist (opsional): buka langsung pratinjau playlist yang dibagikan setelah masuk.
+export async function buatUrlDeuaMusic(pengguna, rahasia, urlMusik, idPlaylist) {
   const sekarang = Math.floor(Date.now() / 1000);
   const badan = bagian({ alg: 'HS256', typ: 'JWT' }) + '.' + bagian({
     aud: 'deua-music', iat: sekarang, exp: sekarang + 120,
@@ -12,7 +13,7 @@ export async function buatUrlDeuaMusic(pengguna, rahasia, urlMusik) {
   });
   const kunci = await crypto.subtle.importKey('raw', enc.encode(rahasia), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = new Uint8Array(await crypto.subtle.sign('HMAC', kunci, enc.encode(badan)));
-  return urlMusik + '#token=' + encodeURIComponent(badan + '.' + b64url(sig));
+  return urlMusik + '#token=' + encodeURIComponent(badan + '.' + b64url(sig)) + (/^\d{1,12}$/.test(String(idPlaylist || '')) ? '&playlist=' + idPlaylist : '');
 }
 
 // Pemakaian di tombol "Deua Music":

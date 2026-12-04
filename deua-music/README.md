@@ -147,5 +147,23 @@ Catatan: file di bucket bersifat publik bagi yang tahu alamatnya (nama acak). Ha
 - **Layar kunci / notifikasi:** Media Session menampilkan judul, artis, sampul, tombol putar/jeda/sebelum/berikut, dan bilah posisi.
 - **Timer Tidur:** tombol Timer di pemutar penuh (5-60 menit atau setelah lagu ini selesai); volume mengecil pelan sekitar 4 detik lalu musik berhenti.
 
+## Fitur Tahap 5: Berbagi playlist & mode offline
+
+### Pasang
+1. Jalankan `supabase/migrations/0005_berbagi_playlist.sql` di SQL Editor (setelah 0001-0004). Aturan RLS dasar untuk membaca playlist `publik = true` sudah ada sejak 0001; migrasi ini menambah dua fungsi: `info_playlist_publik` (nama pembuat tanpa membuka tabel `pengguna`) dan `salin_playlist` (salin ke akun sendiri dalam satu langkah, batas 50 playlist / 500 lagu tetap berlaku).
+2. Ganti folder `web/` dengan versi terbaru.
+
+### Berbagi
+Halaman playlist → ikon **Bagikan**: playlist otomatis menjadi publik dan tautan `https://alamat-web/#playlist=ID` disalin. Orang lain yang sudah login melihat pratinjau (pembuat, daftar lagu, Putar Semua, **Simpan ke Koleksi Saya**). "Jadikan pribadi lagi" ada di lembar Bagikan. Pembuat tetap satu-satunya yang bisa mengubah playlist.
+
+Bila penerima belum masuk, tautan disimpan sementara (24 jam) dan terbuka otomatis setelah ia masuk lewat Deua. Agar mulus, aplikasi Deua bisa membuka `https://alamat-web/#token=<token>&playlist=ID`; tanpa itu pengguna cukup membuka tautan lagi setelah masuk.
+
+### Offline
+- **Cangkang aplikasi:** `sw.js` membuka HTML/CSS/JS langsung dari cache (lalu memperbarui di latar belakang), jadi aplikasi terbuka tanpa sinyal. Perubahan file baru terlihat pada pembukaan **berikutnya**; naikkan `VERSI` di `sw.js` setiap rilis. Jika menambah berkas JS, daftarkan juga di `CANGKANG`.
+- **Simpan offline:** menu titik tiga lagu → *Simpan offline*, atau ikon unduh di halaman playlist (dengan kemajuan dan tombol batal). Audio + sampul disimpan di IndexedDB, hanya sumber **Deua** dan **Jamendo** (Audius hanya streaming). Maksimal 150 lagu / 40 MB per lagu. Lagu tersimpan ditandai ikon centang dan diutamakan saat diputar (juga hemat kuota saat online).
+- **Perpustakaan → tab Offline:** daftar lagu tersimpan, ukuran total, dan hapus satu/semua. Saat offline, aplikasi langsung membuka tab ini dan menampilkan banner. Jika sesi login sudah habis (12 jam) tetapi masih offline, aplikasi tetap bisa memutar lagu tersimpan.
+
+Catatan: unduhan lewat peramban butuh server audio yang mengizinkan CORS. Supabase Storage mengizinkan; untuk Jamendo hal ini belum bisa saya pastikan, dan bila ditolak aplikasi menampilkan pesan "tidak mengizinkan unduhan". Data IndexedDB bisa dihapus peramban saat penyimpanan perangkat penuh (aplikasi meminta mode "persisten", tapi tidak dijamin).
+
 ## Catatan lisensi
 Musik hanya dari Audius, Jamendo (Creative Commons), dan nanti file Deua milik sendiri/teman kelas/berlisensi bebas. Spotify dan YouTube Music hanya dipakai sebagai sumber daftar lagu (Tahap 3), bukan sumber audio.

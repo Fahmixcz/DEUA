@@ -5,7 +5,7 @@ import { CONFIG } from './config.js';
 const KUNCI = 'dm_sesi';
 let sesi = null;
 
-function simpan(s) { try { localStorage.setItem(KUNCI, JSON.stringify(s)); } catch (e) {} }
+function simpan(s) { try { localStorage.setItem(KUNCI, JSON.stringify(s)); localStorage.setItem('dm_pengguna', JSON.stringify({ nama: s.pengguna.nama })); } catch (e) {} }
 function hapusSimpanan() { try { localStorage.removeItem(KUNCI); } catch (e) {} }
 
 function muatSimpanan() {
@@ -42,3 +42,6 @@ export async function mulai() {
 
 export function sesiSaatIni() { return sesi && sesi.exp > Date.now() ? sesi : null; }
 export function keluar() { sesi = null; hapusSimpanan(); }
+
+// Nama terakhir yang masuk, untuk tampilan mode offline saat sesi sudah habis.
+export function namaTerakhir() { try { return (JSON.parse(localStorage.getItem('dm_pengguna') || 'null') || {}).nama || ''; } catch (e) { return ''; } }
