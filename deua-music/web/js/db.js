@@ -111,17 +111,18 @@ export async function ambilRiwayat() {
 
 // ---------------- Playlist ----------------
 function rapikanPlaylist(p) {
-  return { id: p.id, judul: p.judul, deskripsi: p.deskripsi || '', cover: p.cover || '', diubah: p.diubah, jumlah: (p.isi_playlist && p.isi_playlist[0] && p.isi_playlist[0].count) || 0 };
+  return { id: p.id, judul: p.judul, deskripsi: p.deskripsi || '', cover: p.cover || '', publik: !!p.publik, diubah: p.diubah, jumlah: (p.isi_playlist && p.isi_playlist[0] && p.isi_playlist[0].count) || 0 };
 }
 
 export async function daftarPlaylist() {
-  const d = await rest('playlist?select=id,judul,deskripsi,cover,diubah,isi_playlist(count)&order=diubah.desc');
+  const d = await rest('playlist?select=id,judul,deskripsi,cover,publik,diubah,isi_playlist(count)&order=diubah.desc');
   return (d || []).map(rapikanPlaylist);
 }
 
 function terjemahGalat(e) {
   if (e && /BATAS_PLAYLIST/.test(e.pesan || '')) return new Error('Maksimal 50 playlist per akun.');
   if (e && /BATAS_LAGU/.test(e.pesan || '')) return new Error('Maksimal 500 lagu per playlist.');
+  if (e && /TIDAK_ADA/.test(e.pesan || '')) return new Error('Playlist tidak ditemukan atau sudah tidak dibagikan.');
   return new Error('Terjadi gangguan koneksi. Coba lagi.');
 }
 
@@ -254,4 +255,22 @@ export async function hapusUnggahan(t) {
   catch (e) { throw new Error('Gagal menghapus. Coba lagi.'); }
   await hapusBerkas('audio', jalurDari(t.url, 'audio'));
   await hapusBerkas('sampul', jalurDari(t.cover, 'sampul'));
+}
+
+// ---------------- Berbagi playlist ----------------
+export async function aturPublik(id, publik) {
+  try { await rest('playlist?id=eq.' + id, { metode: 'PATCH', badan: { publik: !!publik } }); }
+  catch (e) { throw terjemahGalat(e); }
+}
+
+// Info pratinjau; null bila tidak ada / tidak dibagikan.
+export async function infoPlaylistPublik(id) {
+  const d = await rest('rpc/info_playlist_publik', { metode: 'POST', badan: { p_id: id } });
+  const p = d && d[0];
+  return p ? { id: p.id, judul: p.judul, deskripsi: p.deskripsi || '', cover: p.cover || '', pembuatId: p.pembuat_id, pembuat: p.pembuat, jumlah: Number(p.jumlah) || 0 } : null;
+}
+
+export async function salinPlaylist(id) {
+  try { return await rest('rpc/salin_playlist', { metode: 'POST', badan: { p_id: id } }); }
+  catch (e) { throw terjemahGalat(e); }
 }

@@ -1,5 +1,7 @@
 import { CONFIG } from './config.js';
-import { mulai, keluar, sesiSaatIni } from './auth.js';
+import { mulai, keluar, sesiSaatIni, namaTerakhir } from './auth.js';
+import * as OFF from './offline.js';
+import { catatTautan, ambilTertunda, bersihkanHash, renderLihat } from './berbagi.js';
 import { kumpulkan } from './sumber.js';
 import * as P from './player.js';
 import { ambilSuka } from './db.js';
@@ -24,12 +26,15 @@ function layarMasuk(pesan) {
 }
 
 // ------------------------------------------------------------------ rangka
+function sinkronLuring() { const e = document.getElementById('luring'); if (e) e.hidden = navigator.onLine !== false; }
+
 function rangka() {
-  const s = sesiSaatIni();
+  const s = sesiSaatIni(), nama = s ? s.pengguna.nama : (namaTerakhir() || 'Mode offline');
   $app.innerHTML =
     '<div class="bungkus">' +
       '<header class="atas"><img src="icons/icon-192.png" alt=""><h1>Deua Music</h1>' +
-        '<span class="pengguna">' + esc(s.pengguna.nama) + '</span><button class="btn-teks" id="keluar">Keluar</button></header>' +
+        '<span class="pengguna">' + esc(nama) + '</span><button class="btn-teks" id="keluar">Keluar</button></header>' +
+      '<div class="luring" id="luring" role="status" hidden>Kamu sedang offline. Hanya lagu yang tersimpan di perangkat yang bisa diputar.</div>' +
       '<main id="konten"></main>' +
     '</div>' +
     '<div class="mini" id="mini"></div>' +
@@ -41,13 +46,14 @@ function rangka() {
     if (S.view === v) { window.scrollTo(0, 0); if (v === 'perpus') tampil(); return; }
     S.view = v; tampil(); window.scrollTo(0, 0);
   });
+  sinkronLuring();
 }
 
 // ------------------------------------------------------------------ halaman aktif
 function tampil() {
   const k = document.getElementById('konten');
   if (!k) return;
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (S.view === 'playlist' || S.view === 'impor' || S.view === 'unggah' ? 'perpus' : S.view)));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (S.view === 'playlist' || S.view === 'impor' || S.view === 'unggah' || S.view === 'lihat' ? 'perpus' : S.view)));
   if (S.view === 'cari') {
     if (!k.querySelector('#q')) bangunCari(k);
     gambarHasil();
@@ -55,6 +61,7 @@ function tampil() {
   } else if (S.view === 'perpus') renderPerpus(k);
   else if (S.view === 'impor') renderImpor(k);
   else if (S.view === 'unggah') renderUnggah(k);
+  else if (S.view === 'lihat') renderLihat(k, S.lid);
   else renderPlaylist(k, S.pid);
 }
 S.render = () => { if (S.view === 'cari') gambarHasil(); else tampil(); };
@@ -196,13 +203,34 @@ async function jalan() {
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY) { layarMasuk('Aplikasi belum dikonfigurasi. Isi js/config.js dulu.'); return; }
   $app.innerHTML = '<div class="masuk"><div class="sedang">Memuat…</div></div>';
+  catatTautan();   // tautan #playlist=ID disimpan dulu; login menghapus isi "#"
   const r = await mulai();
-  if (!r.sesi) { layarMasuk(r.galat); return; }
+  await OFF.mulai();
+  if (!r.sesi) {
+    // Tanpa sesi tetapi sedang offline dan ada lagu tersimpan: tetap bisa mendengarkan.
+    if (navigator.onLine === false && Object.keys(OFF.tersimpan).length) {
+      S.luring = true; S.view = 'perpus'; S.tab = 'offline';
+      rangka(); tampil();
+      return;
+    }
+    layarMasuk(r.galat); return;
+  }
+  bersihkanHash();
   rangka();
+  const buka = ambilTertunda();
+  if (buka) { S.view = 'lihat'; S.lid = buka; }
+  else if (navigator.onLine === false) { S.view = 'perpus'; S.tab = 'offline'; }
   tampil();
-  ambilSuka().then(s => { Object.assign(S.suka, s); S.render(); gambarPemutar(); });
+  ambilSuka().then(s => { Object.assign(S.suka, s); S.render(); gambarPemutar(); }).catch(() => {});
 }
 
-// PWA yang sudah terbuka lalu dibuka lagi dari Deua (alamat hanya berganti bagian #): muat ulang agar token baru dipakai
-window.addEventListener('hashchange', () => { if (/[#&]token=/.test(location.hash)) location.reload(); });
+// PWA yang sudah terbuka lalu dibuka lagi dari Deua (alamat hanya berganti bagian #): token baru → muat ulang;
+// tautan playlist → langsung buka pratinjau.
+window.addEventListener('hashchange', () => {
+  if (/[#&]token=/.test(location.hash)) { location.reload(); return; }
+  const id = catatTautan();
+  if (id && sesiSaatIni()) { ambilTertunda(); bersihkanHash(); S.view = 'lihat'; S.lid = id; tampil(); window.scrollTo(0, 0); }
+});
+window.addEventListener('offline', () => { sinkronLuring(); kabarKecil('Kamu offline. Lagu tersimpan tetap bisa diputar.'); });
+window.addEventListener('online', () => { if (S.luring) { location.reload(); return; } sinkronLuring(); kabarKecil('Kembali online'); });
 jalan();

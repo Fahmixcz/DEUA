@@ -103,8 +103,8 @@ h2.judul { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-
 /* halaman perpustakaan */
 h2.halaman { font-size: 24px; letter-spacing: -.02em; margin: 14px 0 12px; }
 h2.halaman.kecil { font-size: 20px; margin: 0 0 4px; }
-.seg { display: flex; background: var(--kartu); border: 1px solid var(--garis); border-radius: 14px; padding: 3px; gap: 2px; margin-bottom: 14px; }
-.seg button { flex: 1; height: 36px; border-radius: 11px; color: var(--redup); font-weight: 600; font-size: 13px; }
+.seg { overflow-x: auto; scrollbar-width: none; display: flex; background: var(--kartu); border: 1px solid var(--garis); border-radius: 14px; padding: 3px; gap: 2px; margin-bottom: 14px; }
+.seg button { flex: 1 0 auto; padding: 0 14px; white-space: nowrap; height: 36px; border-radius: 11px; color: var(--redup); font-weight: 600; font-size: 13px; }
 .seg button.on { background: var(--teks); color: var(--bg); }
 .tombol-pel { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 18px; border-radius: 13px; background: var(--kartu); border: 1px solid var(--garis); font-weight: 600; font-size: 14px; }
 .tombol-pel.lebar { width: 100%; margin-bottom: 10px; }
@@ -224,3 +224,14 @@ h3.sub.besar { font-size: 18px; text-transform: none; letter-spacing: -.01em; co
 .alat { gap: 8px; flex-wrap: wrap; }
 .alat .chip.on { background: var(--teks); color: var(--bg); border-color: var(--teks); }
 @media (prefers-reduced-motion: reduce) { .penuh { transition: none; } }
+
+/* ---------------- Tahap 5: berbagi & offline ---------------- */
+.tanda-off { display: inline-grid; place-items: center; color: var(--aksen); font-size: 16px; flex: none; margin-right: -2px; }
+.tanda-off svg { width: 1em; height: 1em; }
+.luring { background: color-mix(in srgb, #f5a524 16%, var(--kartu)); border: 1px solid color-mix(in srgb, #f5a524 45%, transparent); border-radius: 12px; padding: 8px 12px; font-size: 13px; margin: 6px 0 10px; }
+.luring[hidden] { display: none; }
+.off-ring { margin: 0 0 10px; }
+.aksi-lagu { flex-wrap: wrap; gap: 6px; } .aksi-lagu .ik { width: 36px; height: 36px; }
+#bTautan { width: 100%; box-sizing: border-box; }
+.aksi-lagu .tombol, .aksi-lagu .tombol-pel { padding: 0 14px; min-height: 42px; }
+.aksi-lagu .ik { width: 34px; height: 34px; font-size: 18px; }

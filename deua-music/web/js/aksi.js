@@ -3,6 +3,7 @@ import { esc, waktu, ikon, cov, kabarKecil, bukaSheet, isiSheet, tutupSheet, jen
 import * as P from './player.js';
 import * as DB from './db.js';
 import { S } from './state.js';
+import * as OFF from './offline.js';
 
 // ---------------- Suka ----------------
 export function segarkanHati() {
@@ -44,6 +45,7 @@ export function menuLagu(t, konteks) {
     item('ant', 'antrean', 'Tambah ke antrean') +
     item('pl', 'tambah', 'Tambah ke playlist') +
     item('suka', 'hati', S.suka[t.kunci] ? 'Hapus dari Disukai' : 'Tambah ke Disukai') +
+    (OFF.bisaOffline(t) ? (OFF.adaOffline(t.kunci) ? item('offHapus', 'cekbulat', 'Hapus dari offline') : item('off', 'unduh', 'Simpan offline')) : '') +
     (konteks.playlistId ? item('hapus', 'hapus', 'Hapus dari playlist', true) : '') +
     (konteks.unggahan ? item('hapusUnggah', 'hapus', 'Hapus unggahan', true) : '') + '</div>', 'menu');
   k.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
@@ -52,6 +54,8 @@ export function menuLagu(t, konteks) {
     else if (a === 'ant') { tutupSheet(); kabarKecil(P.tambahAntrean(t) === 'mulai' ? 'Memutar lagu' : 'Ditambahkan ke antrean'); }
     else if (a === 'pl') pilihPlaylist(t);
     else if (a === 'suka') { tutupSheet(); ubahSuka(t); }
+    else if (a === 'off') { tutupSheet(); simpanOfflineLagu(t); }
+    else if (a === 'offHapus') { tutupSheet(); try { await OFF.hapus(t.kunci); kabarKecil('Dihapus dari offline'); } catch (e) { kabarKecil(e.message); } S.render(); }
     else if (a === 'hapusUnggah') {
       tutupSheet();
       konfirmasi('Hapus unggahan?', '"' + t.judul + '" akan dihapus dari Deua Music, termasuk dari playlist dan Disukai semua orang.', 'Hapus', async () => {
@@ -196,4 +200,41 @@ export function panelTidur() {
     tutupSheet();
     kabarKecil(v === 'mati' ? 'Timer dimatikan' : (v === 'lagu' ? 'Berhenti setelah lagu ini' : 'Timer tidur ' + v + ' menit'));
   });
+}
+
+// ---------------- Simpan offline ----------------
+export async function simpanOfflineLagu(t) {
+  kabarKecil('Mengunduh "' + t.judul + '"…');
+  try { const r = await OFF.simpan(t); kabarKecil(r === 'sudah' ? 'Sudah tersimpan offline' : 'Tersimpan offline'); }
+  catch (e) { kabarKecil(e.message); }
+  S.render();
+}
+
+// Unduh banyak lagu (isi playlist) berurutan dengan kemajuan dan tombol batal.
+export async function simpanOfflineDaftar(lagu) {
+  const bisa = lagu.filter(OFF.bisaOffline), baru = bisa.filter(t => !OFF.adaOffline(t.kunci)), dilewati = lagu.length - bisa.length;
+  if (!bisa.length) { kabarKecil('Tidak ada lagu Deua atau Jamendo di daftar ini.'); return; }
+  if (!baru.length) { kabarKecil('Semua lagu sudah tersimpan offline'); return; }
+  let batal = false, ok = 0, gagal = 0, pesan = '', beruntun = 0, n = 0;
+  const k = bukaSheet('', 'unduh');
+  const gambar = selesai => {
+    if (jenisSheet() !== 'unduh') return;
+    const persen = Math.round(n / baru.length * 100);
+    isiSheet('<h3 class="sub besar">' + (selesai ? 'Selesai' : 'Mengunduh…') + '</h3>' +
+      '<div class="ib-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + persen + '"><i style="width:' + persen + '%"></i></div>' +
+      '<p class="ket">' + (selesai ? ok + ' lagu tersimpan offline' + (dilewati ? ' · ' + dilewati + ' dilewati (Audius hanya online)' : '') + (gagal ? ' · ' + gagal + ' gagal' : '') + (pesan ? '. ' + esc(pesan) : '') : n + ' / ' + baru.length + ' lagu') + '</p>' +
+      '<div class="aksi-baris"><button class="' + (selesai ? 'tombol' : 'tombol-pel') + '" id="uBatal">' + (selesai ? 'Tutup' : 'Batal') + '</button></div>');
+    const b = document.getElementById('uBatal');
+    if (b) b.onclick = () => { batal = true; tutupSheet(); };
+  };
+  gambar(false);
+  for (const t of baru) {
+    if (batal || jenisSheet() !== 'unduh') { batal = true; break; }
+    try { await OFF.simpan(t); ok++; beruntun = 0; }
+    catch (e) { gagal++; beruntun++; pesan = e.message; if (/penuh|ruang/i.test(e.message) || beruntun >= 3) { n++; break; } }
+    n++; gambar(false);
+  }
+  if (jenisSheet() === 'unduh' && !batal) gambar(true);
+  else if (batal && ok) kabarKecil(ok + ' lagu tersimpan offline');
+  S.render();
 }

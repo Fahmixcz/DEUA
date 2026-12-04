@@ -2,6 +2,7 @@
 // antrean (putar selanjutnya, hapus), acak, ulang, Media Session (layar kunci), dan Timer Tidur.
 import { catatRiwayat } from './db.js';
 import { resolusiUrl } from './sumber.js';
+import { adaOffline, urlLokal } from './offline.js';
 
 // antrean: daftar lagu; i: indeks lagu yang sedang dimuat. Lagu bertanda antri:true ditambahkan lewat "Putar selanjutnya".
 const S = { antrean: [], i: -1, acak: false, ulang: 'tidak', main: false, galat: '', tidur: null };  // ulang: tidak | semua | satu
@@ -9,7 +10,7 @@ const pendengar = [];
 const SENYAP = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 let sudahDicatat = '', nomorMuat = 0, nomorSiap = 0, tundaSiap = 0, acakBerikut = -1, terbuka = false;
 let siap = null;                      // { kunci, url }: lagu berikutnya yang sudah dimuat di elemen cadangan
-let tidurTimer = 0, pudar = 0, terakhirPosisi = 0;
+let tidurTimer = 0, pudar = 0, terakhirPosisi = 0, gagalBeruntun = 0;
 
 let audio = buatAudio();
 let cadangan = buatAudio();
@@ -25,6 +26,7 @@ function buatAudio() {
   el.addEventListener('playing', () => {
     if (!aktif()) return;
     const l = S.antrean[S.i];
+    gagalBeruntun = 0;
     if (l && sudahDicatat !== l.kunci) { sudahDicatat = l.kunci; catatRiwayat(l, false); }
     jadwalSiap();
   });
@@ -79,6 +81,7 @@ if (adaSesi) {
 
 function gagalMuat(pesan) {
   S.main = false; S.galat = pesan; kabari();
+  if (++gagalBeruntun > Math.max(3, S.antrean.length)) return;   // semua lagu gagal (mis. offline): berhenti, jangan berputar terus
   setTimeout(() => { if (S.galat) { const k = indeksBerikut(1, true); if (k >= 0 && k !== S.i) muat(k); } }, 1200);
 }
 
@@ -93,15 +96,20 @@ async function muat(i) {
   // Lagu ini sudah dimuat di elemen cadangan: tukar peran, tanpa menunggu unduhan.
   if (siap && siap.kunci === l.kunci && !cadangan.error && cadangan.getAttribute('src')) {
     const lama = audio;
+    const lokalSiap = siap.lokal;
     audio = cadangan; cadangan = lama; siap = null;
     lama.pause(); lama.removeAttribute('src'); lama.load();
-    l.url = l.url || audio.src;
+    if (!lokalSiap) l.url = l.url || audio.src;
     audio.volume = 1; audio.currentTime = 0;
     mainkan(ini);
     return;
   }
   let url = l.url;
-  if (!url) {   // lagu dari database: alamat audio dicari dulu
+  const lokal = adaOffline(l.kunci) ? await urlLokal(l.kunci).catch(() => null) : null;   // salinan offline didahulukan
+  if (ini !== nomorMuat) return;
+  if (lokal) url = lokal;
+  else if (navigator.onLine === false) { gagalMuat('Sedang offline dan lagu ini belum disimpan.'); return; }
+  else if (!url) {   // lagu dari database: alamat audio dicari dulu
     audio.pause();
     try { url = await resolusiUrl(l); } catch (e) { if (ini === nomorMuat) gagalMuat('Lagu ini tidak tersedia lagi. Mencoba lagu berikutnya…'); return; }
     if (ini !== nomorMuat) return;   // pengguna sudah pindah lagu
@@ -141,14 +149,18 @@ async function siapkanBerikut() {
   if (siap && siap.kunci === l.kunci) return;
   const nomor = ++nomorSiap;
   let url = l.url;
-  if (!url) {
+  const lokal = adaOffline(l.kunci) ? await urlLokal(l.kunci).catch(() => null) : null;
+  if (nomor !== nomorSiap) return;
+  if (lokal) url = lokal;
+  else if (navigator.onLine === false) return;
+  else if (!url) {
     try { url = await resolusiUrl(l); } catch (e) { return; }
     if (nomor !== nomorSiap) return;
     l.url = url;
   }
   siap = null;
   cadangan.muted = false; cadangan.src = url; cadangan.load();
-  siap = { kunci: l.kunci, url: url };
+  siap = { kunci: l.kunci, url: url, lokal: !!lokal };
   kabari();
 }
 
