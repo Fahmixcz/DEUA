@@ -7,6 +7,7 @@ import { daftarHtml, ikat } from './baris.js';
 import { ambilPlaylist, formPlaylist, hapusPlaylistTanya, simpanOfflineDaftar, konfirmasi } from './aksi.js';
 import * as OFF from './offline.js';
 import { bagikanPlaylist } from './berbagi.js';
+import { pasangGlow } from './warna.js';
 
 let nomor = 0;
 const acakSalinan = l => { const a = l.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; };
@@ -96,6 +97,7 @@ export async function renderPlaylist(el, id) {
       '<button class="ik" id="bBagikan" aria-label="Bagikan playlist">' + ikon('bagikan') + '</button><button class="ik" id="bOff" aria-label="Simpan offline">' + ikon('unduh') + '</button><button class="ik" id="bEdit" aria-label="Ubah playlist">' + ikon('edit') + '</button><button class="ik" id="bHapus" aria-label="Hapus playlist">' + ikon('hapus') + '</button></div>' +
       (lagu.length ? daftarHtml(lagu) : '<div class="kosong">Playlist ini masih kosong.<br>Cari lagu, lalu pilih "Tambah ke playlist" dari menu titik tiga.</div>');
     el.querySelector('#kembali').onclick = kembali;
+    pasangGlow(el.querySelector('.kepala-pl'), { cover: pl.cover || (lagu[0] && lagu[0].cover) || '', judul: pl.judul, artis: '' });
     el.querySelector('#bBagikan').onclick = () => bagikanPlaylist(pl).then(() => {});
     el.querySelector('#bOff').onclick = () => simpanOfflineDaftar(lagu);
     el.querySelector('#bEdit').onclick = () => formPlaylist(pl, null);

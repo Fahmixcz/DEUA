@@ -165,5 +165,16 @@ Bila penerima belum masuk, tautan disimpan sementara (24 jam) dan terbuka otomat
 
 Catatan: unduhan lewat peramban butuh server audio yang mengizinkan CORS. Supabase Storage mengizinkan; untuk Jamendo hal ini belum bisa saya pastikan, dan bila ditolak aplikasi menampilkan pesan "tidak mengizinkan unduhan". Data IndexedDB bisa dihapus peramban saat penyimpanan perangkat penuh (aplikasi meminta mode "persisten", tapi tidak dijamin).
 
+## Tema visual "Obsidian" (Tahap 6)
+
+Seluruh tampilan memakai tema gelap atmosferik: latar `#09090B`, kartu kaca `rgba(255,255,255,.04)` dengan garis tipis, font Plus Jakarta Sans (dimuat dari Google Fonts; bila gagal/offline otomatis memakai Inter atau font sistem). Hanya `web/styles.css` dan `index.html` yang berubah secara visual; `id`, `data-*`, dan logika JS tidak diubah.
+
+- **Cahaya ambien:** warna dominan sampul lagu yang diputar menyalakan cahaya di latar seluruh aplikasi, pemutar penuh, dan kepala halaman playlist (variabel CSS `--w1`/`--w2`/`--amb1`/`--amb2`).
+- **Navigasi kaca + mini-player kapsul:** `backdrop-filter: blur(20px)`; mini-player melayang tepat di atas navigasi.
+- **Daftar lagu:** jarak lega, thumbnail membulat, sorotan saat disentuh, dan ikon equalizer animasi pada lagu aktif (bergerak hanya saat musik berbunyi; dimatikan bila pengguna memilih "kurangi gerakan").
+- **Detail playlist:** sampul besar di tengah dengan bayangan lembut, tombol Putar (kapsul putih) dan Acak sejajar, lalu ikon bagikan/unduh/edit/hapus dalam satu baris.
+
+Jika ingin tanpa permintaan ke Google Fonts, hapus tiga baris `<link>` font di `index.html` atau simpan fontnya sendiri di folder `web/`.
+
 ## Catatan lisensi
 Musik hanya dari Audius, Jamendo (Creative Commons), dan nanti file Deua milik sendiri/teman kelas/berlisensi bebas. Spotify dan YouTube Music hanya dipakai sebagai sumber daftar lagu (Tahap 3), bukan sumber audio.
