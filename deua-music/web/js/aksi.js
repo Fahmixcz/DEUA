@@ -44,13 +44,20 @@ export function menuLagu(t, konteks) {
     item('ant', 'antrean', 'Tambah ke antrean') +
     item('pl', 'tambah', 'Tambah ke playlist') +
     item('suka', 'hati', S.suka[t.kunci] ? 'Hapus dari Disukai' : 'Tambah ke Disukai') +
-    (konteks.playlistId ? item('hapus', 'hapus', 'Hapus dari playlist', true) : '') + '</div>', 'menu');
+    (konteks.playlistId ? item('hapus', 'hapus', 'Hapus dari playlist', true) : '') +
+    (konteks.unggahan ? item('hapusUnggah', 'hapus', 'Hapus unggahan', true) : '') + '</div>', 'menu');
   k.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
     const a = b.dataset.a;
     if (a === 'sel') { tutupSheet(); kabarKecil(P.putarSelanjutnya(t) === 'mulai' ? 'Memutar lagu' : 'Diputar selanjutnya'); }
     else if (a === 'ant') { tutupSheet(); kabarKecil(P.tambahAntrean(t) === 'mulai' ? 'Memutar lagu' : 'Ditambahkan ke antrean'); }
     else if (a === 'pl') pilihPlaylist(t);
     else if (a === 'suka') { tutupSheet(); ubahSuka(t); }
+    else if (a === 'hapusUnggah') {
+      tutupSheet();
+      konfirmasi('Hapus unggahan?', '"' + t.judul + '" akan dihapus dari Deua Music, termasuk dari playlist dan Disukai semua orang.', 'Hapus', async () => {
+        try { await DB.hapusUnggahan(t); kabarKecil('Unggahan dihapus'); S.render(); } catch (e) { kabarKecil(e.message); }
+      });
+    }
     else if (a === 'hapus') {
       tutupSheet();
       try { await DB.hapusDariPlaylist(konteks.playlistId, t); kabarKecil('Dihapus dari playlist'); S.playlist = null; S.render(); }
@@ -173,4 +180,20 @@ function gambarPanel(paksa) {
   el.querySelectorAll('.hapus-q').forEach(b => b.onclick = e => { e.stopPropagation(); P.hapusAntrean(+b.dataset.h); });
   const bersih = el.querySelector('#qBersih');
   if (bersih) bersih.onclick = () => P.bersihkanBerikut();
+}
+
+// ---------------- Timer Tidur ----------------
+export function panelTidur() {
+  const t = P.keadaan().tidur;
+  const pil = (v, label) => '<button class="menu-item" data-t="' + v + '">' + ikon('bulan') + '<span>' + label + '</span></button>';
+  const k = bukaSheet('<div class="sheet-judul"><h3 class="sub besar">Timer tidur</h3>' + ikon('bulan') + '</div>' +
+    '<p class="ket">' + (t ? (t.lagu ? 'Musik berhenti setelah lagu ini selesai.' : 'Musik berhenti sekitar ' + Math.max(1, Math.ceil(t.sisa / 60)) + ' menit lagi.') : 'Musik berhenti sendiri dengan volume mengecil pelan-pelan.') + '</p>' +
+    '<div class="menu">' + [5, 10, 15, 30, 45, 60].map(m => pil(m, m + ' menit')).join('') + pil('lagu', 'Setelah lagu ini selesai') +
+    (t ? '<button class="menu-item bahaya" data-t="mati">' + ikon('tutup') + '<span>Matikan timer</span></button>' : '') + '</div>', 'tidur');
+  k.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
+    const v = b.dataset.t;
+    P.setTidur(v === 'mati' ? null : (v === 'lagu' ? 'lagu' : Number(v)));
+    tutupSheet();
+    kabarKecil(v === 'mati' ? 'Timer dimatikan' : (v === 'lagu' ? 'Berhenti setelah lagu ini' : 'Timer tidur ' + v + ' menit'));
+  });
 }

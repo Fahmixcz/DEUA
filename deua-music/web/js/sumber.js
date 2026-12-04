@@ -1,6 +1,7 @@
 // Adaptor sumber musik. Semua sumber diubah ke satu bentuk lagu yang sama:
 // { kunci, sumber, idSumber, judul, artis, durasi, cover, url, lisensi }
 import { CONFIG } from './config.js';
+import { cariDeua, populerDeua } from './db.js';
 
 const AUDIUS = 'https://api.audius.co/v1';
 const JAMENDO = 'https://api.jamendo.com/v3.0';
@@ -87,7 +88,8 @@ export async function resolusiUrl(t) {
   throw new Error('sumber tidak dikenal');
 }
 
-export const SUMBER = { audius: audius, jamendo: jamendo };
+const deua = { nama: 'Deua', cari: cariDeua, populer: populerDeua };
+export const SUMBER = { deua: deua, audius: audius, jamendo: jamendo };
 
 // Jalankan semua sumber bersamaan; satu sumber gagal tidak menggagalkan yang lain.
 // Hasil digabung selang-seling supaya kedua sumber tampil seimbang.

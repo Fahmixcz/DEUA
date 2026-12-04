@@ -5,10 +5,12 @@ import * as P from './player.js';
 import { ambilSuka } from './db.js';
 import { S } from './state.js';
 import { esc, waktu, ikon, cov, kabarKecil, sheetTerbuka } from './ui.js';
-import { ubahSuka, pilihPlaylist, panelAntrean, segarkanPanelAntrean } from './aksi.js';
+import { ubahSuka, pilihPlaylist, panelAntrean, segarkanPanelAntrean, panelTidur } from './aksi.js';
+import { warnaSampul } from './warna.js';
 import { daftarHtml, ikat } from './baris.js';
 import { renderPerpus, renderPlaylist } from './perpus.js';
 import { renderImpor } from './impor.js';
+import { renderUnggah } from './unggah.js';
 
 const $app = document.getElementById('app');
 const cari = { q: '', sumber: 'semua', lagu: [], galat: [], memuat: false, judul: 'Sedang populer', dimuat: false };
@@ -45,13 +47,14 @@ function rangka() {
 function tampil() {
   const k = document.getElementById('konten');
   if (!k) return;
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (S.view === 'playlist' || S.view === 'impor' ? 'perpus' : S.view)));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (S.view === 'playlist' || S.view === 'impor' || S.view === 'unggah' ? 'perpus' : S.view)));
   if (S.view === 'cari') {
     if (!k.querySelector('#q')) bangunCari(k);
     gambarHasil();
     if (!cari.dimuat) muatLagu();
   } else if (S.view === 'perpus') renderPerpus(k);
   else if (S.view === 'impor') renderImpor(k);
+  else if (S.view === 'unggah') renderUnggah(k);
   else renderPlaylist(k, S.pid);
 }
 S.render = () => { if (S.view === 'cari') gambarHasil(); else tampil(); };
@@ -69,7 +72,7 @@ function bangunCari(k) {
 function gambarChip() {
   const el = document.getElementById('chip');
   if (!el) return;
-  el.innerHTML = [['semua', 'Semua'], ['audius', 'Audius'], ['jamendo', 'Jamendo']].map(c =>
+  el.innerHTML = [['semua', 'Semua'], ['deua', 'Deua'], ['audius', 'Audius'], ['jamendo', 'Jamendo']].map(c =>
     '<button class="chip' + (cari.sumber === c[0] ? ' on' : '') + '" data-s="' + c[0] + '">' + c[1] + '</button>').join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => { cari.sumber = b.dataset.s; gambarChip(); muatLagu(); });
 }
@@ -127,7 +130,8 @@ function gambarPemutar() {
     const seekAktif = document.activeElement && document.activeElement.id === 'seek';
     if (!seekAktif) {
       pe.dataset.k = t.kunci; pe.dataset.s = String(suka);
-      pe.innerHTML = '<button class="ik tutup" id="tutup" aria-label="Tutup">' + ikon('bawah') + '</button>' +
+      pe.innerHTML = (t.cover ? '<img class="latar-img" src="' + esc(t.cover) + '" alt="" referrerpolicy="no-referrer">' : '') +
+        '<button class="ik tutup" id="tutup" aria-label="Tutup">' + ikon('bawah') + '</button>' +
         '<div class="tengah">' + cov(t, 'sampul') +
         '<div class="baris-judul"><div><div class="j">' + esc(t.judul) + '</div><div class="a">' + esc(t.artis) + '</div>' +
         '<div class="lisensi">' + esc(t.sumber === 'audius' ? 'Audius' : (t.sumber === 'jamendo' ? 'Jamendo' : 'Deua')) + (t.lisensi && t.lisensi !== 'Audius' ? ' · ' + esc(t.lisensi) : '') + '</div></div>' +
@@ -140,7 +144,8 @@ function gambarPemutar() {
         '<button class="ik besar" id="pMain" aria-label="Putar atau jeda"></button>' +
         '<button class="ik" id="pBerikut" aria-label="Berikutnya">' + ikon('next') + '</button>' +
         '<button class="ik" id="pUlang" aria-label="Ulangi">' + ikon('ulang') + '</button></div>' +
-        '<div class="alat"><button class="chip" id="pAntrean">' + ikon('antrean') + ' <span id="pAntreanT"></span></button></div></div>';
+        '<div class="alat"><button class="chip" id="pAntrean">' + ikon('antrean') + ' <span id="pAntreanT"></span></button>' +
+        '<button class="chip" id="pTidur">' + ikon('bulan') + ' <span id="pTidurT"></span></button></div></div>';
       document.getElementById('tutup').onclick = () => { penuh = false; gambarPemutar(); };
       document.getElementById('pHati').onclick = () => ubahSuka(P.keadaan().lagu);
       document.getElementById('pTambah').onclick = () => pilihPlaylist(P.keadaan().lagu);
@@ -150,6 +155,11 @@ function gambarPemutar() {
       document.getElementById('pAcak').onclick = P.ubahAcak;
       document.getElementById('pUlang').onclick = P.ubahUlang;
       document.getElementById('pAntrean').onclick = panelAntrean;
+      document.getElementById('pTidur').onclick = panelTidur;
+      warnaSampul(t).then(w => {   // latar mengikuti warna sampul; berganti halus lewat transisi CSS
+        const kini = P.keadaan().lagu;
+        if (kini && kini.kunci === t.kunci) { pe.style.setProperty('--w1', w.a); pe.style.setProperty('--w2', w.b); }
+      });
       const seek = document.getElementById('seek');
       seek.oninput = () => { document.getElementById('wA').textContent = waktu(seek.value / 1000 * P.keadaan().durasi); };
       seek.onchange = () => P.loncat(seek.value / 1000 * P.keadaan().durasi);
@@ -165,6 +175,7 @@ function gambarPemutar() {
   set('pAcak', e => e.classList.toggle('on', k.acak));
   set('pUlang', e => { e.classList.toggle('on', k.ulang !== 'tidak'); e.title = k.ulang === 'satu' ? 'Ulangi satu lagu' : (k.ulang === 'semua' ? 'Ulangi semua' : 'Tidak mengulang'); });
   set('pAntreanT', e => e.textContent = 'Antrean' + (sisa ? ' · ' + sisa : ''));
+  set('pTidurT', e => { e.textContent = 'Timer' + (k.tidur ? ' · ' + (k.tidur.lagu ? 'akhir lagu' : Math.max(1, Math.ceil(k.tidur.sisa / 60)) + ' mnt') : ''); e.parentNode.classList.toggle('on', !!k.tidur); });
   // penanda lagu yang sedang diputar di daftar
   document.querySelectorAll('#konten .baris[data-k]').forEach(b => b.classList.toggle('aktif', b.dataset.k === t.kunci));
 }

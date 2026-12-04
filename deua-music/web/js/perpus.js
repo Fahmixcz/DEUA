@@ -23,7 +23,7 @@ function ikatPutar(el, lagu) {
 // ---------------- Perpustakaan ----------------
 export async function renderPerpus(el) {
   const ini = ++nomor;
-  const tabs = [['playlist', 'Playlist'], ['suka', 'Disukai'], ['riwayat', 'Riwayat']];
+  const tabs = [['playlist', 'Playlist'], ['suka', 'Disukai'], ['riwayat', 'Riwayat'], ['unggah', 'Unggahan']];
   el.innerHTML = '<h2 class="halaman">Perpustakaan</h2><div class="seg" role="tablist">' + tabs.map(t =>
     '<button role="tab" aria-selected="' + (S.tab === t[0]) + '" class="' + (S.tab === t[0] ? 'on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('') +
     '</div><div id="pTab"><div class="sedang">Memuat…</div></div>';
@@ -45,6 +45,13 @@ export async function renderPerpus(el) {
         const buka = () => { S.pid = Number(b.dataset.p); S.view = 'playlist'; S.render(); };
         b.onclick = buka; b.onkeydown = e => { if (e.key === 'Enter') buka(); };
       });
+    } else if (S.tab === 'unggah') {
+      const lagu = await DB.unggahanSaya();
+      if (!hidup()) return;
+      w.innerHTML = '<button class="tombol-pel lebar" id="pUnggah">' + ikon('unduh') + ' Unggah lagu</button>' +
+        (lagu.length ? tombolPutar(lagu) + daftarHtml(lagu) : '<div class="kosong">Belum ada lagu yang kamu unggah.<br>Bagikan karya sendiri atau karya teman kelas.</div>');
+      w.querySelector('#pUnggah').onclick = () => { S.view = 'unggah'; S.render(); window.scrollTo(0, 0); };
+      if (lagu.length) { ikat(w, lagu, { unggahan: true }); ikatPutar(w, lagu); }
     } else {
       const lagu = S.tab === 'suka' ? await DB.ambilDaftarSuka() : await DB.ambilRiwayat();
       if (!hidup()) return;

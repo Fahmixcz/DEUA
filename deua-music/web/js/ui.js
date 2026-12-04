@@ -23,6 +23,7 @@ export const IK = {
   kembali: '<path d="m15 5-7 7 7 7"/>',
   tutup: '<path d="M6 6l12 12M18 6 6 18"/>',
   cek: '<path d="m5 12 5 5 9-10"/>',
+  bulan: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   unduh: '<path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/>'
 };
 const ISI = { main: 1, jeda: 1, next: 1, prev: 1, lagi: 1 };   // ikon yang diisi penuh
