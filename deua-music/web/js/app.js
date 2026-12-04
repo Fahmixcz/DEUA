@@ -111,6 +111,7 @@ function gambarPemutar() {
   const mini = document.getElementById('mini'), pe = document.getElementById('penuh');
   if (!mini || !pe) return;
   const k = P.keadaan(), t = k.lagu;
+  document.body.classList.toggle('memutar', !!(t && k.main));   // animasi equalizer hanya saat berbunyi
   if (!t) { mini.innerHTML = ''; pe.classList.remove('buka'); return; }
   const persen = k.durasi ? Math.min(100, k.waktu / k.durasi * 100) : 0;
   const suka = !!S.suka[t.kunci];
@@ -165,7 +166,10 @@ function gambarPemutar() {
       document.getElementById('pTidur').onclick = panelTidur;
       warnaSampul(t).then(w => {   // latar mengikuti warna sampul; berganti halus lewat transisi CSS
         const kini = P.keadaan().lagu;
-        if (kini && kini.kunci === t.kunci) { pe.style.setProperty('--w1', w.a); pe.style.setProperty('--w2', w.b); }
+        if (kini && kini.kunci === t.kunci) {
+          pe.style.setProperty('--w1', w.a); pe.style.setProperty('--w2', w.b);
+          const r = document.documentElement.style; r.setProperty('--amb1', w.a); r.setProperty('--amb2', w.b);   // cahaya ambien seluruh aplikasi
+        }
       });
       const seek = document.getElementById('seek');
       seek.oninput = () => { document.getElementById('wA').textContent = waktu(seek.value / 1000 * P.keadaan().durasi); };

@@ -1,7 +1,7 @@
 // Service worker: "cangkang" aplikasi (HTML, CSS, JS, ikon) dibuka seketika dari cache, lalu diperbarui di latar belakang
 // (stale-while-revalidate), jadi aplikasi terbuka meski tanpa sinyal. Audio, API musik, dan Supabase TIDAK disimpan di sini:
 // audio offline disimpan di IndexedDB oleh js/offline.js.
-const VERSI = 'dm-5';
+const VERSI = 'dm-6';
 const CANGKANG = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/aksi.js', 'js/app.js', 'js/auth.js', 'js/baris.js', 'js/berbagi.js', 'js/config.js', 'js/db.js', 'js/impor.js', 'js/offline.js',

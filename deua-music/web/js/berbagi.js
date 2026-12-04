@@ -5,6 +5,7 @@ import * as P from './player.js';
 import * as DB from './db.js';
 import { S } from './state.js';
 import { daftarHtml, ikat } from './baris.js';
+import { pasangGlow } from './warna.js';
 
 const KUNCI = 'dm_buka', RE = /[#&]playlist=(\d{1,12})(?:&|$)/;
 
@@ -89,6 +90,7 @@ export async function renderLihat(el, id) {
                   : '<button class="tombol-pel lebar" id="lSimpan">' + ikon('tambah') + ' Simpan ke Koleksi Saya</button>') +
     (lagu.length ? daftarHtml(lagu) : '<div class="kosong">Playlist ini masih kosong.</div>');
   el.querySelector('#lKembali').onclick = keluar;
+  pasangGlow(el.querySelector('.kepala-pl'), { cover: info.cover || (lagu[0] && lagu[0].cover) || '', judul: info.judul, artis: '' });
   if (lagu.length) {
     ikat(el, lagu, {});
     el.querySelector('#lPutar').onclick = () => P.putar(lagu, 0);

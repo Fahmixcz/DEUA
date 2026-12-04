@@ -71,3 +71,8 @@ export function warnaSampul(lagu) {
   if (simpan.size > 60) simpan.delete(simpan.keys().next().value);
   return p;
 }
+
+// Pasang cahaya ambien pada sebuah elemen (mis. kepala playlist): mengisi --w1 dan --w2 dari sampul.
+export function pasangGlow(el, lagu) {
+  warnaSampul(lagu).then(w => { if (el && el.isConnected) { el.style.setProperty('--w1', w.a); el.style.setProperty('--w2', w.b); } });
+}
