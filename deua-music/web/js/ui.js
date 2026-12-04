@@ -22,7 +22,8 @@ export const IK = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   kembali: '<path d="m15 5-7 7 7 7"/>',
   tutup: '<path d="M6 6l12 12M18 6 6 18"/>',
-  cek: '<path d="m5 12 5 5 9-10"/>'
+  cek: '<path d="m5 12 5 5 9-10"/>',
+  unduh: '<path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/>'
 };
 const ISI = { main: 1, jeda: 1, next: 1, prev: 1, lagi: 1 };   // ikon yang diisi penuh
 export const ikon = (n, isi) => '<svg viewBox="0 0 24 24"' + (isi || ISI[n] ? ' class="isi"' : '') + ' aria-hidden="true">' + IK[n] + '</svg>';

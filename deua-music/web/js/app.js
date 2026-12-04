@@ -8,6 +8,7 @@ import { esc, waktu, ikon, cov, kabarKecil, sheetTerbuka } from './ui.js';
 import { ubahSuka, pilihPlaylist, panelAntrean, segarkanPanelAntrean } from './aksi.js';
 import { daftarHtml, ikat } from './baris.js';
 import { renderPerpus, renderPlaylist } from './perpus.js';
+import { renderImpor } from './impor.js';
 
 const $app = document.getElementById('app');
 const cari = { q: '', sumber: 'semua', lagu: [], galat: [], memuat: false, judul: 'Sedang populer', dimuat: false };
@@ -44,12 +45,13 @@ function rangka() {
 function tampil() {
   const k = document.getElementById('konten');
   if (!k) return;
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (S.view === 'playlist' ? 'perpus' : S.view)));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (S.view === 'playlist' || S.view === 'impor' ? 'perpus' : S.view)));
   if (S.view === 'cari') {
     if (!k.querySelector('#q')) bangunCari(k);
     gambarHasil();
     if (!cari.dimuat) muatLagu();
   } else if (S.view === 'perpus') renderPerpus(k);
+  else if (S.view === 'impor') renderImpor(k);
   else renderPlaylist(k, S.pid);
 }
 S.render = () => { if (S.view === 'cari') gambarHasil(); else tampil(); };

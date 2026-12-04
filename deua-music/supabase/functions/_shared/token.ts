@@ -58,3 +58,23 @@ export async function periksaTokenDeua(token: string, rahasia: string, sekarang 
   const namaBersih = typeof nama === "string" ? nama.trim().slice(0, 80) : "";
   return { user_id, nama: namaBersih || "Pengguna Deua" };
 }
+
+// Memeriksa token Supabase yang diterbitkan fungsi deua-login (HS256, aud "authenticated").
+// Mengembalikan id pengguna (sub). Melempar Error bila tidak sah.
+export async function periksaTokenSupabase(token: string, rahasia: string, sekarang = Math.floor(Date.now() / 1000)): Promise<string> {
+  const bagian = token.split(".");
+  if (bagian.length !== 3) throw new Error("format");
+  let header: Record<string, unknown>, payload: Record<string, unknown>;
+  try {
+    header = JSON.parse(dec.decode(dariB64(bagian[0])));
+    payload = JSON.parse(dec.decode(dariB64(bagian[1])));
+  } catch (_e) { throw new Error("format"); }
+  if (!header || header.alg !== "HS256") throw new Error("algoritma");
+  const ok = await crypto.subtle.verify("HMAC", await kunciHmac(rahasia, "verify"), dariB64(bagian[2]), enc.encode(bagian[0] + "." + bagian[1]));
+  if (!ok) throw new Error("tanda tangan");
+  const { exp, aud, sub, role } = payload as Record<string, unknown>;
+  if (typeof exp !== "number" || exp <= sekarang) throw new Error("kedaluwarsa");
+  if (aud !== "authenticated" || role !== "authenticated") throw new Error("audiens");
+  if (typeof sub !== "string" || !/^[0-9a-f-]{36}$/i.test(sub)) throw new Error("sub");
+  return sub;
+}

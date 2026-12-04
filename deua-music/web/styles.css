@@ -161,3 +161,39 @@ h3.sub.besar { font-size: 18px; text-transform: none; letter-spacing: -.01em; co
 .alat .chip { display: inline-flex; align-items: center; gap: 8px; }
 .alat .chip svg { font-size: 16px; }
 .ik.on svg { color: var(--aksen); }
+
+/* ---------------- Impor playlist ---------------- */
+.ib-masuk { justify-content: stretch; margin: 0 0 10px; } .ib-masuk .tombol-pel { flex: 1; }
+.ib-penuh { width: 100%; margin-top: 12px; } .ib-penuh:disabled { opacity: .5; }
+.ib-kartu { background: var(--kartu); border: 1px solid var(--garis); border-radius: 16px; padding: 14px; margin: 6px 0 12px; }
+.ib-kartu .form { margin-top: 12px; }
+.ib-judul { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; margin-bottom: 8px; }
+.ib-bar { height: 8px; border-radius: 99px; background: var(--garis); overflow: hidden; margin: 6px 0 8px; }
+.ib-bar i { display: block; height: 100%; background: var(--aksen); border-radius: 99px; transition: width .3s ease; }
+.ib-ringkas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ib-ringkas span { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: var(--bg); border: 1px solid var(--garis); }
+.ib-ringkas .ok { color: #14a05a; } .ib-ringkas .mg { color: #c58a00; } .ib-ringkas .td { color: var(--redup); }
+.ib-sar { margin-top: 8px; }
+.ib-file { display: flex; align-items: center; justify-content: center; min-height: 84px; border: 1.5px dashed var(--garis); border-radius: 14px; background: var(--kartu); cursor: pointer; color: var(--redup); font-weight: 600; padding: 10px; text-align: center; overflow-wrap: anywhere; }
+.ib-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ib-file:focus-within { border-color: var(--aksen); }
+.ib-daftar { display: flex; flex-direction: column; }
+.ib-baris { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-radius: 12px; cursor: pointer; }
+.ib-baris:hover { background: var(--kartu); }
+.ib-baris input[type=checkbox], .ib-opsi input { accent-color: var(--aksen); width: 18px; height: 18px; flex: none; }
+.ib-baris .cov { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; background: linear-gradient(135deg, #2f6bff55, #8b5cf655); }
+.ib-baris .info, .ib-opsi .info { min-width: 0; flex: 1; }
+.ib-baris .j { font-weight: 600; overflow-wrap: anywhere; }
+.ib-baris .a, .ib-opsi .a { font-size: 13px; color: var(--redup); overflow-wrap: anywhere; }
+.ib-baris.mati { opacity: .45; } .ib-baris.tak { cursor: default; opacity: .8; } .ib-baris.tak:hover { background: none; }
+.ib-art, .ib-sumber { color: var(--redup); font-weight: 400; } .ib-sumber { display: inline-block; margin-left: 6px; font-size: 12px; }
+.ib-tag { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--aksen) 16%, transparent); color: var(--aksen); }
+.ib-kepala { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.ib-mungkin { background: var(--kartu); border: 1px solid var(--garis); border-radius: 14px; padding: 10px; margin-bottom: 10px; }
+.ib-asal { font-weight: 600; margin-bottom: 6px; overflow-wrap: anywhere; }
+.ib-opsi { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; }
+.ib-opsi.on { border-color: var(--aksen); background: color-mix(in srgb, var(--aksen) 8%, transparent); }
+.ib-opsi .cov { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex: none; background: linear-gradient(135deg, #2f6bff55, #8b5cf655); }
+.ib-nol { color: var(--redup); font-size: 13px; }
+.kosong.kecil { padding: 14px 8px; }
+.ib-ulang { margin-top: 18px; }

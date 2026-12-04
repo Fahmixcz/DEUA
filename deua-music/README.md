@@ -101,5 +101,34 @@ fun urlDeuaMusic(userId: String, nama: String, rahasia: String, urlMusik: String
 - Aturan RLS dari 0001 sudah cukup; `0002` hanya menambah batas, urutan otomatis, dan indeks.
 - Jamendo: alamat audio lagu dari playlist/Disukai/Riwayat diambil ulang dari API Jamendo saat diputar (tidak disimpan di database).
 
+## Fitur Tahap 3: Impor playlist (Spotify, YouTube Music, CSV, teks)
+
+Perpustakaan → tab Playlist → **Impor**. Lagu dicocokkan ke katalog Deua, Audius, dan Jamendo dengan urutan: kode ISRC, kemiripan judul + artis, lalu durasi. Hasil dibagi tiga: **Cocok otomatis**, **Mungkin cocok** (kamu pilih kandidat; default dilewati), **Tidak ditemukan**. Satu tombol menyimpan semuanya menjadi playlist baru.
+
+### Pasang
+1. Jalankan `supabase/migrations/0003_impor.sql` di SQL Editor.
+2. Deploy fungsi: `supabase functions deploy deua-impor --no-verify-jwt` (fungsi `deua-login` ikut dideploy ulang karena berbagi `_shared/token.ts`).
+3. Pasang kunci API (Supabase → Edge Functions → Secrets, atau CLI):
+
+```
+supabase secrets set YOUTUBE_API_KEY=...  JAMENDO_CLIENT_ID=...
+supabase secrets set SPOTIFY_CLIENT_ID=...  SPOTIFY_CLIENT_SECRET=...      # opsional, lihat catatan Spotify
+supabase secrets set AUDIUS_APP_NAME=DeuaMusic                              # opsional
+```
+
+`MUSIK_JWT_SECRET` sudah ada dari Tahap 1 (dipakai juga untuk memeriksa token pengguna).
+
+| Variabel | Dari mana |
+|---|---|
+| `YOUTUBE_API_KEY` | Google Cloud Console → buat proyek → *APIs & Services* → aktifkan **YouTube Data API v3** → *Credentials* → *Create API key*. Batasi key ke API tersebut. Kuota gratis 10.000 unit/hari; impor satu playlist 100 lagu memakai sekitar 4 unit. |
+| `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | developer.spotify.com/dashboard → *Create app* → salin Client ID dan Client secret. |
+| `JAMENDO_CLIENT_ID` | Sama dengan yang dipakai di `web/js/config.js`. |
+
+### Catatan penting
+- **Spotify membatasi akses.** Sejak perubahan API Spotify, daftar isi playlist lewat kunci aplikasi biasa umumnya ditolak (hanya playlist milik pemilik app yang terdaftar). Bila begitu, aplikasi menampilkan pesan dan mengarahkan ke tab **CSV**: ekspor playlist lewat exportify.net lalu unggah filenya (kolom judul, artis, durasi, ISRC terbaca otomatis). Tab **Tempel** juga bisa dipakai ("Artis - Judul" per baris).
+- **YouTube tidak menyediakan ISRC**, jadi pencocokan hanya lewat judul + artis + durasi; hasilnya lebih sering masuk "Mungkin cocok".
+- Mix otomatis YouTube (RD/UL/LM/WL) tidak didukung. Playlist maksimal 500 lagu; batas 10 impor per jam per pengguna.
+- Fungsi memeriksa token pengguna sendiri, jadi `verify_jwt = false` (sudah ada di `config.toml`).
+
 ## Catatan lisensi
 Musik hanya dari Audius, Jamendo (Creative Commons), dan nanti file Deua milik sendiri/teman kelas/berlisensi bebas. Spotify dan YouTube Music hanya dipakai sebagai sumber daftar lagu (Tahap 3), bukan sumber audio.

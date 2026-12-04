@@ -34,12 +34,13 @@ export async function renderPerpus(el) {
     if (S.tab === 'playlist') {
       const daftar = await ambilPlaylist(true);
       if (!hidup()) return;
-      w.innerHTML = '<button class="tombol-pel lebar" id="pBaru">' + ikon('tambah') + ' Playlist baru</button>' +
+      w.innerHTML = '<div class="aksi-baris ib-masuk"><button class="tombol-pel" id="pBaru">' + ikon('tambah') + ' Playlist baru</button><button class="tombol-pel" id="pImpor">' + ikon('unduh') + ' Impor</button></div>' +
         (daftar.length ? '<div class="daftar">' + daftar.map(p =>
           '<div class="baris" data-p="' + p.id + '" role="button" tabindex="0">' + cov({ cover: p.cover }, 'cov') +
           '<div class="info"><div class="j">' + esc(p.judul) + '</div><div class="a">' + p.jumlah + ' lagu' + (p.deskripsi ? ' · ' + esc(p.deskripsi) : '') + '</div></div></div>').join('') + '</div>'
           : '<div class="kosong">Belum ada playlist.<br>Buat yang pertama, lalu tambahkan lagu dari menu titik tiga.</div>');
       w.querySelector('#pBaru').onclick = () => formPlaylist(null, null);
+      w.querySelector('#pImpor').onclick = () => { S.view = 'impor'; S.render(); window.scrollTo(0, 0); };
       w.querySelectorAll('[data-p]').forEach(b => {
         const buka = () => { S.pid = Number(b.dataset.p); S.view = 'playlist'; S.render(); };
         b.onclick = buka; b.onkeydown = e => { if (e.key === 'Enter') buka(); };

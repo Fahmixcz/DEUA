@@ -8,7 +8,7 @@
 // SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY sudah tersedia otomatis.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { periksaTokenDeua, tandatangani } from "./token.ts";
+import { periksaTokenDeua, tandatangani } from "../_shared/token.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
