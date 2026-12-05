@@ -178,3 +178,29 @@ Jika ingin tanpa permintaan ke Google Fonts, hapus tiga baris `<link>` font di `
 
 ## Catatan lisensi
 Musik hanya dari Audius, Jamendo (Creative Commons), dan nanti file Deua milik sendiri/teman kelas/berlisensi bebas. Spotify dan YouTube Music hanya dipakai sebagai sumber daftar lagu (Tahap 3), bukan sumber audio.
+
+## Skema database (migrasi 0001–0007)
+
+Jalankan berurutan di Supabase (SQL Editor, atau lewat connector Supabase):
+
+| File | Isi |
+|---|---|
+| 0001_fondasi | pengguna, katalog, playlist, suka, riwayat + RLS |
+| 0002_perpustakaan | batas playlist/lagu, urutan otomatis, indeks |
+| 0003_impor | impor_job, impor_baris (impor Spotify/YouTube/CSV/teks) |
+| 0004_unggah_audio | bucket `audio`/`sampul`, kebijakan unggah, batas 20 lagu |
+| 0005_berbagi_playlist | RPC `info_playlist_publik`, `salin_playlist` |
+| 0006_lirik | kolom `lagu.lirik_lrc` (format LRC, maks 20.000 karakter); pengunggah boleh mengubahnya |
+| 0007_perketat | `search_path` tetap pada `batasi_unggahan` |
+
+Catatan: 0006 baru menyiapkan kolom. Tampilan lirik sinkron di pemutar belum dibuat.
+
+## Lirik sinkron (Tahap 7)
+
+Tombol **Lirik** di pemutar penuh mengganti sampul dengan lirik yang menyala dan menggulir otomatis mengikuti lagu; ketuk baris mana pun untuk melompat ke detik itu.
+
+- Sumber lirik, berurutan: kolom `lagu.lirik_lrc` (diisi pengunggah) → cache lokal di perangkat → [LRCLIB](https://lrclib.net) (gratis, tanpa kunci; `GET /api/get`, lalu `/api/search` bila kosong). Hasil dan status "tidak ada" (3 hari) disimpan di `localStorage` (maks 120 lagu); galat jaringan tidak disimpan.
+- Format LRC (`[mm:ss.xx] baris`) tampil menyala; teks biasa tampil statis dengan label "tidak tersinkron".
+- Form **Unggah lagu** punya kolom lirik opsional (tempel teks atau pilih file `.lrc`/`.txt`, maks 20.000 karakter).
+- Kode: `web/js/lirik.js` (parser, klien LRCLIB, cache) dan bagian "lirik" di `web/js/app.js`.
+- Belum ada layar untuk mengubah lirik lagu yang sudah diunggah (kebijakan database 0006 sudah mengizinkannya).

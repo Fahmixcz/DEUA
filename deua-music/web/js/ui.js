@@ -23,6 +23,7 @@ export const IK = {
   kembali: '<path d="m15 5-7 7 7 7"/>',
   tutup: '<path d="M6 6l12 12M18 6 6 18"/>',
   cek: '<path d="m5 12 5 5 9-10"/>',
+  lirik: '<path d="M4 6h16M4 11h10M4 16h13"/>',
   bulan: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   bagikan: '<circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="m8.3 10.8 7.4-4M8.3 13.2l7.4 4"/>',
   cekbulat: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>',

@@ -9,6 +9,7 @@ import { S } from './state.js';
 import { esc, waktu, ikon, cov, kabarKecil, sheetTerbuka } from './ui.js';
 import { ubahSuka, pilihPlaylist, panelAntrean, segarkanPanelAntrean, panelTidur } from './aksi.js';
 import { warnaSampul } from './warna.js';
+import { ambilLirik, cariBaris } from './lirik.js';
 import { daftarHtml, ikat } from './baris.js';
 import { renderPerpus, renderPlaylist } from './perpus.js';
 import { renderImpor } from './impor.js';
@@ -106,6 +107,74 @@ function gambarHasil() {
   ikat(el, cari.lagu, {});
 }
 
+// ------------------------------------------------------------------ lirik
+let lirikBuka = false, lirikKunci = '', lirikData = null, lirikIdx = -1, lirikEls = [], lirikManual = 0, lirikPertama = true;
+
+function ubahLirik() {
+  lirikBuka = !lirikBuka;
+  const t = P.keadaan().lagu;
+  if (t) siapkanLirik(t);
+}
+
+// Dipanggil setiap kali pemutar penuh dibangun ulang (lagu/suka berganti) dan saat tombol Lirik ditekan.
+function siapkanLirik(t) {
+  const pe = document.getElementById('penuh'), box = document.getElementById('lirikBox'), tombol = document.getElementById('pLirik');
+  if (!pe || !box) return;
+  pe.classList.toggle('lirik', lirikBuka);
+  if (tombol) { tombol.classList.toggle('on', lirikBuka); tombol.setAttribute('aria-pressed', String(lirikBuka)); }
+  if (!lirikBuka) return;
+  lirikIdx = -1; lirikPertama = true;
+  if (lirikKunci === t.kunci && lirikData) { isiLirik(t); return; }
+  lirikKunci = t.kunci; lirikData = null;
+  box.innerHTML = '<div class="lr-info">Mencari lirik…</div>';
+  ambilLirik(t).then(h => {
+    const kini = P.keadaan().lagu;
+    if (!kini || kini.kunci !== t.kunci) return;   // lagu sudah berganti
+    lirikData = h; isiLirik(t);
+  });
+}
+
+function isiLirik(t) {
+  const box = document.getElementById('lirikBox'), h = lirikData;
+  if (!box || !h) return;
+  lirikEls = []; lirikIdx = -1; lirikPertama = true;
+  if (h.status === 'galat') { box.innerHTML = '<div class="lr-info">Lirik tidak bisa dimuat sekarang.<br><button class="chip" id="lrUlang">Coba lagi</button></div>'; box.querySelector('#lrUlang').onclick = () => { lirikData = null; lirikKunci = ''; siapkanLirik(t); }; return; }
+  if (h.status === 'kosong') { box.innerHTML = '<div class="lr-info">Lirik untuk lagu ini belum tersedia.</div>'; return; }
+  const sumber = '<div class="lr-sumber">Lirik: ' + (h.sumber === 'Deua' ? 'dari pengunggah' : esc(h.sumber)) + (h.sinkron ? '' : ' · tidak tersinkron') + '</div>';
+  box.innerHTML = '<div class="lr-isi' + (h.sinkron ? '' : ' polos') + '">' + h.baris.map((b, i) => h.sinkron
+    ? '<button class="lr" data-i="' + i + '" data-t="' + b.t + '">' + esc(b.s) + '</button>' : '<p class="lr">' + esc(b.s) + '</p>').join('') + '</div>' + sumber;
+  lirikEls = Array.from(box.querySelectorAll('button.lr'));
+  box.scrollTop = 0;
+  const tahan = () => { lirikManual = Date.now() + 3500; };   // pengguna menggulir sendiri: jangan tarik balik dulu
+  box.onwheel = tahan; box.ontouchmove = tahan; box.onpointerdown = tahan;
+  box.onclick = e => {
+    const b = e.target.closest('button.lr'); if (!b) return;
+    lirikManual = 0;
+    P.loncat(Number(b.dataset.t));   // click-to-seek
+    if (!P.keadaan().main) P.lanjut();
+    tandaiLirik(Number(b.dataset.t) + 0.01);
+  };
+  tandaiLirik(P.keadaan().waktu);
+}
+
+function tandaiLirik(w) {
+  const h = lirikData, box = document.getElementById('lirikBox');
+  if (!h || h.status !== 'ok' || !h.sinkron || !box || !lirikEls.length) return;
+  const idx = cariBaris(h.baris, w + 0.2);   // sedikit mendahului supaya baris menyala tepat saat dinyanyikan
+  if (idx === lirikIdx) return;
+  const lama = lirikIdx; lirikIdx = idx;
+  if (lama >= 0 && lirikEls[lama]) lirikEls[lama].classList.remove('on');
+  lirikEls.forEach((e, i) => e.classList.toggle('lalu', i < idx));
+  const el = lirikEls[idx];
+  if (!el) return;
+  el.classList.add('on');
+  if (Date.now() < lirikManual) return;
+  const top = el.offsetTop - box.clientHeight * 0.38 + el.offsetHeight / 2;
+  const kurang = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  box.scrollTo({ top: Math.max(0, top), behavior: lirikPertama || kurang ? 'auto' : 'smooth' });
+  lirikPertama = false;
+}
+
 // ------------------------------------------------------------------ pemutar
 function gambarPemutar() {
   const mini = document.getElementById('mini'), pe = document.getElementById('penuh');
@@ -145,6 +214,7 @@ function gambarPemutar() {
         '<div class="lisensi">' + esc(t.sumber === 'audius' ? 'Audius' : (t.sumber === 'jamendo' ? 'Jamendo' : 'Deua')) + (t.lisensi && t.lisensi !== 'Audius' ? ' · ' + esc(t.lisensi) : '') + '</div></div>' +
         '<button class="hati" id="pTambah" aria-label="Tambah ke playlist">' + ikon('tambah') + '</button>' +
         '<button class="hati' + (suka ? ' on' : '') + '" id="pHati" data-k="' + esc(t.kunci) + '" aria-label="Suka">' + ikon('hati', suka) + '</button></div>' +
+        '<div class="lirik-box" id="lirikBox" aria-live="polite"></div>' +
         '<input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu">' +
         '<div class="waktu"><span id="wA">0:00</span><span id="wB">0:00</span></div>' +
         '<div class="kontrol-besar"><button class="ik" id="pAcak" aria-label="Acak">' + ikon('acak') + '</button>' +
@@ -152,7 +222,7 @@ function gambarPemutar() {
         '<button class="ik besar" id="pMain" aria-label="Putar atau jeda"></button>' +
         '<button class="ik" id="pBerikut" aria-label="Berikutnya">' + ikon('next') + '</button>' +
         '<button class="ik" id="pUlang" aria-label="Ulangi">' + ikon('ulang') + '</button></div>' +
-        '<div class="alat"><button class="chip" id="pAntrean">' + ikon('antrean') + ' <span id="pAntreanT"></span></button>' +
+        '<div class="alat"><button class="chip" id="pLirik" aria-pressed="false">' + ikon('lirik') + ' Lirik</button><button class="chip" id="pAntrean">' + ikon('antrean') + ' <span id="pAntreanT"></span></button>' +
         '<button class="chip" id="pTidur">' + ikon('bulan') + ' <span id="pTidurT"></span></button></div></div>';
       document.getElementById('tutup').onclick = () => { penuh = false; gambarPemutar(); };
       document.getElementById('pHati').onclick = () => ubahSuka(P.keadaan().lagu);
@@ -164,6 +234,8 @@ function gambarPemutar() {
       document.getElementById('pUlang').onclick = P.ubahUlang;
       document.getElementById('pAntrean').onclick = panelAntrean;
       document.getElementById('pTidur').onclick = panelTidur;
+      document.getElementById('pLirik').onclick = ubahLirik;
+      siapkanLirik(t);
       warnaSampul(t).then(w => {   // latar mengikuti warna sampul; berganti halus lewat transisi CSS
         const kini = P.keadaan().lagu;
         if (kini && kini.kunci === t.kunci) {
@@ -187,6 +259,7 @@ function gambarPemutar() {
   set('pUlang', e => { e.classList.toggle('on', k.ulang !== 'tidak'); e.title = k.ulang === 'satu' ? 'Ulangi satu lagu' : (k.ulang === 'semua' ? 'Ulangi semua' : 'Tidak mengulang'); });
   set('pAntreanT', e => e.textContent = 'Antrean' + (sisa ? ' · ' + sisa : ''));
   set('pTidurT', e => { e.textContent = 'Timer' + (k.tidur ? ' · ' + (k.tidur.lagu ? 'akhir lagu' : Math.max(1, Math.ceil(k.tidur.sisa / 60)) + ' mnt') : ''); e.parentNode.classList.toggle('on', !!k.tidur); });
+  if (lirikBuka) tandaiLirik(k.waktu);
   // penanda lagu yang sedang diputar di daftar
   document.querySelectorAll('#konten .baris[data-k]').forEach(b => b.classList.toggle('aktif', b.dataset.k === t.kunci));
 }

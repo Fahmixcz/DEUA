@@ -164,6 +164,26 @@ body.memutar .baris.aktif .j::before { animation: eq 1.05s ease-in-out infinite;
 
 #toast { position: fixed; left: 50%; bottom: calc(var(--nav) + var(--aman-bawah) + 100px); transform: translate(-50%, 20px); background: rgba(244, 244, 246, .96); color: #09090b; padding: 11px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: .25s; z-index: 60; max-width: 86vw; text-align: center; box-shadow: var(--bayang); }
 #toast.tampil { opacity: 1; transform: translate(-50%, 0); }
+/* ---- lirik sinkron ---- */
+.penuh .tengah { min-height: 0; }
+.lirik-box { display: none; }
+.penuh.lirik .sampul { display: none; }
+.penuh.lirik .tengah { justify-content: flex-start; }
+.penuh.lirik .baris-judul { order: -1; margin: 10px 0 8px; }
+.penuh.lirik .lirik-box { display: block; flex: 1; min-height: 0; position: relative; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 9%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 9%, #000 86%, transparent); }
+.lirik-box::-webkit-scrollbar { display: none; }
+.lr-isi { padding: 36% 2px 40%; }
+.lr { display: block; width: 100%; text-align: left; font: inherit; font-size: 25px; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; padding: 9px 0; margin: 0;
+  color: rgba(255, 255, 255, .34); background: none; border: 0; cursor: pointer; transform-origin: left center; transition: color .35s, transform .35s, opacity .35s; -webkit-tap-highlight-color: transparent; }
+.lr.lalu { color: rgba(255, 255, 255, .5); }
+.lr.on { color: #fff; transform: scale(1.04); text-shadow: 0 0 28px color-mix(in srgb, var(--w1) 60%, transparent); }
+.lr:focus-visible { outline: 2px solid var(--aksen); outline-offset: 2px; border-radius: 8px; }
+.lr-isi.polos { padding: 10px 2px 40px; }
+.lr-isi.polos .lr { font-size: 18px; font-weight: 600; color: rgba(255, 255, 255, .85); cursor: default; padding: 5px 0; }
+.lr-info { display: grid; place-content: center; gap: 12px; justify-items: center; height: 100%; text-align: center; color: var(--redup); padding: 0 12px; }
+.lr-sumber { font-size: 11.5px; color: var(--redup); text-align: center; padding: 0 0 14px; }
+@media (prefers-reduced-motion: reduce) { .lr { transition: none; } .lr.on { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .penuh, #toast, .mini > div { transition: none; animation: none; } body.memutar .baris.aktif .j::before { animation: none; } }
 
 /* ---------------- navigasi bawah: kaca gelap ---------------- */
@@ -277,6 +297,9 @@ h3.sub.besar { font-size: 19px; font-weight: 800; text-transform: none; letter-s
 .ug-sampul { flex: none; width: 108px; height: 108px; border: 1.5px dashed rgba(255, 255, 255, .16); border-radius: 22px; background: var(--kartu); display: grid !important; place-items: center; text-align: center; cursor: pointer; overflow: hidden; font-size: 12px; position: relative; }
 .ug-sampul img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ug-kolom { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.ug-lirik textarea { min-height: 96px; font-size: 13px; line-height: 1.5; }
+.ug-lirik .ug-file { align-self: flex-start; padding: 7px 14px; border-radius: 999px; background: var(--kartu); border: 1px solid var(--garis); font-size: 12.5px; cursor: pointer; color: var(--teks); }
+.ug-lirik .ug-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .ug-lis { display: flex; flex-direction: column; gap: 6px; }
 .ug-judul { font-size: 13px; color: var(--redup); font-weight: 600; }
 .ug-opsi, .ug-setuju { display: flex !important; flex-direction: row !important; align-items: center; gap: 10px; padding: 11px 14px; border: 1px solid var(--garis); border-radius: 18px; background: var(--kartu); color: var(--teks) !important; font-weight: 500 !important; cursor: pointer; }
