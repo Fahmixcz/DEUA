@@ -8,6 +8,7 @@ on:
       - '.github/workflows/windows.yml'
       - 'ios/**'
       - '.github/workflows/ios.yml'
+      - 'deua-music/**'
   pull_request:
     branches: [ main ]
   workflow_dispatch:
