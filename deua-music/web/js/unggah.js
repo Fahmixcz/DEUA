@@ -5,6 +5,7 @@ import * as DB from './db.js';
 import { S } from './state.js';
 
 const BATAS_AUDIO = 15 * 1024 * 1024;
+const BATAS_LIRIK = 20000;
 const BATAS_GAMBAR = 12 * 1024 * 1024;   // sebelum dikecilkan
 const TIPE = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/opus', wav: 'audio/wav', flac: 'audio/flac', webm: 'audio/webm' };
 const LISENSI = [
@@ -13,7 +14,7 @@ const LISENSI = [
   ['cc', 'Berlisensi Creative Commons / bebas hak cipta', 'Creative Commons']
 ];
 
-const baru = () => ({ audio: null, durasi: 0, judul: '', artis: '', sampul: null, sampulUrl: '', lisensi: '', ket: '', setuju: false, galat: '', kerja: false, persen: 0, tahap: '' });
+const baru = () => ({ audio: null, durasi: 0, judul: '', artis: '', sampul: null, sampulUrl: '', lirik: '', lisensi: '', ket: '', setuju: false, galat: '', kerja: false, persen: 0, tahap: '' });
 let F = baru(), host = null, urlPratinjau = '';
 
 const ekstensi = nama => { const m = /\.([a-z0-9]{2,5})$/i.exec(nama || ''); return m ? m[1].toLowerCase() : ''; };
@@ -54,7 +55,7 @@ function kecilkanGambar(berkas) {
 
 export function renderUnggah(el) { host = el; tulis(el); }
 const gambar = () => { if (host && host.isConnected && S.view === 'unggah') tulis(host); };
-const siap = () => !!(F.audio && F.judul.trim() && F.artis.trim() && F.lisensi && F.setuju && !F.kerja);
+const siap = () => !!(F.lirik.length <= BATAS_LIRIK && F.audio && F.judul.trim() && F.artis.trim() && F.lisensi && F.setuju && !F.kerja);
 
 function tulis(el) {
   const l = LISENSI.map(x => '<label class="ug-opsi' + (F.lisensi === x[0] ? ' on' : '') + '"><input type="radio" name="lis" value="' + x[0] + '"' + (F.lisensi === x[0] ? ' checked' : '') + (F.kerja ? ' disabled' : '') + '><span>' + x[1] + '</span></label>').join('');
@@ -67,6 +68,9 @@ function tulis(el) {
       (F.sampulUrl ? '<img src="' + esc(F.sampulUrl) + '" alt="Sampul">' : '<span>+ Sampul<br>(opsional)</span>') + '</label>' +
     '<div class="ug-kolom"><label>Judul<input id="ugJudul" maxlength="120" autocomplete="off" value="' + esc(F.judul) + '"' + dis + '></label>' +
     '<label>Artis / pencipta<input id="ugArtis" maxlength="120" autocomplete="off" value="' + esc(F.artis) + '"' + dis + '></label></div></div>' +
+    '<div class="ug-lirik"><label>Lirik (opsional)<textarea id="ugLirik" rows="4" placeholder="Tempel lirik. Format LRC ([00:12.50] baris) akan tampil menyala mengikuti lagu; teks biasa tampil tanpa sinkron." ' + dis.trim() + '>' + esc(F.lirik) + '</textarea></label>' +
+      '<label class="ug-file">Atau pilih file .lrc / .txt<input id="ugLrc" type="file" accept=".lrc,.txt,text/plain"' + dis + '></label>' +
+      (F.lirik.length > BATAS_LIRIK ? '<div class="galat">Lirik terlalu panjang (maks 20.000 karakter).</div>' : '') + '</div>' +
     '<div class="ug-lis"><div class="ug-judul">Status hak cipta</div>' + l +
       (F.lisensi === 'cc' ? '<label>Jenis lisensi (opsional)<input id="ugKet" maxlength="40" autocomplete="off" placeholder="mis. CC BY 4.0" value="' + esc(F.ket) + '"' + dis + '></label>' : '') + '</div>' +
     '<label class="ug-setuju"><input id="ugSetuju" type="checkbox"' + (F.setuju ? ' checked' : '') + dis + '><span>Saya menyatakan lagu ini adalah karya saya sendiri, karya teman kelas yang sudah mengizinkan, atau berlisensi bebas (Creative Commons) sehingga boleh dibagikan. Saya bertanggung jawab atas unggahan ini.</span></label>' +
@@ -82,6 +86,13 @@ function ikat(el) {
   const segar = () => { const b = q('#ugKirim'); if (b) b.disabled = !siap(); };
   q('#ugJudul').oninput = e => { F.judul = e.target.value; segar(); };
   q('#ugArtis').oninput = e => { F.artis = e.target.value; segar(); };
+  q('#ugLirik').oninput = e => { F.lirik = e.target.value; segar(); };
+  q('#ugLrc').onchange = async e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (f.size > 200 * 1024) { F.galat = 'File lirik terlalu besar (maks 200 KB).'; tulis(el); return; }
+    try { F.lirik = (await f.text()).replace(/^\uFEFF/, '').slice(0, BATAS_LIRIK + 1); F.galat = ''; } catch (er) { F.galat = 'File lirik tidak bisa dibaca.'; }
+    tulis(el);
+  };
   const ket = q('#ugKet'); if (ket) ket.oninput = e => { F.ket = e.target.value; };
   q('#ugSetuju').onchange = e => { F.setuju = e.target.checked; segar(); };
   el.querySelectorAll('input[name=lis]').forEach(r => r.onchange = () => { F.lisensi = r.value; tulis(el); });
@@ -131,7 +142,7 @@ async function kirim() {
       diunggah.push(['sampul', jalurSampul]);
     }
     F.persen = 1; F.tahap = 'Menyimpan…'; gambar();
-    await DB.simpanUnggahan({ idSumber: id, judul: F.judul.trim(), artis: F.artis.trim(), durasi: F.durasi, lisensi: lisensi, jalurAudio: jalurAudio, jalurSampul: jalurSampul });
+    await DB.simpanUnggahan({ idSumber: id, judul: F.judul.trim(), artis: F.artis.trim(), durasi: F.durasi, lisensi: lisensi, jalurAudio: jalurAudio, jalurSampul: jalurSampul, lirik: F.lirik.trim() });
     if (urlPratinjau) { URL.revokeObjectURL(urlPratinjau); urlPratinjau = ''; }
     F = baru();
     kabarKecil('Lagu berhasil diunggah');

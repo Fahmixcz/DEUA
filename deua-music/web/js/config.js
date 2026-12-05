@@ -2,8 +2,8 @@
 // Semua nilai ini boleh publik: kunci "anon/publishable" Supabase memang dirancang terlihat di browser,
 // keamanan data dijaga aturan RLS di database.
 export const CONFIG = {
-  SUPABASE_URL: '',            // contoh: https://abcdxyz.supabase.co
-  SUPABASE_KEY: '',            // anon key atau publishable key
+  SUPABASE_URL: 'https://ycdgztcstdzjpuhwewxt.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_wZ8aN8cIRa6g-lKPDSg4tw_zZKIXF8T',   // kunci publishable (publik)
   JAMENDO_CLIENT_ID: '',       // dari https://devportal.jamendo.com
   AUDIUS_APP_NAME: 'DeuaMusic',
   DEUA_URL: ''                 // alamat web app Deua (.../exec), tujuan tombol "Buka lewat Deua"

@@ -37,7 +37,7 @@ function trackDariLagu(b) {
   // Jamendo: alamat audio diambil saat diputar (resolusiUrl)
   const kunci = sumber + ':' + id;
   cacheId[kunci] = b.id;
-  return { kunci: kunci, sumber: sumber, idSumber: id, judul: b.judul, artis: b.artis_nama || 'Tidak diketahui', durasi: b.durasi_detik || 0, cover: b.cover || '', url: url, lisensi: b.lisensi || '', laguId: b.id };
+  return { kunci: kunci, sumber: sumber, idSumber: id, judul: b.judul, artis: b.artis_nama || 'Tidak diketahui', durasi: b.durasi_detik || 0, cover: b.cover || '', url: url, lisensi: b.lisensi || '', laguId: b.id, lirikLrc: b.lirik_lrc || '' };
 }
 
 // Cari id lagu di tabel lagu; kalau belum ada, catat dulu.
@@ -239,7 +239,7 @@ export async function simpanUnggahan(m) {
       badan: {
         judul: m.judul, artis_nama: m.artis, durasi_detik: m.durasi || null, sumber: 'deua', id_sumber: m.idSumber,
         url_audio: m.jalurAudio, cover: m.jalurSampul ? urlPublik('sampul', m.jalurSampul) : null, lisensi: m.lisensi,
-        lisensi_dikonfirmasi: true, pengunggah_id: s.pengguna.id
+        lisensi_dikonfirmasi: true, pengunggah_id: s.pengguna.id, lirik_lrc: m.lirik || null
       }
     });
     return trackDariLagu(b[0]);
