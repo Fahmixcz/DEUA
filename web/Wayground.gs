@@ -10,7 +10,7 @@
 const WG_SHEET_KUIS = 'WG_Kuis';       // kode | guruAbsen | json
 const WG_SHEET_MAIN = 'WG_Main';       // id | kode | absen | mode | status | json
 const WG_SHEET_PROFIL = 'WG_Profil';   // absen | json
-const WG_AVATAR = ['rubah', 'kucing', 'panda', 'kelinci', 'beruang', 'singa', 'katak', 'burung', 'robot', 'alien', 'naga', 'babi'];   // id maskot; gambarnya vektor di Index.html
+const WG_AVATAR = ['🦊', '🐼', '🐯', '🐸', '🦁', '🐵', '🐧', '🦄', '🐙', '🐳', '🦉', '🐲', '🤖', '👾', '🚀', '⚽'];
 const WG_BINGKAI = [
   { id: 'frame-none', nama: 'Polos', ket: 'Tanpa bingkai', harga: 0 },
   { id: 'frame-gold', nama: 'Emas', ket: 'Bingkai emas klasik', harga: 300 },
@@ -70,19 +70,19 @@ function wgNormJawab_(t) { return String(t || '').toLowerCase().replace(/\s+/g, 
 // ---------------------------------------------------------------------
 // Penyimpanan: kuis
 // ---------------------------------------------------------------------
-function wgKuisSemua_() {
+function wgKuisSemua_(semua) {
   const sh = wgSheet_(WG_SHEET_KUIS, ['kode', 'guruAbsen', 'json']);
   const out = [];
   wgSemuaBaris_(sh, 3).forEach((r, i) => {
     const q = wgParse_(r[2]);
-    if (q) { q.kode = String(r[0]); q.guruAbsen = Number(r[1]); q._baris = i + 2; out.push(q); }
+    if (q) { q.kode = String(r[0]); q.guruAbsen = Number(r[1]); q._baris = i + 2; if (semua || !q.arsip) out.push(q); }
   });
   return out;
 }
 
-function wgKuisCari_(kode) {
+function wgKuisCari_(kode, semua) {
   kode = String(kode || '').trim();
-  return wgKuisSemua_().find(q => q.kode === kode) || null;
+  return wgKuisSemua_(semua).find(q => q.kode === kode) || null;
 }
 
 function wgKuisSimpan_(q) {
@@ -102,7 +102,7 @@ function wgKuisSimpan_(q) {
 
 function wgKodeBaru_() {
   const ada = {};
-  wgKuisSemua_().forEach(q => { ada[q.kode] = true; });
+  wgKuisSemua_(true).forEach(q => { ada[q.kode] = true; });   // kode kuis di Riwayat tetap dihitung agar tidak bentrok
   for (let i = 0; i < 200; i++) {
     const k = String(Math.floor(100000 + Math.random() * 900000));
     if (!ada[k]) return k;
@@ -167,7 +167,6 @@ function wgProfilBaca_(absen) {
     if (Number(rows[i][0]) === Number(absen)) {
       const p = Object.assign(wgProfilBaru_(), wgParse_(rows[i][1]) || {});
       p._baris = i + 2;
-      if (WG_AVATAR.indexOf(p.avatar) < 0) p.avatar = WG_AVATAR[0];
       return p;
     }
   }
@@ -176,7 +175,7 @@ function wgProfilBaca_(absen) {
 
 function wgProfilPeta_() {
   const rows = wgSemuaBaris_(wgSheet_(WG_SHEET_PROFIL, ['absen', 'json']), 2), peta = {};
-  rows.forEach(r => { const p = Object.assign(wgProfilBaru_(), wgParse_(r[1]) || {}); if (WG_AVATAR.indexOf(p.avatar) < 0) p.avatar = WG_AVATAR[0]; peta[Number(r[0])] = p; });
+  rows.forEach(r => { peta[Number(r[0])] = Object.assign(wgProfilBaru_(), wgParse_(r[1]) || {}); });
   return peta;
 }
 
@@ -223,7 +222,8 @@ function wgBerandaSiswa_(token) {
     const p = wgProfilBaca_(akun.absen);
     const main = wgMainSemua_(m => m.absen === akun.absen);
     const kuis = wgKuisSemua_();
-    const terbuka = kuis.filter(q => q.buka && !wgBerakhir_(q)).sort((a, b) => (b.dibuat || 0) - (a.dibuat || 0))
+    const terbuka = kuis.filter(q => q.buka && !wgBerakhir_(q) && q.akses !== 'kode')   // akses 'kode' tidak tampil di daftar, siswa masuk lewat kode
+      .sort((a, b) => (b.dibuat || 0) - (a.dibuat || 0))
       .map(q => wgInfoKuis_(q, akun.absen, main));
     const g = main.filter(a => a.status === 'main').sort((x, y) => (y.mulai || 0) - (x.mulai || 0))[0];
     let lanjut = null;
@@ -579,7 +579,7 @@ function waygroundBerandaGuruDariBeranda_(akun) {
       const sel = {};
       main.forEach(a => { if (a.kode === q.kode && a.status === 'selesai') sel[a.absen] = true; });
       return {
-        kode: q.kode, judul: q.judul, jumlahSoal: q.soal.length, waktu: q.waktu, peserta: Object.keys(sel).length,
+        kode: q.kode, judul: q.judul, jumlahSoal: q.soal.length, waktu: q.waktu, peserta: Object.keys(sel).length, akses: q.akses === 'kode' ? 'kode' : 'terbuka',
         buka: !!q.buka, tenggat: q.tenggat || 0, berakhir: wgBerakhir_(q), percobaan: q.percobaan || 0
       };
     })
@@ -629,7 +629,7 @@ function wgRapikanKuis_(data) {
   }
   return {
     judul: judul, deskripsi: teks_(data.deskripsi, 200), waktu: waktu, acak: !!data.acak, powerup: !!data.powerup, papan: !!data.papan,
-    tenggat: tenggat, percobaan: percobaan, soal: soal
+    tenggat: tenggat, percobaan: percobaan, akses: data.akses === 'kode' ? 'kode' : 'terbuka', soal: soal
   };
 }
 
@@ -657,7 +657,7 @@ function waygroundDetailGAS(token, kode) {
     const jumlahHasil = wgMainSemua_(m => m.kode === q.kode && m.status === 'selesai').length;
     return {
       success: true, kode: q.kode, judul: q.judul, deskripsi: q.deskripsi || '', waktu: q.waktu, acak: !!q.acak, powerup: !!q.powerup, papan: !!q.papan,
-      tenggat: q.tenggat || 0, percobaan: q.percobaan || 0, jumlahHasil: jumlahHasil, soal: q.soal
+      tenggat: q.tenggat || 0, percobaan: q.percobaan || 0, akses: q.akses === 'kode' ? 'kode' : 'terbuka', jumlahHasil: jumlahHasil, soal: q.soal
     };
   }, false);
 }
@@ -696,10 +696,46 @@ function waygroundBukaTutupGAS(token, kode, buka) {
   }, true);
 }
 
+// Hapus = pindah ke Riwayat. Kuis dan SEMUA hasil siswa tetap tersimpan sampai guru menghapus permanen dari Riwayat.
 function waygroundHapusGAS(token, kode) {
   return wgGuru_(token, akun => {
     const q = wgKuisGuru_(akun, kode);
     if (!q) return wgGagal_('Kuis tidak ditemukan.');
+    q.arsip = Date.now(); q.buka = false;
+    wgKuisSimpan_(q);
+    return { success: true };
+  }, true);
+}
+
+function wgKuisArsip_(akun, kode) {
+  const q = wgKuisCari_(String(kode || '').replace(/\D/g, ''), true);
+  return q && q.guruAbsen === akun.absen && q.arsip ? q : null;
+}
+
+function waygroundRiwayatGAS(token) {
+  return wgGuru_(token, akun => {
+    const hitung = {};
+    wgMainSemua_(m => m.status === 'selesai').forEach(a => { hitung[a.kode] = (hitung[a.kode] || 0) + 1; });
+    const daftar = wgKuisSemua_(true).filter(q => q.guruAbsen === akun.absen && q.arsip).sort((a, b) => b.arsip - a.arsip)
+      .map(q => ({ kode: q.kode, judul: q.judul, jumlahSoal: q.soal.length, hasil: hitung[q.kode] || 0, arsip: q.arsip }));
+    return { success: true, kuis: daftar };
+  }, false);
+}
+
+function waygroundPulihkanGAS(token, kode) {
+  return wgGuru_(token, akun => {
+    const q = wgKuisArsip_(akun, kode);
+    if (!q) return wgGagal_('Kuis tidak ada di Riwayat.');
+    q.arsip = 0;   // tetap tertutup; guru membukanya sendiri
+    wgKuisSimpan_(q);
+    return { success: true };
+  }, true);
+}
+
+function waygroundHapusPermanenGAS(token, kode) {
+  return wgGuru_(token, akun => {
+    const q = wgKuisArsip_(akun, kode);
+    if (!q) return wgGagal_('Hanya kuis di Riwayat yang bisa dihapus permanen.');
     wgSheet_(WG_SHEET_KUIS, ['kode', 'guruAbsen', 'json']).deleteRow(q._baris);
     wgMainHapusKode_(q.kode);
     return { success: true };
@@ -781,4 +817,126 @@ function waygroundAnalitikGAS(token, kode) {
       belum: siswa.filter(s => !sudah[s.absen]).map(s => ({ absen: s.absen, nama: s.nama }))
     };
   }, false);
+}
+
+// =====================================================================
+// MUSIK LATAR WAYGROUND
+// Diunggah Ketua Kelas / guru, diputar untuk semua pengguna Wayground (bisa dimute di perangkat masing-masing).
+// File audio disimpan sebagai base64 di sheet WG_Musik: B2 = info (JSON), B3 dst = potongan 45.000 karakter per sel.
+// =====================================================================
+const WG_SHEET_MUSIK = 'WG_Musik';
+const WG_MUSIK_POTONG = 45000;      // batas isi 1 sel Spreadsheet = 50.000 karakter
+const WG_MUSIK_PER_PANGGIL = 8;     // sel per panggilan unggah (8 x 45.000 = 360.000 karakter)
+const WG_MUSIK_BACA = 16;           // sel per panggilan unduh
+const WG_MUSIK_MAKS = 4500000;      // maks karakter base64 (sekitar 3,3 MB file)
+const WG_MUSIK_MIME = ['audio/mpeg', 'audio/mp3', 'audio/mp4', 'audio/aac', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/webm', 'audio/x-m4a'];
+
+function wgMusikSheet_() { return wgSheet_(WG_SHEET_MUSIK, ['Kunci', 'Data']); }
+
+function wgMusikInfo_() {
+  const sh = getSS().getSheetByName(WG_SHEET_MUSIK);
+  if (!sh || sh.getLastRow() < 2) return { ada: false };
+  const m = wgParse_(String(sh.getRange(2, 2).getValue() || ''));
+  if (!m || !m.ada) return { ada: false };
+  const baris = Math.ceil(m.panjang / WG_MUSIK_POTONG);
+  return { ada: true, nama: m.nama, mime: m.mime, panjang: m.panjang, versi: m.versi, bagian: Math.ceil(baris / WG_MUSIK_BACA) };
+}
+
+function wgMusikAkun_(token) {
+  const akun = akunDariToken_(token);
+  if (!akun) return { galat: { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' } };
+  if (akun.tamu || (!akun.guru && akun.absen > BATAS_SISWA)) return { galat: wgGagal_('Wayground khusus siswa dan guru.') };
+  return { akun: akun };
+}
+
+function wgMusikAdmin_(token) {
+  const cek = wgMusikAkun_(token);
+  if (cek.galat) return cek;
+  if (!ketuaAtauGuru_(cek.akun)) return { galat: wgGagal_('Hanya Ketua Kelas atau guru yang bisa mengatur musik.') };
+  return cek;
+}
+
+// semua pengguna Wayground: info musik saat ini
+function waygroundMusikInfoGAS(token) {
+  const cek = wgMusikAkun_(token);
+  if (cek.galat) return cek.galat;
+  return { success: true, info: wgMusikInfo_() };
+}
+
+// semua pengguna Wayground: unduh musik per bagian (data base64)
+function waygroundMusikBagianGAS(token, i) {
+  const cek = wgMusikAkun_(token);
+  if (cek.galat) return cek.galat;
+  const info = wgMusikInfo_();
+  if (!info.ada) return wgGagal_('Belum ada musik.');
+  i = Math.max(0, Math.floor(Number(i) || 0));
+  if (i >= info.bagian) return wgGagal_('Bagian musik tidak ada.');
+  const sh = getSS().getSheetByName(WG_SHEET_MUSIK);
+  const semuaBaris = Math.ceil(info.panjang / WG_MUSIK_POTONG);
+  const mulai = i * WG_MUSIK_BACA;
+  const n = Math.min(WG_MUSIK_BACA, semuaBaris - mulai);
+  const data = sh.getRange(3 + mulai, 2, n, 1).getValues().map(r => String(r[0])).join('');
+  return { success: true, data: data, total: info.bagian, versi: info.versi };
+}
+
+// admin: unggah satu bagian (bagian 0 = mulai baru; musik lama dimatikan sementara)
+function waygroundMusikUnggahGAS(token, indeks, data, panjang) {
+  return denganKunci_(() => {
+    const cek = wgMusikAdmin_(token);
+    if (cek.galat) return cek.galat;
+    indeks = Number(indeks); panjang = Number(panjang);
+    data = String(data || '');
+    if (!(indeks >= 0) || indeks !== Math.floor(indeks)) return wgGagal_('Nomor bagian tidak valid.');
+    if (!(panjang > 0 && panjang <= WG_MUSIK_MAKS)) return wgGagal_('Ukuran musik terlalu besar (maksimal sekitar 3 MB).');
+    if (!data || data.length > WG_MUSIK_POTONG * WG_MUSIK_PER_PANGGIL || !/^[A-Za-z0-9+\/]+=*$/.test(data)) return wgGagal_('Data musik tidak valid.');
+    if (indeks * WG_MUSIK_POTONG * WG_MUSIK_PER_PANGGIL + data.length > panjang) return wgGagal_('Ukuran data tidak cocok.');
+    const sh = wgMusikSheet_();
+    pastikanUkuran_(sh, 2, 2);
+    if (indeks === 0) sh.getRange(2, 1, 1, 2).setValues([['info', JSON.stringify({ ada: false })]]);
+    const potong = [];
+    for (let p = 0; p < data.length; p += WG_MUSIK_POTONG) potong.push([data.slice(p, p + WG_MUSIK_POTONG)]);
+    const mulai = 3 + indeks * WG_MUSIK_PER_PANGGIL;
+    pastikanUkuran_(sh, mulai + potong.length - 1, 2);
+    const rg = sh.getRange(mulai, 2, potong.length, 1);
+    rg.setNumberFormat('@');
+    rg.setValues(potong);
+    return { success: true };
+  });
+}
+
+// admin: semua bagian sudah terkirim -> aktifkan musik
+function waygroundMusikSelesaiGAS(token, nama, mime, panjang) {
+  return denganKunci_(() => {
+    const cek = wgMusikAdmin_(token);
+    if (cek.galat) return cek.galat;
+    panjang = Number(panjang);
+    mime = String(mime || '').toLowerCase();
+    if (WG_MUSIK_MIME.indexOf(mime) < 0) return wgGagal_('Format musik tidak didukung. Pakai MP3, M4A, OGG, atau WAV.');
+    if (!(panjang > 0 && panjang <= WG_MUSIK_MAKS)) return wgGagal_('Ukuran musik tidak valid.');
+    const sh = wgMusikSheet_();
+    const baris = Math.ceil(panjang / WG_MUSIK_POTONG);
+    pastikanUkuran_(sh, 2 + baris, 2);
+    if (!String(sh.getRange(2 + baris, 2).getValue() || '')) return wgGagal_('Unggahan belum lengkap, coba lagi.');
+    const m = { ada: true, nama: teks_(nama, 80) || 'Musik Wayground', mime: mime, panjang: panjang, versi: Date.now() };
+    sh.getRange(2, 1, 1, 2).setValues([['info', JSON.stringify(m)]]);
+    const akhir = sh.getLastRow();
+    if (akhir > 2 + baris) sh.getRange(3 + baris, 1, akhir - 2 - baris, 2).clearContent();   // sisa musik lama
+    addLog_(cek.akun.nama, 'Musik Wayground', 'Mengunggah musik: ' + m.nama);
+    return { success: true, info: wgMusikInfo_() };
+  });
+}
+
+// admin: hapus musik
+function waygroundMusikHapusGAS(token) {
+  return denganKunci_(() => {
+    const cek = wgMusikAdmin_(token);
+    if (cek.galat) return cek.galat;
+    const sh = wgMusikSheet_();
+    pastikanUkuran_(sh, 2, 2);
+    sh.getRange(2, 1, 1, 2).setValues([['info', JSON.stringify({ ada: false })]]);
+    const akhir = sh.getLastRow();
+    if (akhir > 2) sh.getRange(3, 1, akhir - 2, 2).clearContent();
+    addLog_(cek.akun.nama, 'Musik Wayground', 'Musik dihapus');
+    return { success: true, info: { ada: false } };
+  });
 }

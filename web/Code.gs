@@ -15,48 +15,7 @@ const SHEET_NAMES = {
   LOG: 'Log_Aktivitas'
 };
 
-const DEFAULT_SISWA = [
-  { absen: 1, id: '3110061334', nama: 'AMANINA RAZITARAHMA AUNI', jabatan: 'Wakil Ketua Kelas (Wakil Presiden)', password: 'amaninadkv2' },
-  { absen: 2, id: '0106277177', nama: 'ANANDA FADHIL MULYONO', jabatan: 'Anggota Kelas', password: 'anandadkv2' },
-  { absen: 3, id: '0101756397', nama: 'ARDIS ARAFFA RAHADI', jabatan: 'Anggota Kelas', password: 'ahayy' },
-  { absen: 4, id: '0119631499', nama: 'ARSYILA EVELINA', jabatan: 'Anggota Kelas', password: 'arsyiladkv2' },
-  { absen: 5, id: '0106063810', nama: 'CALISTA MAHARANI PUTRI', jabatan: 'Anggota Kelas', password: 'calistadkv2' },
-  { absen: 6, id: '0116128757', nama: 'DEDEH HUJAIMAH', jabatan: 'Anggota Kelas', password: 'dedehdkv2' },
-  { absen: 7, id: '0107803094', nama: 'DESTIANA ERISTA RIANI', jabatan: 'Menteri Sekretaris', password: 'destianadkv2' },
-  { absen: 8, id: '0105855963', nama: 'FIORENZA NABILA PUTRI', jabatan: 'Menteri Kreatif', password: 'fiorenzadkv2' },
-  { absen: 9, id: '0114312884', nama: 'FIRZY AKMAL FAREZI SYACH', jabatan: 'Anggota Kelas', password: 'firzydkv2' },
-  { absen: 10, id: '3102858974', nama: 'FRITZHA UNO DESTREZIA', jabatan: 'Anggota Kelas', password: 'fritzhadkv2' },
-  { absen: 11, id: '0102222178', nama: 'GLADYS SEISHA FRANAYA', jabatan: 'Anggota Kelas', password: 'gladysdkv2' },
-  { absen: 12, id: '0117761761', nama: 'IRSYAD FADHILAH DZULFIQAR', jabatan: 'Menteri Keagamaan', password: 'irsyaddkv2' },
-  { absen: 13, id: '0101464944', nama: 'JUANITA MUSTAUDA ASYIFA', jabatan: 'Menteri Kebersihan', password: 'juanitadkv2' },
-  { absen: 14, id: '0105898091', nama: 'KHALILA ANINDYA AISHA', jabatan: 'Anggota Kelas', password: 'khaliladkv2' },
-  { absen: 15, id: '0118560798', nama: 'KINANTI AFLAH SAFFANAH', jabatan: 'Menteri Kesehatan', password: 'kinantidkv2' },
-  { absen: 16, id: '0106098840', nama: 'KYLA ANINDYA HILMANSYAH', jabatan: 'Menteri Kesehatan', password: 'kyladkv2' },
-  { absen: 17, id: '0102231467', nama: 'LOUISE KEVIN ROMANSYAH', jabatan: 'Menteri Sekretaris', password: 'louisedkv2' },
-  { absen: 18, id: '0118316483', nama: 'MOH. PAHRI DARMAWAN', jabatan: 'Anggota Kelas', password: 'pahridkv2' },
-  { absen: 19, id: '0114376654', nama: 'MUHAMMAD AQIL FARIS', jabatan: 'Anggota Kelas', password: 'aqildkv2' },
-  { absen: 20, id: '0115593561', nama: 'MUHAMMAD ARIFIN', jabatan: 'Anggota Kelas', password: 'arifindkv2' },
-  { absen: 21, id: '3106587720', nama: 'MUHAMMAD FAHMI RADITYHA', jabatan: 'Ketua Kelas (Presiden)', password: 'fahmisaha' },
-  { absen: 22, id: '0104086174', nama: 'MUHAMMAD FAKHRI DZAKWAN', jabatan: 'Anggota Kelas', password: 'fakhridkv2' },
-  { absen: 23, id: '0132964299', nama: 'MUHAMMAD NIZAM ABQARY', jabatan: 'Menteri Kebersihan', password: 'nizamdkv2' },
-  { absen: 24, id: '0101573067', nama: 'NASMAH BALQIS NURAZIZAH', jabatan: 'Anggota Kelas', password: 'nasmahdkv2' },
-  { absen: 25, id: '0107029243', nama: 'NIKEISHA FAUZIYAH SALSABILA', jabatan: 'Anggota Kelas', password: 'nikeishadkv2' },
-  { absen: 26, id: '0107627565', nama: 'PUTRI AL ZAHIRA', jabatan: 'Menteri Bendahara', password: 'putri aldkv2' },
-  { absen: 27, id: '0113001805', nama: 'PUTRI DWI PITALOKA', jabatan: 'Anggota Kelas', password: 'putri dwidkv2' },
-  { absen: 28, id: '0103789253', nama: 'RATIH TANIA DEWI', jabatan: 'Anggota Kelas', password: 'ratihdkv2' },
-  { absen: 29, id: '0107223576', nama: 'RAYHAN MUHAMMAD IQBAL', jabatan: 'Menteri Keamanan', password: 'rayhandkv2' },
-  { absen: 30, id: '0091285091', nama: 'REPIN AOLIA', jabatan: 'Menteri Kreatif', password: 'repindkv2' },
-  { absen: 31, id: '0094262309', nama: 'REZTY RAHMAWATI', jabatan: 'Anggota Kelas', password: 'reztydkv2' },
-  { absen: 32, id: '0107718770', nama: 'RIFA NUR AENI', jabatan: 'Anggota Kelas', password: 'rifa nurdkv2' },
-  { absen: 33, id: '0116818078', nama: 'RIFA TALLITA RIZKI MULYADI', jabatan: 'Anggota Kelas', password: 'rifa tallitadkv2' },
-  { absen: 34, id: '0113510946', nama: 'RIVA RATNA SARI', jabatan: 'Anggota Kelas', password: 'rivadkv2' },
-  { absen: 35, id: '0105402184', nama: 'SHERIN TREVIA AYUDIANI', jabatan: 'Menteri Bendahara', password: 'sherindkv2' },
-  { absen: 36, id: '3119360454', nama: "SITI A'IDAH AN-NAFI'AH", jabatan: 'Anggota Kelas', password: 'siti aidahdkv2' },
-  { absen: 37, id: '0101691670', nama: 'SOFIA DWI RESTIKA', jabatan: 'Anggota Kelas', password: 'sofiadkv2' },
-  { absen: 38, id: '0109290153', nama: 'SYABIL KIANDRA RAMADHAN', jabatan: 'Anggota Kelas', password: '80910' },
-  { absen: 39, id: '0108752618', nama: 'ZAVIERA PUTRI DHARMA', jabatan: 'Anggota Kelas', password: 'zavieradkv2' },
-  { absen: 40, id: '3100228124', nama: 'ZULDAN SUGIANTO', jabatan: 'Menteri Keamanan', password: 'zuldandkv2' }
-];
+// DEFAULT_SISWA (NISN & sandi) ada di file terpisah DataSiswa.gs, yang TIDAK boleh masuk GitHub.
 
 function doGet(e) {
   const page = String((e && e.parameter && e.parameter.page) || '').toLowerCase();
@@ -79,7 +38,7 @@ function doGet(e) {
 // Kalau yang diubah hanya Code.gs / Sosial.gs (Index.html tetap), naikkan VERSI_KODE di bawah
 // supaya pengunjung yang sedang membuka website tetap diminta memuat ulang.
 // =====================================================================
-const VERSI_KODE = '1';
+const VERSI_KODE = '2';
 function appVersi_(segar) {
   const cache = CacheService.getScriptCache();
   if (!segar) {
@@ -2042,6 +2001,17 @@ function stempelPenulis_(daftar, jsonLama, akun) {
 
 function saveBatchGAS(token, perubahan, logs) {
   return denganKunci_(() => {
+    // Jalur cepat: hanya menulis baris yang berubah. Kalau kasusnya tidak sederhana (hapus, seed,
+    // jumlah potongan berubah, dll) langsung memakai logika lama di bawah, hasilnya sama persis.
+    let cepat = null;
+    try { cepat = simpanBatchCepat_(token, perubahan, logs); } catch (e) { cepat = null; }
+    if (cepat) return cepat;
+    return saveBatchLamaInti_(token, perubahan, logs);
+  });
+}
+
+function saveBatchLamaInti_(token, perubahan, logs) {
+  return (() => {
     const akun = akunDariToken_(token);
     if (!akun) return { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' };
     const izin = bacaIzin_();
@@ -2076,9 +2046,112 @@ function saveBatchGAS(token, perubahan, logs) {
     });
 
     if (berubah) { tulisBerkas_(peta); tulisVersi_(versi); }
-    (akun.tamu ? [] : (logs || [])).slice(0, 30).forEach(l => addLog_(akun.nama, teks_(l && l.action, 60), teks_(l && l.detail, 200)));
+    addLogBanyak_(akun.nama, akun.tamu ? [] : (logs || []));
     return { success: true, ditolak: ditolak };
+  })();
+}
+
+// Beberapa log sekaligus dalam satu penulisan (isi dan format sama dengan addLog_)
+function addLogBanyak_(pelaku, daftar) {
+  const list = (daftar || []).slice(0, 30);
+  if (!list.length) return;
+  try {
+    const sheet = ensureSheet_(SHEET_NAMES.LOG, ['Timestamp', 'Pelaku', 'Aksi', 'Detail']);
+    const now = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
+    const aman = v => String(v).replace(/^(?=[=+\-@])/, "'");
+    const baris = list.map(l => [now, aman(pelaku || 'Sistem'), aman(teks_(l && l.action, 60) || ''), aman(teks_(l && l.detail, 200) || '')]);
+    const mulai = sheet.getLastRow() + 1;
+    pastikanUkuran_(sheet, mulai + baris.length - 1, 4);
+    sheet.getRange(mulai, 1, baris.length, 4).setValues(baris);
+  } catch (e) {}
+}
+
+// Jalur cepat simpan: tidak membaca isi seluruh Data_Kelas dan tidak menulis ulang semuanya.
+// Mengembalikan null (tanpa menulis apa pun) kalau kasusnya perlu logika lama.
+function simpanBatchCepat_(token, perubahan, logs) {
+  const akun = akunDariToken_(token);
+  if (!akun) return null;                                   // sesi habis: ditangani logika lama
+  const daftar = perubahan || [];
+  if (daftar.length > 12) return null;
+  const izin = bacaIzin_();
+  const versi = bacaVersi_();
+  const sh = getSS().getSheetByName(SHEET_DATA);
+  if (!sh) return null;
+
+  const rencana = [], ditolak = [], terpakai = {};
+  for (let i = 0; i < daftar.length; i++) {
+    const c = daftar[i], k = c && c.key;
+    if (KUNCI_SYNC.indexOf(k) < 0) continue;
+    const syarat = IZIN_KUNCI[k] || ['full_admin'];
+    if (!syarat.some(p => punyaIzin_(akun, p, izin))) { ditolak.push(k); continue; }
+    if (c.seed) return null;
+    const perTanggal = KUNCI_TANGGAL.indexOf(k) > -1;
+    if (perTanggal && !(c.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(String(c.tanggal)))) return null;
+    if (c.value === null || c.value === undefined) return null;   // hapus: logika lama
+    const id = k + '|' + (perTanggal ? String(c.tanggal) : '');
+    if (terpakai[id]) return null;
+    terpakai[id] = true;
+    rencana.push({ k: k, id: id, c: c });
+  }
+
+  // Indeks baris (hanya kolom Key, Tanggal, Bagian: tanpa isi yang besar)
+  const akhir = sh.getLastRow();
+  const idx = {};
+  if (akhir >= 2) {
+    const kepala = sh.getRange(2, 1, akhir - 1, 3).getValues();
+    for (let r = 0; r < kepala.length; r++) {
+      if (!kepala[r][0]) return null;                       // ada baris kosong di tengah: biarkan logika lama merapikan
+      const id = String(kepala[r][0]) + '|' + tglStr_(kepala[r][1]);
+      const e = idx[id] || (idx[id] = { baris: [], bagian: [] });
+      e.baris.push(r + 2);
+      e.bagian.push(Number(kepala[r][2]));
+    }
+  }
+
+  const timpa = [], tambah = [];
+  for (let i = 0; i < rencana.length; i++) {
+    const rc = rencana[i], e = idx[rc.id];
+    if (e) {                                                // harus berurutan & utuh
+      for (let j = 0; j < e.baris.length; j++) {
+        if (e.bagian[j] !== j || (j > 0 && e.baris[j] !== e.baris[j - 1] + 1)) return null;
+      }
+    }
+    if (!e || !e.baris.length) {
+      // KUNCI_BERPENULIS baru: tidak ada isi lama
+      if (KUNCI_BERPENULIS.indexOf(rc.k) > -1) stempelPenulis_(rc.c.value, undefined, akun);
+    } else if (KUNCI_BERPENULIS.indexOf(rc.k) > -1) {
+      const lama = sh.getRange(e.baris[0], 4, e.baris.length, 1).getValues().map(x => String(x[0])).join('');
+      stempelPenulis_(rc.c.value, lama, akun);
+    }
+    const teksJson = JSON.stringify(rc.c.value);
+    const n = Math.max(1, Math.ceil(teksJson.length / BAGIAN_MAKS));
+    const potong = [];
+    for (let p = 0, b = 0; b < n; p += BAGIAN_MAKS, b++) potong.push(teksJson.slice(p, p + BAGIAN_MAKS));
+    if (e && e.baris.length) {
+      if (e.baris.length !== n) return null;                // jumlah potongan berubah: logika lama
+      timpa.push({ baris: e.baris[0], potong: potong });
+    } else {
+      const i2 = rc.id.indexOf('|');
+      potong.forEach((t, b) => tambah.push([rc.id.slice(0, i2), rc.id.slice(i2 + 1), b, t]));
+    }
+  }
+
+  // Semua pemeriksaan lolos: baru menulis
+  timpa.forEach(t => {
+    const rg = sh.getRange(t.baris, 4, t.potong.length, 1);
+    rg.setNumberFormat('@').setValues(t.potong.map(x => [x]));
   });
+  if (tambah.length) {
+    const mulai = Math.max(akhir, 1) + 1;
+    pastikanUkuran_(sh, mulai + tambah.length - 1, 4);
+    sh.getRange(mulai, 1, tambah.length, 4).setNumberFormat('@').setValues(tambah);
+  }
+  if (rencana.length) {
+    rencana.forEach(rc => { versi[rc.k] = (Number(versi[rc.k]) || 0) + 1; });
+    tulisVersi_(versi);
+  }
+  addLogBanyak_(akun.nama, akun.tamu ? [] : (logs || []));
+  return { success: true, ditolak: ditolak };
 }
 
 // =====================================================================
@@ -3370,19 +3443,30 @@ function tglSel_(v) {
   return tanggalValid_(s) ? s : '';
 }
 
+// Kolom G "Tema Rahasia": tema yang sudah ditentukan guru. Hanya guru yang pernah menerimanya
+// lewat server; siswa tidak pernah mendapat nilai kolom ini. Kolom disembunyikan di Spreadsheet.
+function pastikanKolomRahasia_(sh) {
+  pastikanUkuran_(sh, 1 + MOTIVASI_JUMLAH, 7);
+  if (String(sh.getRange(1, 7).getValue()) !== 'Tema Rahasia') {
+    sh.getRange(1, 7).setNumberFormat('@').setValue('Tema Rahasia');
+    try { sh.hideColumns(7); } catch (e) {}
+  }
+}
+
 function siapkanSheetMotivasi_() {
-  const sh = ensureSheet_(SHEET_MOTIVASI, ['Absen', 'Nama', 'Tanggal', 'Tema', 'Waktu Acak', 'Diacak Oleh']);
-  pastikanUkuran_(sh, 1 + MOTIVASI_JUMLAH, 6);
+  const sh = ensureSheet_(SHEET_MOTIVASI, ['Absen', 'Nama', 'Tanggal', 'Tema', 'Waktu Acak', 'Diacak Oleh', 'Tema Rahasia']);
+  pastikanKolomRahasia_(sh);
+  try { sh.hideColumns(7); } catch (e) {}
   const nama = {};
   siswaKelas_().forEach(s => { nama[s.absen] = s.nama; });
-  const lama = sh.getLastRow() > 1 ? sh.getRange(2, 1, Math.min(sh.getLastRow() - 1, MOTIVASI_JUMLAH), 6).getValues() : [];
+  const lama = sh.getLastRow() > 1 ? sh.getRange(2, 1, Math.min(sh.getLastRow() - 1, MOTIVASI_JUMLAH), 7).getValues() : [];
   const rows = [];
   for (let a = 1; a <= MOTIVASI_JUMLAH; a++) {
     const r = lama[a - 1];
     const sama = r && Number(r[0]) === a;
-    rows.push([a, nama[a] || (sama ? r[1] : ''), sama ? tglSel_(r[2]) : '', sama ? String(r[3] || '') : '', sama ? String(r[4] || '') : '', sama ? String(r[5] || '') : '']);
+    rows.push([a, nama[a] || (sama ? r[1] : ''), sama ? tglSel_(r[2]) : '', sama ? String(r[3] || '') : '', sama ? String(r[4] || '') : '', sama ? String(r[5] || '') : '', sama ? String(r[6] || '') : '']);
   }
-  sh.getRange(2, 1, MOTIVASI_JUMLAH, 6).setNumberFormat('@').setValues(rows);
+  sh.getRange(2, 1, MOTIVASI_JUMLAH, 7).setNumberFormat('@').setValues(rows);
   return sh;
 }
 
@@ -3390,9 +3474,10 @@ function bacaBarisMotivasi_() {
   const sh = getSS().getSheetByName(SHEET_MOTIVASI);
   const peta = {};
   if (sh && sh.getLastRow() > 1) {
-    sh.getRange(2, 1, Math.min(sh.getLastRow() - 1, MOTIVASI_JUMLAH + 20), 6).getValues().forEach(r => {
+    const kol = Math.min(7, sh.getMaxColumns());
+    sh.getRange(2, 1, Math.min(sh.getLastRow() - 1, MOTIVASI_JUMLAH + 20), kol).getValues().forEach(r => {
       const a = Number(r[0]);
-      if (a >= 1 && a <= MOTIVASI_JUMLAH) peta[a] = { tanggal: tglSel_(r[2]), tema: String(r[3] || '').trim(), waktu: String(r[4] || ''), oleh: String(r[5] || '') };
+      if (a >= 1 && a <= MOTIVASI_JUMLAH) peta[a] = { tanggal: tglSel_(r[2]), tema: String(r[3] || '').trim(), waktu: String(r[4] || ''), oleh: String(r[5] || ''), rahasia: String(r[6] || '').trim() };
     });
   }
   return peta;
@@ -3404,19 +3489,22 @@ function susunMotivasi_(akun) {
   const bawaan = tanggalBawaanMotivasi_(cfg);
   const nama = {};
   siswaKelas_().forEach(s => { nama[s.absen] = s.nama; });
+  const guru = !!(akun && akun.guru);
   const items = [];
   for (let a = 1; a <= MOTIVASI_JUMLAH; a++) {
     const b = baris[a] || {};
-    items.push({
+    const item = {
       absen: a, nama: nama[a] || ('Absen ' + a),
       tanggal: b.tanggal || bawaan[a] || '', manual: !!b.tanggal,
       tema: b.tema || '', waktu: b.waktu || '', oleh: b.oleh || ''
-    });
+    };
+    if (guru) item.rahasia = b.rahasia || '';   // JANGAN dikirim ke siswa/admin siswa
+    items.push(item);
   }
   return {
     success: true, versi: cfg.v, tanggal: tanggalHariIni_(),
     mulai: cfg.mulai, perHari: cfg.perHari, libur: cfg.libur, pool: cfg.pool, acakBuka: cfg.acakBuka,
-    bisaKelola: bolehKelolaMotivasi_(akun),
+    bisaKelola: bolehKelolaMotivasi_(akun), bisaRahasia: guru,
     absenSaya: akun && !akun.guru && !akun.tamu && akun.absen <= BATAS_SISWA ? akun.absen : 0,
     items: items
   };
@@ -3486,14 +3574,19 @@ function acakTemaMotivasiGAS(token, absen) {
     const baris = bacaBarisMotivasi_();
     const ini = baris[absen] || {};
     if (ini.tema) return { success: false, message: 'Tema sudah ada. Minta guru atau admin mereset dulu.', tema: ini.tema };
-    if (!cfg.pool.length) return { success: false, message: 'Daftar tema masih kosong.' };
-    // utamakan tema yang paling jarang terpakai, supaya sebaran merata
-    const pakai = {};
-    cfg.pool.forEach(t => { pakai[t] = 0; });
-    Object.keys(baris).forEach(a => { if (baris[a].tema && pakai[baris[a].tema] !== undefined) pakai[baris[a].tema]++; });
-    const min = Math.min.apply(null, cfg.pool.map(t => pakai[t]));
-    const kandidat = cfg.pool.filter(t => pakai[t] === min);
-    const tema = kandidat[Math.floor(Math.random() * kandidat.length)];
+    // Tema rahasia (ditentukan guru) dipakai bila ada. Bentuk jawabannya SAMA PERSIS dengan acak biasa,
+    // jadi dari sisi siswa tampak sebagai hasil acak murni.
+    let tema = temaAman_(ini.rahasia);
+    if (!tema) {
+      if (!cfg.pool.length) return { success: false, message: 'Daftar tema masih kosong.' };
+      // utamakan tema yang paling jarang terpakai, supaya sebaran merata
+      const pakai = {};
+      cfg.pool.forEach(t => { pakai[t] = 0; });
+      Object.keys(baris).forEach(a => { if (baris[a].tema && pakai[baris[a].tema] !== undefined) pakai[baris[a].tema]++; });
+      const min = Math.min.apply(null, cfg.pool.map(t => pakai[t]));
+      const kandidat = cfg.pool.filter(t => pakai[t] === min);
+      tema = kandidat[Math.floor(Math.random() * kandidat.length)];
+    }
     const waktu = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm');
     tulisBarisMotivasi_(absen, { tema: tema, waktu: waktu, oleh: akun.nama });
     simpanCfgMotivasi_(cfg);
@@ -3517,6 +3610,28 @@ function aturTemaMotivasiGAS(token, absen, tema) {
     simpanCfgMotivasi_(cfg);
     addLog_(c.akun.nama, t ? 'Atur Tema Motivasi' : 'Reset Tema Motivasi', 'Absen ' + absen + (t ? ': ' + t : ''));
     return { success: true, versi: cfg.v };
+  });
+}
+
+// KHUSUS GURU: tentukan tema rahasia per absen (daftar = [{absen, tema}], tema kosong = hapus).
+// Tidak dicatat di Log Aktivitas supaya tidak terbaca admin siswa.
+function simpanRahasiaMotivasiGAS(token, daftar) {
+  return denganKunci_(() => {
+    siapMotivasiTanpaKunci_();
+    const c = cekAkunMotivasi_(token, false);
+    if (c.galat) return c.galat;
+    if (!c.akun.guru) return { success: false, message: 'Hanya guru yang bisa mengatur tema rahasia.' };
+    const sh = getSS().getSheetByName(SHEET_MOTIVASI) || siapkanSheetMotivasi_();
+    pastikanKolomRahasia_(sh);
+    const kol = sh.getRange(2, 7, MOTIVASI_JUMLAH, 1).getValues().map(r => [String(r[0] || '')]);
+    (Array.isArray(daftar) ? daftar : []).slice(0, MOTIVASI_JUMLAH).forEach(d => {
+      const a = absenMotivasiValid_(d && d.absen);
+      if (a) kol[a - 1][0] = temaAman_(d.tema);
+    });
+    sh.getRange(2, 7, MOTIVASI_JUMLAH, 1).setNumberFormat('@').setValues(kol);
+    const cfg = bacaCfgMotivasi_();
+    simpanCfgMotivasi_(cfg);
+    return { success: true, versi: cfg.v, terisi: kol.filter(r => r[0]).length };
   });
 }
 
@@ -3616,13 +3731,15 @@ function resetMotivasiGAS(token, mode) {
     siapMotivasiTanpaKunci_();
     const c = cekAkunMotivasi_(token, true);
     if (c.galat) return c.galat;
-    if (['tema', 'tanggal', 'semua'].indexOf(mode) < 0) return { success: false, message: 'Mode tidak dikenal.' };
+    if (['tema', 'tanggal', 'semua', 'rahasia'].indexOf(mode) < 0) return { success: false, message: 'Mode tidak dikenal.' };
+    if (mode === 'rahasia' && !c.akun.guru) return { success: false, message: 'Hanya guru yang bisa mereset tema rahasia.' };
     const cfg = bacaCfgMotivasi_();
     const sh = getSS().getSheetByName(SHEET_MOTIVASI) || siapkanSheetMotivasi_();
     if (mode === 'tema' || mode === 'semua') sh.getRange(2, 4, MOTIVASI_JUMLAH, 3).setNumberFormat('@').setValue('');
     if (mode === 'tanggal' || mode === 'semua') sh.getRange(2, 3, MOTIVASI_JUMLAH, 1).setNumberFormat('@').setValue('');
+    if (mode === 'rahasia') { pastikanKolomRahasia_(sh); sh.getRange(2, 7, MOTIVASI_JUMLAH, 1).setNumberFormat('@').setValue(''); }
     simpanCfgMotivasi_(cfg);
-    addLog_(c.akun.nama, 'Reset Motivasi', mode);
+    if (mode !== 'rahasia') addLog_(c.akun.nama, 'Reset Motivasi', mode);
     return { success: true, versi: cfg.v };
   });
 }
