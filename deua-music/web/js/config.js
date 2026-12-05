@@ -4,7 +4,7 @@
 export const CONFIG = {
   SUPABASE_URL: 'https://ycdgztcstdzjpuhwewxt.supabase.co',
   SUPABASE_KEY: 'sb_publishable_wZ8aN8cIRa6g-lKPDSg4tw_zZKIXF8T',   // kunci publishable (publik)
-  JAMENDO_CLIENT_ID: '',       // dari https://devportal.jamendo.com
+  JAMENDO_CLIENT_ID: 'e94be40f',   // dari https://devportal.jamendo.com
   AUDIUS_APP_NAME: 'DeuaMusic',
-  DEUA_URL: ''                 // alamat web app Deua (.../exec), tujuan tombol "Buka lewat Deua"
+  DEUA_URL: 'https://script.google.com/macros/s/AKfycbycqOT1PR3s36QSPw6upN8OSfbQdrsjqlYKj3z89prwyFNvXap3W65BlnxrrLedSBq6/exec'   // alamat web app Deua (.../exec), tujuan tombol "Buka lewat Deua"
 };
