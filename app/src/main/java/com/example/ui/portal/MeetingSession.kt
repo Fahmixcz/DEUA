@@ -51,7 +51,7 @@ object MeetingSession {
     val intent = Intent(app, MeetingService::class.java)
     // Android melarang memulai layanan dari latar belakang; kegagalan di sini tidak boleh menutup aplikasi.
     runCatching {
-      if (sessions.isEmpty()) app.stopService(intent) else ContextCompat.startForegroundService(app, intent)
+      if (sessions.isEmpty()) app.stopService(intent) else app.startService(intent)
     }
   }
 }
@@ -99,8 +99,20 @@ class MeetingService : Service() {
         }
       }
     }
-    runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type) }
-      .onFailure { stopSelf() }
+    // Bila jenis kamera/mikrofon ditolak sistem, tetap jalan sebagai pemutar media.
+    val started =
+      runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type) }
+        .recoverCatching {
+          val basic =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+              ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            } else 0
+          ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, basic)
+        }
+    if (started.isFailure) {
+      stopSelf()
+      return START_NOT_STICKY
+    }
 
     if (wakeLock == null) {
       wakeLock =
