@@ -3,8 +3,8 @@
 // mengirim pesan lewat window.top.postMessage; di sini pesan itu disaring lalu diteruskan ke proses utama.
 const { ipcRenderer } = require('electron');
 
-const TRUSTED = ['google.com', 'googleusercontent.com', 'gstatic.com', 'googleapis.com'];
-const FUNGSI = new Set(['saveDataUrl', 'copyText', 'share', 'syncTheme', 'temaLengkap', 'notify']);
+const TRUSTED = ['script.google.com', 'googleusercontent.com'];
+const FUNGSI = new Set(['saveDataUrl', 'copyText', 'share', 'syncTheme', 'temaLengkap', 'notify', 'sesi']);
 
 function asalDipercaya(origin) {
   try {

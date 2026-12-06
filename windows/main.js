@@ -4,12 +4,12 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
+const media = require('./media');
 
 const TARGET_URL =
   'https://script.google.com/macros/s/AKfycbycqOT1PR3s36QSPw6upN8OSfbQdrsjqlYKj3z89prwyFNvXap3W65BlnxrrLedSBq6/exec';
 const REPO = 'Fahmixcz/DEUA';
 const TAG_PREFIX = 'win-v';
-const TRUSTED = ['google.com', 'googleusercontent.com', 'gstatic.com', 'googleapis.com'];
 const MAKS_BERKAS = 60 * 1024 * 1024;
 const TINGGI_BAR = 36;   // tinggi bar judul kustom (px)
 
@@ -72,21 +72,7 @@ function pasangBar(wc) {
   } catch (e) {}
 }
 
-function dipercaya(url) {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' && TRUSTED.some((d) => u.hostname === d || u.hostname.endsWith('.' + d));
-  } catch (e) {
-    return false;
-  }
-}
-
-function bukaLuar(url) {
-  try {
-    const u = new URL(url);
-    if (u.protocol === 'https:' || u.protocol === 'http:') shell.openExternal(u.toString());
-  } catch (e) {}
-}
+const bukaLuar = media.bukaLuar;
 
 function tampilkanError() {
   if (!win || win.isDestroyed()) return;
@@ -95,6 +81,9 @@ function tampilkanError() {
 
 // ---------- Fungsi yang dipanggil web (lewat preload) ----------
 const HANDLER = {
+  sesi(aktif, jenis, judul) {
+    media.aturSesi(win, !!aktif, jenis, judul);
+  },
   notify(title, body) {
     if (!Notification.isSupported()) return;
     const t = String(title || 'DEUA').slice(0, 120);
@@ -156,7 +145,8 @@ const HANDLER = {
 
 ipcMain.on('deua:call', (event, fn, args) => {
   const frame = event.senderFrame;
-  if (!frame || !dipercaya(frame.url)) return;
+  if (!win || event.sender !== win.webContents) return;   // jendela popup tidak punya akses
+  if (!frame || media.tujuan(frame.url) !== 'app') return;
   if (!Object.prototype.hasOwnProperty.call(HANDLER, fn) || !Array.isArray(args)) return;
   Promise.resolve()
     .then(() => HANDLER[fn](...args))
@@ -196,7 +186,7 @@ async function cariRilis() {
 function tunggu(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
 async function unduhDanPasang(info) {
-  if (!info.aset) { bukaLuar(info.html); return; }
+  if (!info.aset) return;
   pembaruanBerjalan = true;
   const tujuan = path.join(app.getPath('temp'), 'DEUA-update', info.aset.name);
   const judulAsli = win && !win.isDestroyed() ? win.getTitle() : 'DEUA';
@@ -231,11 +221,11 @@ async function unduhDanPasang(info) {
     pembaruanBerjalan = false;
     if (win && !win.isDestroyed()) { win.setProgressBar(-1); win.setTitle(judulAsli); }
     const p = await dialog.showMessageBox(win, {
-      type: 'warning', buttons: ['Buka Halaman Unduhan', 'Tutup'], defaultId: 0, cancelId: 1,
+      type: 'warning', buttons: ['Coba Lagi', 'Tutup'], defaultId: 0, cancelId: 1,
       title: 'Pembaruan gagal', message: 'Pembaruan belum berhasil diunduh.',
-      detail: 'Periksa koneksi internet Anda, atau unduh manual dari halaman rilis.',
+      detail: 'Periksa koneksi internet Anda lalu coba lagi.',
     });
-    if (p.response === 0) bukaLuar(info.html);
+    if (p.response === 0) await unduhDanPasang(info);
     return;
   }
 
@@ -244,7 +234,7 @@ async function unduhDanPasang(info) {
 
   if (info.portabel) {   // versi portabel tidak bisa memasang diri sendiri
     const simpan = path.join(app.getPath('downloads'), info.aset.name);
-    try { fs.copyFileSync(tujuan, simpan); shell.showItemInFolder(simpan); } catch (e) { bukaLuar(info.html); }
+    try { fs.copyFileSync(tujuan, simpan); shell.showItemInFolder(simpan); } catch (e) { shell.showItemInFolder(tujuan); }
     await dialog.showMessageBox(win, {
       type: 'info', buttons: ['OK'], title: 'Pembaruan diunduh',
       message: 'Versi ' + info.versi + ' tersimpan di folder Unduhan.',
@@ -263,7 +253,7 @@ async function unduhDanPasang(info) {
     spawn(tujuan, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
     setTimeout(() => app.quit(), 400);
   } catch (e) {
-    bukaLuar(info.html);
+    shell.showItemInFolder(tujuan);
   }
 }
 
@@ -271,7 +261,7 @@ async function cekPembaruan() {
   if (pembaruanBerjalan) return;
   try {
     const info = await cariRilis();
-    if (!info || sudahTanya === info.versi) return;
+    if (!info || !info.aset || sudahTanya === info.versi || media.adaSesi()) return;
     // Tunggu sampai jendela terlihat supaya dialog tidak muncul di balik layar pembuka.
     for (let i = 0; i < 30 && !(win && !win.isDestroyed() && win.isVisible()); i++) await tunggu(2000);
     if (!win || win.isDestroyed()) return;
@@ -428,8 +418,18 @@ function buatJendela() {
     },
   });
   if (st.maximized) win.maximize();
-  win.on('close', simpanState);
-  win.on('closed', () => { win = null; tutupSplash(); });
+  win.on('close', (e) => {
+    if (media.adaSesi()) {
+      const pilih = dialog.showMessageBoxSync(win, {
+        type: 'warning', buttons: ['Tetap di Sini', 'Tutup DEUA'], defaultId: 0, cancelId: 0,
+        title: 'Rapat masih berjalan', message: 'Menutup DEUA akan mengeluarkan Anda dari rapat/presentasi.',
+        detail: 'Minimalkan jendela saja bila ingin pindah aplikasi.',
+      });
+      if (pilih === 0) { e.preventDefault(); return; }
+    }
+    simpanState();
+  });
+  win.on('closed', () => { media.hapusSesi(null); win = null; tutupSplash(); });
 
   const wc = win.webContents;
 
@@ -454,15 +454,18 @@ function buatJendela() {
   wc.on('dom-ready', () => { sembunyikanBanner(wc); pasangBar(wc); });
   setTimeout(munculkan, 20000);
 
-  // Tautan baru: selalu buka di browser, tidak di jendela ini.
-  wc.setWindowOpenHandler(({ url }) => {
-    bukaLuar(url);
-    return { action: 'deny' };
-  });
+  // Halaman web milik sendiri tampil di aplikasi; Drive, YouTube, Spotify, dll. ke browser.
+  media.pasangRute(wc);
   wc.on('will-navigate', (e, url) => {
     if (url.startsWith('file://')) return;
-    if (!dipercaya(url)) {
-      e.preventDefault();
+    const t = media.tujuan(url);
+    if (t === 'app') return;
+    e.preventDefault();
+    if (t === 'popup') {
+      const anak = new BrowserWindow({ width: 1000, height: 720, autoHideMenuBar: true, title: 'DEUA', webPreferences: { sandbox: true, contextIsolation: true } });
+      media.pasangRute(anak.webContents);
+      anak.loadURL(url).catch(() => {});
+    } else {
       bukaLuar(url);
     }
   });
@@ -471,11 +474,13 @@ function buatJendela() {
     if (isMainFrame && code !== -3 && !url.startsWith('file://')) tampilkanError();   // -3 = dibatalkan
   });
   wc.on('did-navigate', (e, url, httpCode) => {
+    media.hapusSesi(win);   // halaman dimuat ulang: sesi lama sudah tidak ada
     if (httpCode >= 500) tampilkanError();
   });
 
   // Proses render mati: muat ulang otomatis (maksimal 3 kali per menit).
   wc.on('render-process-gone', () => {
+    media.hapusSesi(win);
     const now = Date.now();
     crashTimes = crashTimes.filter((t) => now - t < 60000).concat(now);
     if (crashTimes.length > 3) { tampilkanError(); return; }
@@ -524,10 +529,8 @@ if (!app.requestSingleInstanceLock()) {
       .replace(/\sdeua[\w-]*\/\S+/i, '');
     session.defaultSession.setUserAgent(ua + ' DEUA-Windows/' + app.getVersion());
 
-    // Izin: hanya salin ke papan klip dan layar penuh (video).
-    session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => {
-      cb(permission === 'clipboard-sanitized-write' || permission === 'fullscreen');
-    });
+    // Izin: papan klip & layar penuh; kamera/mikrofon/layar/notifikasi hanya untuk halaman DEUA.
+    media.pasangIzin(() => (win && !win.isDestroyed() ? win : null));
 
     bukaSplash();
     buatJendela();
