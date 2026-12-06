@@ -15,7 +15,11 @@ const SHEET_NAMES = {
   LOG: 'Log_Aktivitas'
 };
 
-// DEFAULT_SISWA (NISN & sandi) ada di file terpisah DataSiswa.gs, yang TIDAK boleh masuk GitHub.
+// Data akun siswa & guru dibaca dari sheet "Siswa" dan "Guru" (sandi sama persis dengan isi Spreadsheet).
+// DEFAULT_SISWA (DataSiswa.gs) hanya cadangan untuk sheet kosong dan TIDAK boleh masuk GitHub; file itu boleh tidak ada.
+function defaultSiswa_() {
+  return (typeof DEFAULT_SISWA !== 'undefined' && Array.isArray(DEFAULT_SISWA)) ? DEFAULT_SISWA : [];
+}
 
 function doGet(e) {
   const page = String((e && e.parameter && e.parameter.page) || '').toLowerCase();
@@ -38,7 +42,7 @@ function doGet(e) {
 // Kalau yang diubah hanya Code.gs / Sosial.gs (Index.html tetap), naikkan VERSI_KODE di bawah
 // supaya pengunjung yang sedang membuka website tetap diminta memuat ulang.
 // =====================================================================
-const VERSI_KODE = '2';
+const VERSI_KODE = '3';
 function appVersi_(segar) {
   const cache = CacheService.getScriptCache();
   if (!segar) {
@@ -112,7 +116,7 @@ function getInitialData_() {
       siswaList.push({ absen, id: internalId, nama, jabatan });
     }
   } else {
-    siswaList = DEFAULT_SISWA.map(({ password, ...rest }) => rest);
+    siswaList = defaultSiswa_().map(({ password, ...rest }) => rest);
   }
 
   // 2. Struktur Kelas
@@ -352,12 +356,13 @@ function bacaAkun_() {
         nama: String(rows[i][2] || '').trim(),
         jabatan: String(rows[i][3] || (tamu ? PERAN_TAMU : 'Anggota Kelas')).trim(),
         password: String(rows[i][4] || '').trim(),   // tamu: 'h1$garam$hash' (SHA-256); siswa: teks biasa
-        tamu: tamu
+        tamu: tamu,
+        menunggu: tamu && String(rows[i][8] || '').trim().toLowerCase() === 'menunggu'   // kolom I: menunggu persetujuan Ketua Kelas
       });
     }
     return list;
   }
-  return DEFAULT_SISWA.map(s => ({ absen: s.absen, nama: s.nama, jabatan: s.jabatan, password: s.password }));
+  return defaultSiswa_().map(s => ({ absen: s.absen, nama: s.nama, jabatan: s.jabatan, password: s.password }));
 }
 
 // Data aman untuk browser: tanpa NISN dan tanpa sandi
@@ -483,10 +488,38 @@ function loginUserGAS(absen, password) {
     cache.put(kunciGagal, String(gagal + 1), KUNCI_DETIK);
     return { success: false, message: 'Nama atau kata sandi salah. Periksa kembali!' };
   }
+  if (adalahAdmin_(akun)) return { success: false, message: 'Akun admin masuk lewat tab "Admin".' };
   cache.remove(kunciGagal);
   const token = Utilities.getUuid();
   cache.put('sesi_' + token, String(akun.absen), SESI_DETIK);
   return { success: true, token: token, user: userSesi_(akun), showcase: SHOWCASE_SETELAH_LOGIN };
+}
+
+// ---------------------------------------------------------------------
+// LOGIN ADMIN KELAS: khusus akun berhak full_admin (Ketua Kelas + yang diberi izin Admin Penuh).
+// Daftar nama admin boleh dilihat publik (Ketua memang tampil di struktur kelas); sandi tetap dicek di server.
+// ---------------------------------------------------------------------
+function daftarAdminGAS() {
+  const peta = bacaIzin_();
+  return { success: true, admin: bacaAkun_().filter(a => !a.tamu && adalahAdmin_(a, peta)).map(a => ({ absen: a.absen, nama: a.nama, jabatan: a.jabatan })) };
+}
+
+function loginAdminGAS(absen, password) {
+  absen = Number(absen);
+  const salah = { success: false, message: 'Admin atau kata sandi salah. Periksa kembali!' };
+  const cache = CacheService.getScriptCache();
+  const kunciGagal = 'gagal_' + absen;
+  const gagal = Number(cache.get(kunciGagal) || 0);
+  if (gagal >= MAKS_GAGAL) return { success: false, message: 'Terlalu banyak percobaan. Coba lagi 5 menit lagi.' };
+  const akun = absen >= 1 && absen <= BATAS_SISWA ? cariAkun_(absen) : null;
+  const sandi = String(password || '').trim();
+  if (!akun || !sandi || !cocokSandi_(akun.password, sandi) || !adalahAdmin_(akun)) {
+    cache.put(kunciGagal, String(gagal + 1), KUNCI_DETIK);
+    return salah;
+  }
+  cache.remove(kunciGagal);
+  addLog_(akun.nama, 'Login Admin', 'ID ' + akun.absen);
+  return sesiBaru_(akun);
 }
 
 function resumeSessionGAS(token) {
@@ -509,6 +542,7 @@ const MAKS_DAFTAR_TAMU = 5;   // maksimal pendaftaran tamu baru per jam (anti-sp
 
 function siapkanKolomTamu_(sheet) {
   if (sheet.getLastColumn() < 8) sheet.getRange(1, 6, 1, 3).setValues([['Email (lama)', 'Peran', 'Dibuat']]);
+  if (String(sheet.getRange(1, 9).getValue() || '') !== 'Status') sheet.getRange(1, 9).setValue('Status');
   return sheet;
 }
 
@@ -583,13 +617,13 @@ function daftarTamuGAS(namaLengkap, sandi) {
     const absen = Math.max(maks + 1, terakhir + 1, ABSEN_TAMU_AWAL);
     props.setProperty('id_tamu_terakhir', String(absen));
     const baris = sheet.getLastRow() + 1;
-    pastikanUkuran_(sheet, baris, 8);
-    sheet.getRange(baris, 1, 1, 8).setNumberFormat('@').setValues([[absen, '', nama, PERAN_TAMU, buatHashSandi_(sandi), '', PERAN_TAMU, new Date().toISOString()]]);
+    pastikanUkuran_(sheet, baris, 9);
+    sheet.getRange(baris, 1, 1, 9).setNumberFormat('@').setValues([[absen, '', nama, PERAN_TAMU, buatHashSandi_(sandi), '', PERAN_TAMU, new Date().toISOString(), 'menunggu']]);
     sheet.getRange(baris, 1).setNumberFormat('0').setValue(absen);
     SpreadsheetApp.flush();
     cache.put('daftar_tamu', String(jumlah + 1), 3600);
-    addLog_(nama, 'Daftar Tamu', 'ID ' + absen);
-    return sesiBaru_({ absen: absen, nama: nama, jabatan: PERAN_TAMU, tamu: true });
+    addLog_(nama, 'Daftar Akun', 'ID ' + absen + ' menunggu persetujuan');
+    return { success: true, menunggu: true, message: 'Pendaftaran terkirim. Akun aktif setelah disetujui Ketua Kelas.' };
   });
 }
 
@@ -607,12 +641,38 @@ function masukTamuGAS(namaLengkap, sandi) {
     cache.put(kunciGagal, String(gagal + 1), KUNCI_DETIK);
     return { success: false, message: pesan };
   }
+  if (akun.menunggu) return { success: false, message: 'Akunmu masih menunggu persetujuan Ketua Kelas.' };
   cache.remove(kunciGagal);
   addLog_(akun.nama, 'Login Tamu', 'ID ' + akun.absen);
   return sesiBaru_(akun);
 }
 
 // Khusus admin (Ketua Kelas): daftar pengguna Non-Siswa ID 41+, terpisah dari siswa 1-40
+// Persetujuan akun baru (khusus admin)
+function getPendaftarGAS(token) {
+  const akun = akunDariToken_(token);
+  if (!akun) return { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' };
+  if (!adalahAdmin_(akun)) return { success: false, message: 'Khusus admin.' };
+  return { success: true, daftar: bacaAkun_().filter(a => a.menunggu).map(a => ({ absen: a.absen, nama: a.nama })) };
+}
+
+function putusanAkun_(token, targetAbsen, setuju) {
+  return denganKunci_(() => {
+    const akun = akunDariToken_(token);
+    if (!akun) return { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' };
+    if (!adalahAdmin_(akun)) return { success: false, message: 'Khusus admin.' };
+    const target = cariAkun_(targetAbsen);
+    if (!target || !target.menunggu || !target.baris) return { success: false, message: 'Pendaftaran tidak ditemukan atau sudah diproses.' };
+    const sheet = getSS().getSheetByName(SHEET_NAMES.SISWA);
+    if (setuju) sheet.getRange(target.baris, 9).setNumberFormat('@').setValue('aktif');
+    else sheet.deleteRow(target.baris);
+    addLog_(akun.nama, setuju ? 'Setujui Akun' : 'Tolak Akun', 'ID ' + target.absen + ' ' + target.nama);
+    return { success: true, message: setuju ? 'Akun disetujui.' : 'Pendaftaran ditolak.' };
+  });
+}
+function setujuiAkunGAS(token, targetAbsen) { return putusanAkun_(token, targetAbsen, true); }
+function tolakAkunGAS(token, targetAbsen) { return putusanAkun_(token, targetAbsen, false); }
+
 function getAkunEksternalGAS(token) {
   const akun = akunDariToken_(token);
   if (!akun) return { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' };
@@ -625,7 +685,7 @@ function siapkanSheetSiswa_() {
   const sheet = ensureSheet_(SHEET_NAMES.SISWA, ['Absen', 'ID', 'Nama', 'Jabatan', 'Password']);
   if (sheet.getLastRow() > 1) return sheet;
   if (sheet.getLastRow() === 0) sheet.appendRow(['Absen', 'ID', 'Nama', 'Jabatan', 'Password']);
-  const data = DEFAULT_SISWA.map(s => [s.absen, s.id, s.nama, s.jabatan, s.password]);
+  const data = defaultSiswa_().map(s => [s.absen, s.id, s.nama, s.jabatan, s.password]);
   // format teks supaya angka 0 di depan tidak hilang
   sheet.getRange(2, 2, data.length, 1).setNumberFormat('@');
   sheet.getRange(2, 5, data.length, 1).setNumberFormat('@');
@@ -651,10 +711,10 @@ function isiUlangDataSiswa() {
     if (lama) lama.setName('Siswa_Cadangan_' + Date.now());
     const baru = siapkanSheetSiswa_();
     if (tamu.length) {
-      pastikanUkuran_(baru, 1 + DEFAULT_SISWA.length + tamu.length, 8);
-      baru.getRange(2 + DEFAULT_SISWA.length, 1, tamu.length, 8).setNumberFormat('@').setValues(tamu.map(r => r.slice(0, 8)));
+      pastikanUkuran_(baru, 1 + defaultSiswa_().length + tamu.length, 8);
+      baru.getRange(2 + defaultSiswa_().length, 1, tamu.length, 8).setNumberFormat('@').setValues(tamu.map(r => r.slice(0, 8)));
     }
-    return 'Sheet Siswa terisi ' + DEFAULT_SISWA.length + ' siswa, ' + tamu.length + ' akun tamu dipertahankan.';
+    return 'Sheet Siswa terisi ' + defaultSiswa_().length + ' siswa, ' + tamu.length + ' akun tamu dipertahankan.';
   });
 }
 
@@ -1233,7 +1293,7 @@ const LATAR_JUMLAH = 3;
 const LATAR_POTONG = 45000;      // batas isi 1 sel Spreadsheet = 50.000 karakter
 const LATAR_KOLOM = 4;
 const LATAR_MAKS_FOTO = 140000;  // 4 sel x 45.000 > 140.000, jadi pasti muat
-const LATAR_KUNCI = ['pengaturan', 'foto1', 'foto2', 'foto3'];
+const LATAR_KUNCI = ['pengaturan', 'foto1', 'foto2', 'foto3', 'video'];
 
 function batasAngka_(n, min, max, cadangan) {
   n = Number(n);
@@ -1275,7 +1335,7 @@ function latarPengaturanBersih_(p) {
 
 // Ringan: hanya membaca kolom A-B (tanpa isi foto). Ikut dikirim bersama data publik.
 function bacaLatarMeta_() {
-  const hasil = { aktif: false, opacity: 65, detik: 8, versi: 0, jumlah: 0, warna: warnaLatarBersih_(null) };
+  const hasil = { aktif: false, opacity: 65, detik: 8, versi: 0, jumlah: 0, warna: warnaLatarBersih_(null), video: null };
   const sheet = getSS().getSheetByName(SHEET_LATAR);
   if (!sheet || sheet.getLastRow() < 2) return hasil;
   const baris = sheet.getRange(2, 1, Math.min(LATAR_KUNCI.length, sheet.getLastRow() - 1), 2).getValues();
@@ -1284,6 +1344,11 @@ function bacaLatarMeta_() {
       try { Object.assign(hasil, latarPengaturanBersih_(JSON.parse(String(r[1] || '{}')))); } catch (e) {}
     } else if (/^foto[1-3]$/.test(String(r[0])) && String(r[1] || '') === 'ada') {
       hasil.jumlah++;
+    } else if (r[0] === 'video') {
+      try {
+        const v = JSON.parse(String(r[1] || '{}'));
+        if (v && /^[A-Za-z0-9_-]{10,80}$/.test(String(v.id || ''))) hasil.video = { id: String(v.id), versi: Number(v.versi) || 0 };
+      } catch (e) {}
     }
   });
   return hasil;
@@ -1346,6 +1411,95 @@ function saveLatarGAS(token, input) {
 }
 
 // slot 1-3; data '' = hapus foto; data = JPEG (data URL) = ganti foto
+// ---- Video latar (admin, maks 24 MB): disimpan di Google Drive, diunggah per potongan (resumable upload) ----
+const VIDEO_MAKS = 24 * 1024 * 1024;
+const VIDEO_POTONG = 6 * 262144;   // 1,5 MB; potongan non-akhir wajib kelipatan 256 KB
+const VIDEO_TIPE = { 'video/mp4': 'mp4', 'video/webm': 'webm' };
+
+function cekAdminVideo_(token) {
+  const akun = akunDariToken_(token);
+  if (!akun) return { galat: { success: false, expired: true, message: 'Sesi habis, silakan login lagi.' } };
+  if (!adalahAdmin_(akun)) return { galat: { success: false, message: 'Hanya admin yang bisa mengatur video latar.' } };
+  return { akun: akun };
+}
+
+function videoMulaiGAS(token, tipe, ukuran) {
+  const cek = cekAdminVideo_(token);
+  if (cek.galat) return cek.galat;
+  ukuran = Number(ukuran); tipe = String(tipe || '');
+  if (!VIDEO_TIPE[tipe]) return { success: false, message: 'Format video harus MP4 atau WebM.' };
+  if (!(ukuran > 0) || ukuran > VIDEO_MAKS) return { success: false, message: 'Ukuran video maksimal 24 MB.' };
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable', {
+    method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': tipe, 'X-Upload-Content-Length': String(ukuran) },
+    payload: JSON.stringify({ name: 'deua-latar-' + Date.now() + '.' + VIDEO_TIPE[tipe] })
+  });
+  const h = res.getAllHeaders();
+  const lokasi = h.Location || h.location;
+  if (res.getResponseCode() !== 200 || !lokasi) return { success: false, message: 'Drive menolak unggahan (' + res.getResponseCode() + ').' };
+  CacheService.getScriptCache().put('vid_' + cek.akun.absen, JSON.stringify({ url: String(lokasi), ukuran: ukuran, tipe: tipe, kirim: 0 }), 21600);
+  return { success: true, potong: VIDEO_POTONG };
+}
+
+function videoPotongGAS(token, awal, b64) {
+  const cek = cekAdminVideo_(token);
+  if (cek.galat) return cek.galat;
+  const cache = CacheService.getScriptCache();
+  let st = null;
+  try { st = JSON.parse(cache.get('vid_' + cek.akun.absen) || 'null'); } catch (e) {}
+  if (!st) return { success: false, message: 'Sesi unggah habis. Mulai lagi.' };
+  awal = Number(awal);
+  if (awal !== st.kirim) return { success: false, message: 'Urutan potongan salah. Mulai lagi.' };
+  const bytes = Utilities.base64Decode(String(b64 || ''));
+  const akhir = awal + bytes.length;
+  if (!bytes.length || akhir > st.ukuran || (akhir < st.ukuran && bytes.length % 262144 !== 0)) return { success: false, message: 'Potongan tidak valid.' };
+  const res = UrlFetchApp.fetch(st.url, {
+    method: 'put', contentType: st.tipe, muteHttpExceptions: true, payload: bytes,
+    headers: { 'Content-Range': 'bytes ' + awal + '-' + (akhir - 1) + '/' + st.ukuran }
+  });
+  const kode = res.getResponseCode();
+  if (kode === 308) {
+    st.kirim = akhir;
+    cache.put('vid_' + cek.akun.absen, JSON.stringify(st), 21600);
+    return { success: true, selesai: false, kirim: akhir };
+  }
+  if (kode !== 200 && kode !== 201) return { success: false, message: 'Unggah ke Drive gagal (' + kode + ').' };
+  let id = '';
+  try { id = String(JSON.parse(res.getContentText()).id || ''); } catch (e) {}
+  if (!id) return { success: false, message: 'Drive tidak mengembalikan berkas.' };
+  cache.remove('vid_' + cek.akun.absen);
+  return denganKunci_(() => {
+    DriveApp.getFileById(id).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const lama = bacaLatarMeta_().video;
+    const sheet = siapkanLatar_();
+    sheet.getRange(6, 2).setNumberFormat('@').setValue(JSON.stringify({ id: id, versi: Date.now() }));
+    if (lama && lama.id !== id) { try { DriveApp.getFileById(lama.id).setTrashed(true); } catch (e) {} }
+    const p = latarPengaturanBersih_(bacaLatarMeta_());
+    p.versi = Date.now();
+    sheet.getRange(2, 2).setValue(JSON.stringify(p));
+    naikVersi_('tampilan');
+    addLog_(cek.akun.nama, 'Ubah Latar', 'Mengunggah video latar');
+    return { success: true, selesai: true, meta: bacaLatarMeta_() };
+  });
+}
+
+function videoHapusGAS(token) {
+  const cek = cekAdminVideo_(token);
+  if (cek.galat) return cek.galat;
+  return denganKunci_(() => {
+    const lama = bacaLatarMeta_().video;
+    const sheet = siapkanLatar_();
+    sheet.getRange(6, 2).setValue('');
+    if (lama) { try { DriveApp.getFileById(lama.id).setTrashed(true); } catch (e) {} }
+    const p = latarPengaturanBersih_(bacaLatarMeta_());
+    p.versi = Date.now();
+    sheet.getRange(2, 2).setValue(JSON.stringify(p));
+    naikVersi_('tampilan');
+    addLog_(cek.akun.nama, 'Ubah Latar', 'Menghapus video latar');
+    return { success: true, meta: bacaLatarMeta_() };
+  });
+}
+
 function saveLatarFotoGAS(token, slot, data) {
   return denganKunci_(() => {
     const cek = cekKetuaLatar_(token);
