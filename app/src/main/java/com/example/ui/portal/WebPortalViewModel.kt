@@ -1,9 +1,12 @@
 package com.example.ui.portal
 
+import android.content.Context
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.File
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +38,12 @@ sealed interface WebDialogPrompt {
   ) : WebDialogPrompt
 }
 
+data class UpdateProgress(
+  val percent: Int? = null, // tidak null = sedang mengunduh
+  val apk: File? = null,
+  val failed: Boolean = false,
+)
+
 data class WebPortalUiState(
   val progress: Int = 0,
   val isLoading: Boolean = true,
@@ -44,6 +53,7 @@ data class WebPortalUiState(
   val errorMessage: String? = null,
   val snackbarMessage: String? = null,
   val availableUpdate: AppUpdateInfo? = null,
+  val update: UpdateProgress = UpdateProgress(),
   val webDialogPrompt: WebDialogPrompt? = null,
   val websiteTheme: WebsiteThemeState = WebsiteThemeState(),
 )
@@ -69,8 +79,27 @@ class WebPortalViewModel : ViewModel() {
     }
   }
 
+  private var downloadJob: Job? = null
+
+  fun downloadUpdate(context: Context) {
+    val info = _uiState.value.availableUpdate ?: return
+    val app = context.applicationContext
+    downloadJob?.cancel()
+    _uiState.update { it.copy(update = UpdateProgress(percent = 0)) }
+    downloadJob =
+      viewModelScope.launch {
+        val apk =
+          AppUpdateChecker.download(app, info) { percent ->
+            _uiState.update { it.copy(update = UpdateProgress(percent = percent)) }
+          }
+        _uiState.update { it.copy(update = UpdateProgress(apk = apk, failed = apk == null)) }
+        if (apk != null) AppUpdateChecker.install(app, apk)
+      }
+  }
+
   fun dismissUpdatePrompt() {
-    _uiState.update { it.copy(availableUpdate = null) }
+    downloadJob?.cancel()
+    _uiState.update { it.copy(availableUpdate = null, update = UpdateProgress()) }
   }
 
   fun updateWebsiteTheme(isDark: Boolean, backgroundArgb: Int?, primaryArgb: Int?) {

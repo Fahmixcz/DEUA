@@ -8,6 +8,8 @@ final class AppModel: ObservableObject {
     @Published var scheme: ColorScheme? = nil
     @Published var showUpdate = false
     @Published var update: UpdateInfo? = nil
+    @Published var downloading = false
+    @Published var downloadFailed = false
 
     weak var webView: WKWebView?
     private var splashTimer: DispatchWorkItem?
@@ -37,6 +39,15 @@ final class AppModel: ObservableObject {
     func applyTheme(bg: String, dark: Bool) {
         if let c = Color(hex: bg) { themeBg = c }
         scheme = dark ? .dark : .light
+    }
+
+    @MainActor
+    func installUpdate() async {
+        guard let info = update, !downloading else { return }
+        downloading = true
+        let file = await UpdateChecker.download(info)
+        downloading = false
+        if let file = file { Presenter.share([file]) } else { downloadFailed = true }
     }
 
     @MainActor
@@ -70,11 +81,26 @@ struct ContentView: View {
         .animation(.easeOut(duration: 0.35), value: model.showSplash)
         .animation(.easeOut(duration: 0.25), value: model.hasError)
         .preferredColorScheme(model.scheme)
+        .overlay(alignment: .top) {
+            if model.downloading {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Mengunduh pembaruan…")
+                }
+                .padding(12)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.top, 8)
+            }
+        }
+        .alert("Unduhan gagal", isPresented: $model.downloadFailed) {
+            Button("Coba Lagi") { Task { await model.installUpdate() } }
+            Button("Tutup", role: .cancel) {}
+        }
         .alert("Pembaruan Tersedia", isPresented: $model.showUpdate, presenting: model.update) { info in
-            Button("Unduh") { UIApplication.shared.open(info.url) }
+            Button("Unduh") { Task { await model.installUpdate() } }
             Button("Nanti", role: .cancel) {}
         } message: { info in
-            Text("Versi terbaru DEUA (\(info.version)) sudah tersedia.")
+            Text("Versi terbaru DEUA (\(info.version)) sudah tersedia. Setelah diunduh, pilih AltStore atau SideStore untuk memasang.")
         }
         .task { await model.checkUpdate() }
     }

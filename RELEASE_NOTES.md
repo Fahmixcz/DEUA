@@ -1,24 +1,9 @@
-## Perbaikan stabilitas aplikasi
+## Rapat di latar belakang, foto tanpa latar, pembaruan dalam aplikasi
 
-**Pembaruan tidak bisa terpasang (penyebab utama "tidak stabil")**
-- Kunci tanda tangan APK sebelumnya dibuat ulang di setiap build, sehingga Android menolak memasang versi baru di atas versi lama. Sekarang kunci tetap dipakai di semua rilis berikutnya.
-- **Untuk versi ini: hapus (uninstall) aplikasi DEUA versi lama sekali, lalu pasang `Deua.apk` ini.** Setelah itu pembaruan berikutnya bisa dipasang langsung tanpa menghapus.
+- Kamera & mikrofon berfungsi di fitur Rapat.
+- Rapat/presentasi tetap berjalan saat pindah aplikasi atau layar terkunci (ada notifikasi selama berlangsung).
+- Unggah foto: pilih **Hapus Latar Belakang** atau tanpa menghapus (paling akurat untuk foto orang).
+- Pembaruan diunduh dan dipasang langsung dari aplikasi. Saat pertama kali, izinkan "Pasang aplikasi tidak dikenal" untuk DEUA.
+- Animasi keyboard lebih halus. Drive, YouTube, Spotify, dan situs luar dibuka di aplikasinya/browser.
 
-**Aplikasi lebih stabil**
-- Proses render WebView yang mati (kehabisan memori/crash) kini dipulihkan otomatis, tidak lagi menutup seluruh aplikasi.
-- Rendering memakai akselerasi GPU (sebelumnya dipaksa software sehingga berat dan patah-patah).
-- Aplikasi tidak lagi dimuat ulang (dan sesi hilang) saat mode gelap sistem, ukuran font, atau bahasa berubah.
-- Halaman error server (HTTP 5xx) menampilkan layar "Koneksi Terputus" dengan tombol coba lagi.
-- Notifikasi ganda dari pesan yang sama dicegah.
-
-**Keamanan**
-- Hanya situs Google (Apps Script, login) yang dibuka di dalam aplikasi; tautan lain (mis. Instagram) dibuka di browser.
-- Jembatan `DeuaNative` hanya tersedia di halaman utama, tidak di popup.
-- Akses file/konten WebView dimatikan.
-
-## Terhubung dengan web
-- Folder `web/` berisi versi web terbaru (`Index.html`, `Code.gs`, `Sosial.gs`).
-- Di dalam aplikasi, web kini: menyimpan unduhan (poster, gambar menfess) lewat dialog "Simpan sebagai", menyalin teks ke papan klip, menyesuaikan warna status bar dengan mode gelap/terang web, menyembunyikan tombol unduh aplikasi, dan menampilkan petunjuk bahwa login Google hanya lewat browser (Google memblokir login di WebView).
-- Tombol "Unduh untuk Android" di web selalu menunjuk rilis terbaru (`releases/latest/download/Deua.apk`).
-
-Cara memasang web: lihat `web/README.md`.
+Catatan: Android belum mendukung berbagi layar dari dalam aplikasi; gunakan aplikasi Windows atau browser komputer.

@@ -70,4 +70,20 @@ class ExampleRobolectricTest {
     assertFalse(viewModel.uiState.value.isError)
     assertTrue(viewModel.uiState.value.isLoading)
   }
+
+  @Test
+  fun routingKeepsAppPagesInsideAndSendsHeavyLinksOut() {
+    fun target(url: String) = WebPortalConfig.webTarget(WebPortalConfig.unwrapRedirect(url))
+    assertEquals(WebPortalConfig.WebTarget.APP, target(WebPortalConfig.TARGET_URL + "?page=menfess"))
+    assertEquals(
+      WebPortalConfig.WebTarget.POPUP,
+      target("https://deua-music.servercupwaiserv.workers.dev/?t=1"),
+    )
+    assertEquals(WebPortalConfig.WebTarget.EXTERNAL, target("https://drive.google.com/file/d/1/view"))
+    assertEquals(WebPortalConfig.WebTarget.EXTERNAL, target("https://www.youtube.com/watch?v=1"))
+    assertEquals(
+      WebPortalConfig.WebTarget.EXTERNAL,
+      target("https://www.google.com/url?q=https%3A%2F%2Fopen.spotify.com%2Ftrack%2F1"),
+    )
+  }
 }

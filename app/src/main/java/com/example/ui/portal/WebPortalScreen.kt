@@ -1,7 +1,7 @@
 package com.example.ui.portal
 
 import android.Manifest
-import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Build
@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -27,12 +28,17 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -58,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -117,6 +124,17 @@ private fun WebPortalScreenContent(
     rememberLauncherForActivityResult(
       contract = ActivityResultContracts.RequestPermission(),
       onResult = { /* Permission outcome handled gracefully; notifications check permission at dispatch time */ },
+    )
+
+  var pendingWebPermission by remember { mutableStateOf<PermissionRequest?>(null) }
+  val mediaPermissionLauncher =
+    rememberLauncherForActivityResult(
+      contract = ActivityResultContracts.RequestMultiplePermissions(),
+      onResult = {
+        pendingWebPermission?.let { grantWebPermission(context, it) }
+        pendingWebPermission = null
+        MeetingSession.sync(context)
+      },
     )
 
   val singleDocumentLauncher =
@@ -268,6 +286,21 @@ private fun WebPortalScreenContent(
           viewModel.showMessage(message)
         }
 
+        override fun onWebPermissionRequest(request: PermissionRequest) {
+          val needed =
+            request.resources.mapNotNull { androidPermissionFor(it) }
+              .filter {
+                ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+              }
+          if (needed.isEmpty()) {
+            grantWebPermission(context, request)
+          } else {
+            pendingWebPermission?.deny()
+            pendingWebPermission = request
+            mediaPermissionLauncher.launch(needed.toTypedArray())
+          }
+        }
+
         override fun onRenderProcessGone(webView: WebView?, isPopup: Boolean, didCrash: Boolean) {
           if (isPopup) {
             if (webView != null && activePopupRef.value === webView) {
@@ -275,6 +308,7 @@ private fun WebPortalScreenContent(
             }
             return
           }
+          MeetingSession.clear(context)
           viewModel.onRetry()
           viewModel.showMessage(context.getString(R.string.webview_restarted))
           webViewGeneration += 1
@@ -328,7 +362,8 @@ private fun WebPortalScreenContent(
           activePopupRef.value?.onResume()
         }
         Lifecycle.Event.ON_PAUSE -> {
-          mainWebView.onPause()
+          // Saat rapat berjalan, halaman utama sengaja tidak dijeda.
+          if (!MeetingSession.isActive) mainWebView.onPause()
           activePopupRef.value?.onPause()
         }
         else -> Unit
@@ -343,6 +378,7 @@ private fun WebPortalScreenContent(
       customViewEntry?.second?.onCustomViewHidden()
       customViewEntry = null
       activePopupRef.value = null
+      MeetingSession.clear(context)
       (mainWebView.parent as? ViewGroup)?.removeView(mainWebView)
       mainWebView.destroy()
     }
@@ -375,19 +411,35 @@ private fun WebPortalScreenContent(
     }
   }
 
+  // Selama rapat/presentasi: layar tidak mati sendiri, dan tombol kembali tidak menutup aplikasi.
+  val meetingActive by MeetingSession.active.collectAsStateWithLifecycle()
+  LaunchedEffect(meetingActive, mainWebView) { mainWebView.keepScreenOn = meetingActive }
+  BackHandler(
+    enabled =
+      meetingActive && customViewEntry == null && activePopupRef.value == null && !uiState.canGoBack
+  ) {
+    (context as? ComponentActivity)?.moveTaskToBack(true)
+  }
+
+  // Ukuran WebView langsung memakai tinggi akhir keyboard (sekali ubah), bukan di tiap frame animasi.
+  @OptIn(ExperimentalLayoutApi::class)
+  val contentInsets =
+    WindowInsets.systemBars.union(WindowInsets.displayCutout).union(WindowInsets.imeAnimationTarget)
+
   val watermarkColor =
     if (effectiveDark) Color.White.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.38f)
 
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
-    contentWindowInsets = WindowInsets.safeDrawing,
+    contentWindowInsets = contentInsets,
     snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
   ) { innerPadding ->
     Box(
       modifier =
         Modifier.fillMaxSize()
           .padding(innerPadding)
+          .consumeWindowInsets(innerPadding)
           .background(MaterialTheme.colorScheme.surface)
     ) {
       key(webViewGeneration) {
@@ -473,19 +525,9 @@ private fun WebPortalScreenContent(
       if (updateInfo != null) {
         AppUpdateDialog(
           updateInfo = updateInfo,
-          onDownload = {
-            viewModel.dismissUpdatePrompt()
-            runCatching {
-                val intent =
-                  Intent(Intent.ACTION_VIEW, Uri.parse(updateInfo.releasePageUrl)).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                  }
-                context.startActivity(intent)
-              }
-              .onFailure {
-                viewModel.showMessage(context.getString(R.string.external_app_unavailable))
-              }
-          },
+          progress = uiState.update,
+          onDownload = { viewModel.downloadUpdate(context) },
+          onInstall = { uiState.update.apk?.let { AppUpdateChecker.install(context, it) } },
           onDismiss = { viewModel.dismissUpdatePrompt() },
         )
       }
@@ -515,6 +557,25 @@ private fun WebPortalScreenContent(
         }
       }
     }
+  }
+}
+
+private fun androidPermissionFor(resource: String): String? =
+  when (resource) {
+    PermissionRequest.RESOURCE_VIDEO_CAPTURE -> Manifest.permission.CAMERA
+    PermissionRequest.RESOURCE_AUDIO_CAPTURE -> Manifest.permission.RECORD_AUDIO
+    else -> null
+  }
+
+/** Mengabulkan hanya sumber yang izin Android-nya sudah diberikan. */
+private fun grantWebPermission(context: android.content.Context, request: PermissionRequest) {
+  val allowed =
+    request.resources.filter { resource ->
+      val permission = androidPermissionFor(resource) ?: return@filter false
+      ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    }
+  runCatching {
+    if (allowed.isEmpty()) request.deny() else request.grant(allowed.toTypedArray())
   }
 }
 

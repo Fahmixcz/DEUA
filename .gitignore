@@ -24,3 +24,6 @@ ios/DEUA.xcodeproj
 ios/build
 ios/Payload
 ios/*.ipa
+
+# Data pribadi siswa
+web/DataSiswa.gs

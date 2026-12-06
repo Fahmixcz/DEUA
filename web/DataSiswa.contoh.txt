@@ -1,0 +1,6 @@
+// CONTOH. Salin menjadi file "DataSiswa.gs" di proyek Apps Script dan isi data asli di sana.
+// Data asli (NISN, sandi) JANGAN pernah di-commit ke repo ini.
+// Bentuk tiap baris mengikuti pemakaian DEFAULT_SISWA di Code.gs.
+const DEFAULT_SISWA = [
+  { absen: 1, id: 'contoh', nama: 'contoh', jabatan: 'contoh', password: 'contoh' }
+];

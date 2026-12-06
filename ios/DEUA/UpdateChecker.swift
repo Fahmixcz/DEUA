@@ -1,8 +1,10 @@
+import CryptoKit
 import Foundation
 
 struct UpdateInfo {
     let version: String
-    let url: URL
+    let asset: URL
+    let sha256: String?
 }
 
 enum UpdateChecker {
@@ -22,12 +24,31 @@ enum UpdateChecker {
             let pre = release["prerelease"] as? Bool ?? false
             guard tag.hasPrefix(Config.tagPrefix), !draft, !pre else { continue }
             let version = String(tag.dropFirst(Config.tagPrefix.count))
+            let assets = release["assets"] as? [[String: Any]] ?? []
             guard isNewer(version, than: Config.appVersion),
-                  let html = release["html_url"] as? String,
-                  let page = URL(string: html) else { return nil }
-            return UpdateInfo(version: version, url: page)
+                  let ipa = assets.first(where: { ($0["name"] as? String ?? "").hasSuffix(".ipa") }),
+                  let link = ipa["browser_download_url"] as? String,
+                  let asset = URL(string: link), asset.scheme == "https" else { return nil }
+            let digest = (ipa["digest"] as? String).flatMap { $0.hasPrefix("sha256:") ? String($0.dropFirst(7)) : nil }
+            return UpdateInfo(version: version, asset: asset, sha256: digest)
         }
         return nil
+    }
+
+    // iOS tidak mengizinkan aplikasi memasang dirinya sendiri: berkas .ipa diunduh di dalam aplikasi,
+    // lalu diserahkan ke AltStore / SideStore lewat lembar bagikan.
+    static func download(_ info: UpdateInfo) async -> URL? {
+        guard let (temp, response) = try? await URLSession.shared.download(from: info.asset),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        let dest = FileManager.default.temporaryDirectory.appendingPathComponent("DEUA-\(info.version).ipa")
+        try? FileManager.default.removeItem(at: dest)
+        guard (try? FileManager.default.moveItem(at: temp, to: dest)) != nil else { return nil }
+        if let expected = info.sha256 {
+            guard let data = try? Data(contentsOf: dest, options: .mappedIfSafe) else { return nil }
+            let actual = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            guard actual == expected.lowercased() else { return nil }
+        }
+        return dest
     }
 
     static func isNewer(_ a: String, than b: String) -> Bool {

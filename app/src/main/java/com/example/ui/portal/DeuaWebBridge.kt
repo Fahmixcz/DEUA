@@ -1,5 +1,6 @@
 package com.example.ui.portal
 
+import android.app.ActivityManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -28,7 +29,23 @@ class DeuaWebBridge(
       .put("name", "DEUA")
       .put("versionName", BuildConfig.VERSION_NAME)
       .put("versionCode", BuildConfig.VERSION_CODE)
+      .put("platform", "android")
+      .put("lowRam", isLowRam())
       .toString()
+
+  private fun isLowRam(): Boolean {
+    val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+    val memory = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
+    return manager.isLowRamDevice || memory.totalMem < 3_500_000_000L
+  }
+
+  // Dipanggil web saat Rapat/Presentasi mulai atau selesai.
+  @JavascriptInterface
+  fun sesi(active: Boolean, kind: String?, title: String?) {
+    mainHandler.post {
+      MeetingSession.set(context, kind.orEmpty().take(20), active, title.orEmpty())
+    }
+  }
 
   @JavascriptInterface
   fun notify(title: String?, body: String?) {

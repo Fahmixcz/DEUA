@@ -36,6 +36,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -566,11 +567,14 @@ fun InAppPopupWebViewDialog(
 @Composable
 fun AppUpdateDialog(
   updateInfo: AppUpdateInfo,
+  progress: UpdateProgress,
   onDownload: () -> Unit,
+  onInstall: () -> Unit,
   onDismiss: () -> Unit,
 ) {
+  val percent = progress.percent
   AlertDialog(
-    onDismissRequest = onDismiss,
+    onDismissRequest = { if (percent == null) onDismiss() },
     title = {
       Text(
         text = stringResource(R.string.update_available_title),
@@ -578,19 +582,38 @@ fun AppUpdateDialog(
       )
     },
     text = {
-      Text(
-        text = stringResource(R.string.update_available_message, updateInfo.latestVersion),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+          text =
+            when {
+              percent != null -> stringResource(R.string.update_downloading, percent)
+              progress.apk != null -> stringResource(R.string.update_ready)
+              progress.failed -> stringResource(R.string.update_failed)
+              else -> stringResource(R.string.update_available_message, updateInfo.latestVersion)
+            },
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (percent != null) {
+          LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
+        }
+      }
     },
     confirmButton = {
       Button(
-        onClick = onDownload,
+        onClick = if (progress.apk != null) onInstall else onDownload,
+        enabled = percent == null,
         modifier = Modifier.minimumInteractiveComponentSize().testTag("update_download_button"),
       ) {
         Text(
-          text = stringResource(R.string.update_download_action),
+          text =
+            stringResource(
+              when {
+                progress.apk != null -> R.string.update_install_action
+                progress.failed -> R.string.update_retry_action
+                else -> R.string.update_download_action
+              }
+            ),
           style = MaterialTheme.typography.labelLarge,
         )
       }

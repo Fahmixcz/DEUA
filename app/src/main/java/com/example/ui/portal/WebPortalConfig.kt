@@ -11,15 +11,39 @@ object WebPortalConfig {
   private val IN_APP_SCHEMES = setOf("http", "https", "about", "blob", "data", "javascript")
   private val EXTERNAL_APP_SCHEMES = setOf("tel", "mailto", "sms", "geo", "whatsapp", "market")
 
-  // Hanya situs Google (Apps Script, login, aset) yang boleh tampil di dalam aplikasi.
-  // Situs lain dibuka di browser agar tidak mendapat akses ke jembatan DeuaNative.
-  private val TRUSTED_HOST_SUFFIXES =
-    listOf("google.com", "googleusercontent.com", "gstatic.com", "googleapis.com")
+  // Hanya Apps Script dan halaman login yang boleh tampil di tampilan utama (punya jembatan DeuaNative).
+  private val APP_HOSTS = setOf("script.google.com", "accounts.google.com")
+  // Situs milik sendiri: dibuka di dalam aplikasi, tetapi di jendela terpisah TANPA jembatan.
+  private val POPUP_HOSTS = setOf("deua-music.servercupwaiserv.workers.dev")
 
-  fun isTrustedHost(url: String?): Boolean {
-    val host = runCatching { Uri.parse(url?.trim().orEmpty()).host }.getOrNull()?.lowercase()
-      ?: return false
-    return TRUSTED_HOST_SUFFIXES.any { host == it || host.endsWith(".$it") }
+  enum class WebTarget { APP, POPUP, EXTERNAL }
+
+  private fun hostOf(url: String?): String? =
+    runCatching { Uri.parse(url?.trim().orEmpty()).host }.getOrNull()?.lowercase()
+
+  /** Tautan di halaman Google sering dibungkus https://www.google.com/url?q=... */
+  fun unwrapRedirect(url: String): String {
+    val uri = Uri.parse(url)
+    if (uri.host?.lowercase() == "www.google.com" && uri.path == "/url") {
+      val q = uri.getQueryParameter("q") ?: uri.getQueryParameter("url")
+      if (!q.isNullOrBlank() && isWebUrl(q)) return q
+    }
+    return url
+  }
+
+  fun webTarget(url: String?): WebTarget {
+    val host = hostOf(url) ?: return WebTarget.EXTERNAL
+    return when {
+      host in APP_HOSTS || host.endsWith(".googleusercontent.com") -> WebTarget.APP
+      host in POPUP_HOSTS -> WebTarget.POPUP
+      else -> WebTarget.EXTERNAL // Drive, YouTube, Spotify, dan lainnya
+    }
+  }
+
+  /** Asal yang boleh meminta kamera/mikrofon. */
+  fun isMediaOrigin(url: String?): Boolean {
+    val host = hostOf(url) ?: return false
+    return host == "script.google.com" || host.endsWith(".googleusercontent.com")
   }
 
   fun isWebUrl(url: String?): Boolean {
