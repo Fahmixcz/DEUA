@@ -18,7 +18,8 @@ enum BridgeScript {
             syncTheme: function (g, b, p) { send('syncTheme', [!!g, b, p]); },
             temaLengkap: function (j) { send('temaLengkap', [j]); },
             notify: function (a, b) { send('notify', [a, b]); },
-            vibrate: function () { send('vibrate', []); }
+            vibrate: function () { send('vibrate', []); },
+            sesi: function (a, j, t) { send('sesi', [!!a, String(j || ''), String(t || '')]); }
           };
         })();
         """#

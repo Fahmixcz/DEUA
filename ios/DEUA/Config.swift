@@ -5,12 +5,32 @@ enum Config {
     static let repo = "Fahmixcz/DEUA"
     static let tagPrefix = "ios-v"
 
-    // Hanya situs Google (Apps Script, login, aset) yang tampil di dalam aplikasi; situs lain dibuka di Safari.
-    private static let trustedSuffixes = ["google.com", "googleusercontent.com", "gstatic.com", "googleapis.com"]
+    // Tampilan utama (punya jembatan): hanya Apps Script dan login. Situs sendiri: lembar terpisah tanpa jembatan.
+    private static let appHosts: Set<String> = ["script.google.com", "accounts.google.com"]
+    private static let popupHosts: Set<String> = ["deua-music.servercupwaiserv.workers.dev"]
 
-    static func isTrusted(host: String?) -> Bool {
-        guard let h = host?.lowercased(), !h.isEmpty else { return false }
-        return trustedSuffixes.contains { h == $0 || h.hasSuffix("." + $0) }
+    enum Target { case app, popup, external }
+
+    // Tautan di halaman Google sering dibungkus https://www.google.com/url?q=...
+    static func unwrap(_ url: URL) -> URL {
+        guard url.host == "www.google.com", url.path == "/url",
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              let q = items.first(where: { $0.name == "q" || $0.name == "url" })?.value,
+              let inner = URL(string: q), inner.scheme?.hasPrefix("http") == true else { return url }
+        return inner
+    }
+
+    static func target(of url: URL) -> Target {
+        let u = unwrap(url)
+        guard u.scheme == "https", let h = u.host?.lowercased() else { return .external }
+        if appHosts.contains(h) || h.hasSuffix(".googleusercontent.com") { return .app }
+        return popupHosts.contains(h) ? .popup : .external
+    }
+
+    // Asal yang boleh memakai kamera/mikrofon dan memanggil jembatan.
+    static func isWebApp(host: String?) -> Bool {
+        guard let h = host?.lowercased() else { return false }
+        return h == "script.google.com" || h.hasSuffix(".googleusercontent.com")
     }
 
     static var appVersion: String {

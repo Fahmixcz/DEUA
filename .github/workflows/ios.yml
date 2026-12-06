@@ -56,6 +56,15 @@ jobs:
           zip -qry "DEUA-1.0.${{ github.run_number }}.ipa" Payload
           ls -la *.ipa
 
+      # Build dari Pull Request: berkas bisa diunduh dari halaman Actions untuk diuji, tanpa rilis.
+      - name: Upload test build
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Deua-ios-uji
+          path: ios/*.ipa
+          retention-days: 14
+
       - name: Publish iOS release
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2

@@ -41,6 +41,8 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes:
+          - audio
         NSPhotoLibraryUsageDescription: DEUA memerlukan akses foto agar kamu bisa mengunggah gambar ke portal kelas.
-        NSCameraUsageDescription: DEUA memerlukan kamera agar kamu bisa mengambil foto untuk diunggah ke portal kelas.
-        NSMicrophoneUsageDescription: DEUA memerlukan mikrofon bila portal meminta merekam video atau suara.
+        NSCameraUsageDescription: DEUA memerlukan kamera untuk rapat video dan mengambil foto yang diunggah ke portal kelas.
+        NSMicrophoneUsageDescription: DEUA memerlukan mikrofon untuk berbicara di rapat dan merekam video.

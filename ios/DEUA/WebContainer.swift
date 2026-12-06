@@ -67,10 +67,14 @@ struct WebContainer: UIViewRepresentable {
             let scheme = url.scheme?.lowercased() ?? ""
             if ["about", "blob", "data", "javascript"].contains(scheme) { decisionHandler(.allow); return }
             if scheme == "http" || scheme == "https" {
-                if Config.isTrusted(host: url.host) {
+                switch Config.target(of: url) {
+                case .app:
                     decisionHandler(.allow)
-                } else {
-                    UIApplication.shared.open(url)      // situs luar dibuka di Safari
+                case .popup:
+                    openPopup(url, from: webView)
+                    decisionHandler(.cancel)
+                case .external:
+                    UIApplication.shared.open(Config.unwrap(url))   // Drive, YouTube, Spotify, dll.
                     decisionHandler(.cancel)
                 }
                 return
@@ -97,6 +101,7 @@ struct WebContainer: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+            MeetingSession.shared.clear()
             model.hasError = false
         }
 
@@ -122,6 +127,7 @@ struct WebContainer: UIViewRepresentable {
 
         // Proses web mati (kehabisan memori): muat ulang otomatis, aplikasi tidak ikut tertutup.
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            MeetingSession.shared.clear()
             webView.reload()
         }
 
@@ -148,10 +154,31 @@ struct WebContainer: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let url = navigationAction.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
-                UIApplication.shared.open(url)
+            let url = navigationAction.request.url
+            let blank = url == nil || url?.absoluteString.isEmpty == true || url?.absoluteString == "about:blank"
+            if let url = url, !blank, Config.target(of: url) == .external {
+                UIApplication.shared.open(Config.unwrap(url))
+                return nil
             }
-            return nil
+            let popup = PopupWebController(configuration: configuration)
+            guard Presenter.present(UINavigationController(rootViewController: popup)) else { return nil }
+            return popup.webView
+        }
+
+        private func openPopup(_ url: URL, from webView: WKWebView) {
+            let config = WKWebViewConfiguration()
+            config.websiteDataStore = .default()
+            config.allowsInlineMediaPlayback = true
+            let popup = PopupWebController(configuration: config)
+            popup.webView.load(URLRequest(url: url))
+            Presenter.present(UINavigationController(rootViewController: popup))
+        }
+
+        // Kamera & mikrofon untuk halaman DEUA; izin sistem iOS tetap ditanyakan sekali.
+        func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+                     initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+                     decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+            decisionHandler(Config.isWebApp(host: origin.host) ? .grant : .deny)
         }
 
         func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
@@ -183,13 +210,15 @@ struct WebContainer: UIViewRepresentable {
         // MARK: Jembatan web -> aplikasi
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-            guard Config.isTrusted(host: message.frameInfo.securityOrigin.host),
+            guard Config.isWebApp(host: message.frameInfo.securityOrigin.host),
                   let body = message.body as? [String: Any],
                   let fn = body["fn"] as? String else { return }
             let args = body["args"] as? [Any] ?? []
             func str(_ i: Int) -> String { i < args.count ? (args[i] as? String ?? "") : "" }
 
             switch fn {
+            case "sesi":
+                MeetingSession.shared.set(kind: str(1), active: (args.first as? Bool) ?? false)
             case "saveDataUrl":
                 saveDataUrl(str(0), str(1))
             case "copyText":
