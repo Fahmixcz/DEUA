@@ -21,6 +21,7 @@ import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
+import android.webkit.PermissionRequest
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -57,6 +58,7 @@ interface WebViewCallbacks {
   fun onClosePopupWindow(popupWebView: WebView)
   fun onNotifyMessage(message: String)
   fun onRenderProcessGone(webView: WebView?, isPopup: Boolean, didCrash: Boolean)
+  fun onWebPermissionRequest(request: PermissionRequest)
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -67,7 +69,7 @@ fun createConfiguredWebView(
   isPopup: Boolean = false,
 ): WebView {
   val webView =
-    WebView(context).apply {
+    (if (isPopup) WebView(context) else DeuaWebView(context)).apply {
       layoutParams =
         ViewGroup.LayoutParams(
           ViewGroup.LayoutParams.MATCH_PARENT,
@@ -140,10 +142,29 @@ fun createConfiguredWebView(
         val url = req.url?.toString() ?: return false
         // Frame di dalam halaman (iframe Apps Script) dibiarkan memuat sendiri.
         if (!req.isForMainFrame) return false
-        // Situs non-Google dibuka di browser, bukan di WebView yang memiliki jembatan.
-        if (WebPortalConfig.isWebUrl(url) && !WebPortalConfig.isTrustedHost(url)) {
-          launchExternalIntent(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)), callbacks)
-          return true
+        if (WebPortalConfig.isWebUrl(url)) {
+          val target = WebPortalConfig.unwrapRedirect(url)
+          return when (WebPortalConfig.webTarget(target)) {
+            WebPortalConfig.WebTarget.APP -> false
+            WebPortalConfig.WebTarget.POPUP -> {
+              if (isPopup) {
+                false
+              } else {
+                val popup = createConfiguredWebView(context, callbacks, backgroundColor, isPopup = true)
+                popup.loadUrl(target)
+                callbacks.onOpenPopupWindow(popup)
+                true
+              }
+            }
+            WebPortalConfig.WebTarget.EXTERNAL -> {
+              launchExternalIntent(context, Intent(Intent.ACTION_VIEW, Uri.parse(target)), callbacks)
+              // Popup kosong yang hanya dipakai untuk membuka tautan luar ditutup lagi.
+              if (isPopup && view != null && !view.canGoBack()) {
+                view.post { callbacks.onClosePopupWindow(view) }
+              }
+              true
+            }
+          }
         }
         return handleUrlNavigation(context, view, url, callbacks)
       }
@@ -151,8 +172,12 @@ fun createConfiguredWebView(
       override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
         if (!isPopup) {
+          MeetingSession.clear(context) // halaman dimuat ulang: sesi lama sudah tidak ada
           callbacks.onPageStarted(view?.canGoBack() == true)
-        } else if (view != null && WebPortalConfig.isWebUrl(url) && !WebPortalConfig.isTrustedHost(url)) {
+        } else if (
+          view != null && url != null && WebPortalConfig.isWebUrl(url) &&
+            WebPortalConfig.webTarget(url) == WebPortalConfig.WebTarget.EXTERNAL
+        ) {
           // Popup yang menuju situs luar: buka di browser lalu tutup popup-nya.
           view.stopLoading()
           launchExternalIntent(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)), callbacks)
@@ -220,6 +245,16 @@ fun createConfiguredWebView(
 
   webView.webChromeClient =
     object : WebChromeClient() {
+      // Kamera & mikrofon hanya untuk halaman Apps Script di tampilan utama.
+      override fun onPermissionRequest(request: PermissionRequest?) {
+        if (request == null) return
+        if (isPopup || !WebPortalConfig.isMediaOrigin(request.origin?.toString())) {
+          request.deny()
+          return
+        }
+        callbacks.onWebPermissionRequest(request)
+      }
+
       override fun onProgressChanged(view: WebView?, newProgress: Int) {
         super.onProgressChanged(view, newProgress)
         if (!isPopup) {

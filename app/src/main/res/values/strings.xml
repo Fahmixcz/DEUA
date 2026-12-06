@@ -30,4 +30,11 @@
     <string name="save_file_success">Berkas berhasil disimpan</string>
     <string name="save_file_failed">Gagal menyimpan berkas</string>
     <string name="webview_restarted">Tampilan terhenti, memuat ulang…</string>
+    <string name="meeting_channel_name">Rapat berlangsung</string>
+    <string name="meeting_running">Rapat/presentasi tetap berjalan. Ketuk untuk kembali.</string>
+    <string name="update_downloading">Mengunduh pembaruan… %1$d%%</string>
+    <string name="update_ready">Unduhan selesai. Ketuk Pasang.</string>
+    <string name="update_failed">Unduhan gagal atau berkas tidak cocok. Coba lagi.</string>
+    <string name="update_install_action">Pasang</string>
+    <string name="update_retry_action">Coba Lagi</string>
 </resources>
