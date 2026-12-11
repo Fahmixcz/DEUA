@@ -22,3 +22,6 @@ curl -X POST https://domainanda.com/api/kirim.php \
 ```
 
 Daftar 50 data terakhir: `{"action":"list"}`. Setelah timeout, kirim ulang dengan `request_id` yang sama agar tidak dobel.
+
+## Website (deua.my.id)
+`public_html/index.php`, `menfess/`, dan `login/` menampilkan Web App DEUA lewat iframe.
