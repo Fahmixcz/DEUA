@@ -18,6 +18,7 @@ const SHEET_NAMES = {
 // DEFAULT_SISWA (NISN & sandi) ada di file terpisah DataSiswa.gs, yang TIDAK boleh masuk GitHub.
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.api) return apiGet_(e); // API cPanel (Api.gs)
   const page = String((e && e.parameter && e.parameter.page) || '').toLowerCase();
   const judul = page === 'menfess' ? 'Menfess DEUA' : (page === 'login' ? 'Masuk Portal DEUA' : 'DEUA');
   const out = HtmlService.createHtmlOutputFromFile('Index')
@@ -30,6 +31,12 @@ function doGet(e) {
   try { urlApp = ScriptApp.getService().getUrl() || ''; } catch (err) {}
   out.append('<script>window.__DEUA_BUILD=' + JSON.stringify(appVersi_(true)) + ';window.__DEUA_URL=' + JSON.stringify(urlApp) + ';</script>');
   return out;
+}
+
+// DEUA tidak punya doPost lain; hanya ?api=1 yang diproses.
+function doPost(e) {
+  if (e && e.parameter && e.parameter.api) return apiPost_(e);
+  return apiError_('NOT_FOUND', 'Gunakan ?api=1');
 }
 
 // =====================================================================

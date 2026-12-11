@@ -5,6 +5,7 @@
 | `Code.gs` | Server utama (login, data kelas, galeri, dll.) |
 | `DataSiswa.gs` | **Tidak ada di repo** (data pribadi). Lihat `DataSiswa.contoh.txt` |
 | `Sosial.gs`, `Presentasi.gs`, `Meeting.gs`, `Wayground.gs`, `DeuaMusik.gs` | Fitur Teman, Presentasi, Rapat, Wayground, Deua Music |
+| `Api.gs` | API JSON untuk cPanel (`?api=1`), lihat `../cpanel/README.md` |
 | `Index.html` | Tampilan web + jembatan ke aplikasi + pilihan hapus latar foto |
 
 ## Memasang di Apps Script

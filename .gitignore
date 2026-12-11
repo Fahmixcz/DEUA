@@ -27,3 +27,6 @@ ios/*.ipa
 
 # Data pribadi siswa
 web/DataSiswa.gs
+
+# konfigurasi rahasia API cPanel
+deua_config.php
