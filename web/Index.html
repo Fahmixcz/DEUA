@@ -5294,6 +5294,8 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       }
       if (state.googlePending) return googleNamaHtml();
       if (state.loginMode === 'guru') return loginGuruHtml();
+      if (state.loginMode === 'admin') return loginAdminHtml();
+      if (state.loginMode === 'daftar') return loginDaftarHtml();
       return '<div class="lgn-wrap">' +
         '<button type="button" onclick="tutupHalamanLogin()" class="lgn-back"><span aria-hidden="true">&#8249;</span> Beranda</button>' +
         '<div class="lgn-card">' +
@@ -5596,6 +5598,8 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
         html += setJudul('menu', 'Lainnya', lain);
         html += '<button type="button" onclick="closeModal(\'dynamicModal\');logoutUser()" class="spring-btn w-full min-h-[46px] rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-300 text-xs font-extrabold">' + ic('keluar') + ' Keluar dari akun</button>';
       }
+
+      if (u && isFullAdmin() && window.akunPendaftarHtml) html += akunPendaftarHtml();
 
       return '<div id="setRoot" class="' + (diModal ? '' : 'max-w-2xl mx-auto ') + 'space-y-3">' + html + '</div>';
     }
@@ -18069,14 +18073,28 @@ html.theme-glass.theme-glass.lgm-clear:root body button.surface-sub.rounded-full
 .mk-btn[aria-pressed="true"]{outline:2px solid #0a84ff;outline-offset:1px}
 .mk-sw{width:100%;height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 2px 2px 3px -2px #fff}
 @media (prefers-reduced-motion:reduce){html.theme-glass[class*="lgm-"] body::before{animation:none}}
-/* ===== PERBAIKAN: embed (Spotify, YouTube, dll.) tampak blur/bergelombang di Chromium =====
-   Pembiasan kaca (backdrop-filter dengan filter SVG #lgRefrak / #lgRefract) ikut menggeser dan mengaburkan iframe lintas-situs
-   di dalam kartu. Kartu yang berisi iframe memakai kaca blur biasa (tanpa pembiasan), jadi pemutar tetap tajam. */
-html.theme-glass:root body :is(.surface-card, #dynamicModalBody):has(iframe),
-html.theme-glass.theme-glass[class*="lgm-"]:root body :is(.surface-card, #lgNav, #lgNavPub, #dynamicModalBody):has(iframe) {
-  -webkit-backdrop-filter: blur(10px) saturate(150%);
-  backdrop-filter: blur(10px) saturate(150%);
+/* ===== PERBAIKAN v2: embed (Spotify, YouTube, TikTok, dll.) tampak blur/bergelombang di Chromium =====
+   Penyebab: kartu kaca memakai backdrop-filter (blur + pembiasan SVG #lgRefrak / #lgRefract). Chromium menggambar iframe
+   lintas-situs sebagai lapisan terpisah, sehingga ikut terkena filter kartu induknya -> pemutar jadi kabur & tepinya bergelombang.
+   Perbaikan sebelumnya hanya mengecilkan blur (masih kabur). Sekarang SEMUA kartu/modal yang berisi iframe dimatikan
+   backdrop-filter-nya (!important, mengalahkan aturan tema mana pun) dan diberi warna dasar kaca pekat sebagai gantinya,
+   sedangkan kotak embed dipisah ke lapisan sendiri supaya selalu tajam. */
+html.theme-glass:root:root:root body :is(.surface-card, #dynamicModalBody):has(iframe) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: rgba(255, 255, 255, .74);
 }
+html.theme-glass.dark:root:root:root body :is(.surface-card, #dynamicModalBody):has(iframe) {
+  background-color: rgba(18, 22, 40, .72);
+}
+/* kotak embed: lapisan sendiri, di atas latar kaca, tanpa filter apa pun */
+.lk-wrap { position: relative; z-index: 1; isolation: isolate; }
+.lk-wrap, .lk-wrap * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+}
+.lk-frame, .lk-frame iframe, .lk-wrap iframe { transform: none; opacity: 1; }
 </style>
 <style id="lgLatarWarna">
 /* ===== LATAR POLOS (putih) / GRADIEN PILIHAN KETUA KELAS, tanpa animasi =====
@@ -23171,6 +23189,150 @@ body.deua-in-app .pub-top, #appView:not(.hidden) ~ .pub-top{display:none}
       .observe(document.body, { childList: true, subtree: true });
     pindai(document.body);
   } catch (e) {}
+})();
+</script>
+<script id="deuaAkunJs">
+/* Daftar akun (perlu persetujuan Ketua Kelas), login Admin, persetujuan akun, video latar. */
+(function () {
+  'use strict';
+  var D = document, S = { sub: 'daftar', admin: null, sibuk: false, selesai: false };
+  function el(id) { return D.getElementById(id); }
+  function esc(s) { return escapeHtml(String(s == null ? '' : s)); }
+
+  var css = D.createElement('style');
+  css.textContent = '.lgn-seg{grid-template-columns:repeat(4,1fr)!important}html body .lgn-seg button{padding:0 4px!important;gap:4px!important;font-size:11.5px!important;min-height:40px}html body .lgn-seg button svg.ikon{width:15px!important;height:15px!important}' +
+    '.akn-baris{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid rgba(100,116,139,.2)}.akn-baris button{min-height:38px;padding:0 12px;border-radius:12px;font-size:11px;font-weight:800}';
+  D.head.appendChild(css);
+
+  window.loginTabsHtml = function (aktif) {
+    function t(m, ikon, label) {
+      return '<button type="button" role="tab" class="' + (aktif === m ? 'on' : '') + '" aria-selected="' + (aktif === m) + '" onclick="loginMode(\'' + m + '\')">' + ic(ikon) + ' ' + label + '</button>';
+    }
+    return '<div class="lgn-seg" role="tablist">' + t('siswa', 'orang', 'Siswa') + t('guru', 'mahkota', 'Guru') + t('admin', 'kunci', 'Admin') + t('daftar', 'masuk', 'Daftar') + '</div>';
+  };
+  var lm = window.loginMode;
+  window.loginMode = function (m) {
+    S.selesai = false;
+    lm(m);
+    if (m === 'admin') adminMuat();
+  };
+
+  function kepala(judul, sub) {
+    return '<div class="lgn-head"><div class="lgn-lens">' + ic('masuk') + '</div><h2 class="lgn-title">' + judul + '</h2><p class="lgn-sub">' + sub + '</p></div>';
+  }
+  function kolom(ikon, id, tipe, ph, extra) {
+    return '<div class="lgn-field"><span class="lgn-ic">' + ic(ikon) + '</span><input id="' + id + '" type="' + tipe + '" required placeholder="' + ph + '" class="lgn-input" ' + (extra || '') + ' /></div>';
+  }
+  function bungkus(isi, aktif) {
+    return '<div class="lgn-wrap"><button type="button" onclick="tutupHalamanLogin()" class="lgn-back"><span aria-hidden="true">&#8249;</span> Beranda</button><div class="lgn-card">' + loginTabsHtml(aktif) + isi + '</div></div>';
+  }
+
+  /* ---------- Admin ---------- */
+  function adminOpsi() {
+    var l = S.admin || [];
+    return '<option value="">' + (S.admin ? '-- Pilih Admin --' : 'Memuat…') + '</option>' + l.map(function (a) {
+      return '<option value="' + (+a.absen) + '">' + esc(a.nama) + ' (' + esc(a.jabatan) + ')</option>';
+    }).join('');
+  }
+  function adminMuat() {
+    if (S.admin || !isGAS) return;
+    google.script.run.withSuccessHandler(function (r) {
+      if (!r || !r.success) return;
+      S.admin = r.admin;
+      var s = el('loginAdmin'); if (s) s.innerHTML = adminOpsi();
+    }).daftarAdminGAS();
+  }
+  window.loginAdminHtml = function () {
+    return bungkus(kepala('Masuk Admin', 'Khusus Ketua Kelas dan pengelola yang diberi izin Admin Penuh') +
+      '<form onsubmit="return handleAdminLogin(event)" class="lgn-form"><label for="loginAdmin" class="lgn-label">Admin</label>' +
+      '<div class="lgn-field"><span class="lgn-ic">' + ic('orang') + '</span><select id="loginAdmin" required class="lgn-input lgn-select">' + adminOpsi() + '</select><span class="lgn-chev" aria-hidden="true"></span></div>' +
+      '<label for="loginAdminPass" class="lgn-label">Kata Sandi</label>' + kolom('kunci', 'loginAdminPass', 'password', 'Masukkan kata sandi', 'autocomplete="current-password"') +
+      '<button id="loginAdminBtn" type="submit" class="lgn-primary">Masuk Admin ' + ic('panahkanan') + '</button></form>', 'admin');
+  };
+  window.handleAdminLogin = function (e) {
+    if (e) e.preventDefault();
+    var id = el('loginAdmin').value, pass = el('loginAdminPass').value.trim(), btn = el('loginAdminBtn');
+    if (!id || !pass || S.sibuk) return false;
+    if (!isGAS) { showToast('Login hanya berfungsi di Web App Apps Script.', 'error'); return false; }
+    S.sibuk = true; btn.disabled = true; btn.textContent = 'Memeriksa...';
+    var reset = function () { S.sibuk = false; btn.disabled = false; btn.innerHTML = 'Masuk Admin ' + ic('panahkanan'); };
+    google.script.run.withSuccessHandler(function (r) {
+      reset();
+      if (r && r.success) startSession(r, false); else { if (window.loginGoyang) loginGoyang(); showToast((r && r.message) || 'Login gagal.', 'error'); }
+    }).withFailureHandler(function () { reset(); showToast('Server tidak merespons, coba lagi.', 'error'); }).loginAdminGAS(Number(id), pass);
+    return false;
+  };
+
+  /* ---------- Daftar & masuk akun non-siswa ---------- */
+  window.loginDaftarSub = function (m) { S.sub = m; S.selesai = false; renderPublicView(); };
+  window.loginDaftarHtml = function () {
+    var daftar = S.sub === 'daftar', isi;
+    var seg = '<div class="lgn-note" style="margin:0 0 10px"><span>' + (daftar ? 'Sudah punya akun? ' : 'Belum punya akun? ') +
+      '<a href="#" onclick="loginDaftarSub(\'' + (daftar ? 'masuk' : 'daftar') + '\');return false" style="font-weight:800;text-decoration:underline">' + (daftar ? 'Masuk' : 'Daftar') + '</a></span></div>';
+    if (S.selesai) {
+      isi = kepala('Pendaftaran terkirim', 'Akunmu aktif setelah disetujui Ketua Kelas. Coba masuk lagi nanti.') +
+        '<button type="button" class="lgn-primary" onclick="loginDaftarSub(\'masuk\')">Ke halaman masuk</button>';
+    } else if (daftar) {
+      isi = kepala('Daftar Akun', 'Untuk non-siswa/tamu. Perlu persetujuan Ketua Kelas') + seg +
+        '<form onsubmit="return handleDaftar(event)" class="lgn-form"><label for="dfNama" class="lgn-label">Nama Lengkap</label>' + kolom('orang', 'dfNama', 'text', 'Nama lengkap', 'maxlength="60" autocomplete="name"') +
+        '<label for="dfPass" class="lgn-label">Kata Sandi (min. 4)</label>' + kolom('kunci', 'dfPass', 'password', 'Buat kata sandi', 'minlength="4" maxlength="50" autocomplete="new-password"') +
+        '<label for="dfPass2" class="lgn-label">Ulangi Kata Sandi</label>' + kolom('kunci', 'dfPass2', 'password', 'Ulangi kata sandi', 'autocomplete="new-password"') +
+        '<button id="dfBtn" type="submit" class="lgn-primary">Kirim Pendaftaran ' + ic('panahkanan') + '</button></form>';
+    } else {
+      isi = kepala('Masuk Akun', 'Akun non-siswa yang sudah disetujui') + seg +
+        '<form onsubmit="return handleMasukTamu(event)" class="lgn-form"><label for="dfNama" class="lgn-label">Nama Lengkap</label>' + kolom('orang', 'dfNama', 'text', 'Nama lengkap', 'autocomplete="username"') +
+        '<label for="dfPass" class="lgn-label">Kata Sandi</label>' + kolom('kunci', 'dfPass', 'password', 'Masukkan kata sandi', 'autocomplete="current-password"') +
+        '<button id="dfBtn" type="submit" class="lgn-primary">Masuk ' + ic('panahkanan') + '</button></form>';
+    }
+    return bungkus(isi, 'daftar');
+  };
+  function kirim(fn, args, labelAwal, sukses) {
+    var btn = el('dfBtn');
+    if (S.sibuk || !isGAS) { if (!isGAS) showToast('Hanya berfungsi di Web App Apps Script.', 'error'); return false; }
+    S.sibuk = true; btn.disabled = true; btn.textContent = 'Memeriksa...';
+    var reset = function () { S.sibuk = false; btn.disabled = false; btn.innerHTML = labelAwal + ' ' + ic('panahkanan'); };
+    var run = google.script.run.withSuccessHandler(function (r) {
+      if (r && r.success) { S.sibuk = false; sukses(r); }
+      else { reset(); if (window.loginGoyang) loginGoyang(); showToast((r && r.message) || 'Gagal.', 'error'); }
+    }).withFailureHandler(function () { reset(); showToast('Server tidak merespons, coba lagi.', 'error'); });
+    run[fn].apply(run, args);
+    return false;
+  }
+  window.handleDaftar = function (e) {
+    if (e) e.preventDefault();
+    var n = el('dfNama').value, p = el('dfPass').value, p2 = el('dfPass2').value;
+    if (p !== p2) { showToast('Kata sandi tidak sama.', 'error'); return false; }
+    return kirim('daftarTamuGAS', [n, p], 'Kirim Pendaftaran', function () { S.selesai = true; renderPublicView(); });
+  };
+  window.handleMasukTamu = function (e) {
+    if (e) e.preventDefault();
+    return kirim('masukTamuGAS', [el('dfNama').value, el('dfPass').value], 'Masuk', function (r) { startSession(r, false); });
+  };
+
+  /* ---------- Persetujuan akun (di Setting, khusus admin) ---------- */
+  window.akunPendaftarHtml = function () {
+    setTimeout(akunMuat, 0);
+    return '<div class="surface-card rounded-[30px] p-5"><h3 class="text-sm font-extrabold">' + ic('orang') + ' Persetujuan Akun Baru</h3>' +
+      '<div id="akunPend" class="text-xs mt-2 opacity-80">Memuat…</div></div>';
+  };
+  function akunMuat() {
+    if (!isGAS || !sessionToken || !el('akunPend')) return;
+    google.script.run.withSuccessHandler(function (r) {
+      var b = el('akunPend'); if (!b) return;
+      if (!r || !r.success) { b.textContent = (r && r.message) || 'Gagal memuat.'; return; }
+      b.innerHTML = r.daftar.length ? r.daftar.map(function (a) {
+        return '<div class="akn-baris"><span class="font-bold">' + esc(a.nama) + '</span><span class="flex gap-1.5">' +
+          '<button type="button" class="bg-emerald-600 text-white" onclick="akunPutus(' + a.absen + ',true)">Setujui</button>' +
+          '<button type="button" class="bg-rose-500/15 text-rose-600" onclick="akunPutus(' + a.absen + ',false)">Tolak</button></span></div>';
+      }).join('') : 'Tidak ada pendaftar yang menunggu.';
+    }).getPendaftarGAS(sessionToken);
+  }
+  window.akunPutus = function (absen, setuju) {
+    google.script.run.withSuccessHandler(function (r) {
+      showToast((r && r.message) || 'Selesai.', r && r.success ? 'success' : 'error');
+      akunMuat();
+    }).withFailureHandler(function () { showToast('Server tidak merespons.', 'error'); })[setuju ? 'setujuiAkunGAS' : 'tolakAkunGAS'](sessionToken, absen);
+  };
 })();
 </script>
 </body>
