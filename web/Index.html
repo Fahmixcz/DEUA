@@ -2580,6 +2580,23 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 
 </style>
+<style id="perbaikanResponsif">
+/* ===== PERBAIKAN RESPONSIF (HP, tablet, PC) =====
+   Teks panjang tanpa spasi (link, kata panjang) tidak boleh mendorong kartu keluar layar lalu terpotong. */
+#mainContent, #publicTabContent, #dynamicModalBody { overflow-wrap: anywhere; }
+#mainContent .grid > *, #mainContent .hl-grid > *, #publicTabContent .grid > *, #dynamicModalBody .grid > * { min-width: 0; }
+#mainContent img, #mainContent video, #publicTabContent img, #publicTabContent video { max-width: 100%; }
+/* Layar sentuh: area ketuk tombol ikon min 40px, teks mikro min 11px */
+@media (pointer: coarse) {
+  #mainContent button.w-8.h-8, #publicTabContent button.w-8.h-8, #dynamicModalBody button.w-8.h-8 { min-width: 40px !important; min-height: 40px !important; }
+  #mainContent :is([class*="text-[10px]"],[class*="text-[9px]"],.hl-pill), #publicTabContent :is([class*="text-[10px]"],[class*="text-[9px]"]) { font-size: 11px; }
+}
+/* Tablet sentuh (dock bawah tampil): isi terakhir jangan tertutup dock. Bawaan hanya memberi 2,5rem, dock butuh ±8rem. */
+@media (min-width: 640px) and (not ((hover: hover) and (pointer: fine))) {
+  html body #appView:not(#_x) { padding-bottom: 9rem; }
+  html body #publicView:not(#_x) { padding-bottom: 9rem; }
+}
+</style>
 </head>
 <body class="antialiased selection:bg-sky-500 selection:text-white">
 
@@ -4478,6 +4495,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       applyTampilan();
       latarMulai();
       switchPublicTab(state.publicTab);
+      state.siapKabar = true;   // mulai sini perpindahan halaman dilaporkan ke pembungkus cPanel
       updatePublicMenfessBadge();
       refreshPublicData(true);
       // pengunjung publik ikut melihat menfess/foto terbaru tanpa muat ulang
@@ -4656,6 +4674,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
         }
       });
       renderPublicView();
+      if (state.siapKabar) kabarkanHalaman(tab);
     }
 
     function kosongkanKontenPublik() {
@@ -5222,6 +5241,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       document.getElementById('publicView').classList.add('hidden');
       document.getElementById('appView').classList.remove('hidden');
       renderApp();
+      kabarkanHalaman(state.activeTab);
       try { window.scrollTo({ top: 0 }); } catch (e) {}
     }
 
@@ -8867,6 +8887,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       var pb = document.getElementById('headerProfileBtn');
       if (pb) { pb.classList.toggle('ring-2', tab === 'profil'); pb.classList.toggle('ring-sky-500', tab === 'profil'); }
       renderApp();
+      kabarkanHalaman(state.activeTab);
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
     }
 
@@ -9780,6 +9801,38 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       else manual();
     }
 
+    // ---------------- link langsung ke halaman lain (deua.my.id/tugas -> ?page=tugas) ----------------
+    var HALAMAN_PUBLIK = ['identitas', 'tim', 'favorit', 'kenangan'];
+    function bukaHalamanLangsung(p) {
+      if (!p) return;
+      var publik = HALAMAN_PUBLIK.indexOf(p) > -1;
+      var portal = p === 'tampilan' || p === 'setting' || p === 'profil' || NAV_ITEMS.some(function(i) { return i.id === p; });
+      if (!publik && !portal) return;
+      if (portal) state.afterLoginTab = p;   // setelah masuk, langsung ke halaman ini
+      if (publik) { state.publicTab = p; return; }
+      // halaman khusus anggota: pengunjung yang belum masuk diarahkan ke layar masuk
+      state.publicTab = 'login';
+      state.urlLogin = true;
+      document.documentElement.classList.add('mode-login');
+    }
+
+    // beri tahu pembungkus di cPanel (index.php) halaman yang sedang dibuka, agar alamat & judul tab ikut berubah
+    function kabarkanHalaman(id) {
+      // Hanya dikirim ke situs pembungkus (alamat dari window.__DEUA_URL), bukan ke sembarang situs yang memasang halaman ini
+      try {
+        if (window.top === window || !window.__DEUA_URL) return;
+        var u = new URL(window.__DEUA_URL), tujuan = [u.origin];
+        tujuan.push(u.protocol + '//' + (u.hostname.indexOf('www.') === 0 ? u.hostname.slice(4) : 'www.' + u.hostname));   // www / tanpa www
+        tujuan.forEach(function(o) { window.top.postMessage({ deuaHalaman: String(id || '') }, o); });
+      } catch (e) {}
+    }
+    function halamanTerkini() {
+      if (state.modeMenfess) return 'menfess';
+      if (state.currentUser && !state.lihatPublik) return state.activeTab || '';
+      return state.publicTab === 'tim' ? '' : (state.publicTab || '');
+    }
+    window.deuaHalamanQuery = function() { var h = halamanTerkini(); return h ? '?page=' + encodeURIComponent(h) : ''; };
+
     // membaca ?page=menfess. Di Apps Script halaman berjalan di dalam iframe, jadi harus lewat google.script.url
     function bacaModeHalaman(lanjut) {
       var selesai = false;
@@ -9794,6 +9847,8 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
           state.publicTab = 'login';
           state.urlLogin = true;
           document.documentElement.classList.add('mode-login');
+        } else {
+          bukaHalamanLangsung(String(page || '').toLowerCase());
         }
         pantauUrlLogin();
         lanjut();
@@ -12431,7 +12486,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
         '<div class="surface-card rounded-[30px] p-4 sm:p-6">' +
           '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">' +
             '<div><h2 class="text-base sm:text-lg font-extrabold">' + ic('makan') + ' Jadwal Piket Kelas & MBG</h2></div>' +
-            '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 items-center">' +
+            '<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 items-center min-w-0 sm:flex-wrap sm:overflow-visible sm:justify-end">' +
               DAYS.map(function(d) {
                 return '<button type="button" onclick="state.selectedDay=\'' + d + '\';renderApp()" class="spring-btn px-3.5 py-1.5 rounded-2xl text-xs font-extrabold whitespace-nowrap ' + (day === d ? 'bg-sky-600 text-white shadow' : 'surface-sub') + '">' + d + '</button>';
               }).join('') +
@@ -12457,7 +12512,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
           '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">' +
             filteredStudents.map(function(s) {
               return '<div class="surface-sub p-3.5 rounded-2xl flex items-center justify-between gap-2">' +
-                '<div class="min-w-0"><div class="text-xs font-extrabold truncate">' + s.absen + '. ' + escapeHtml(s.nama) + '</div>' +
+                '<div class="min-w-0"><div class="text-xs font-extrabold leading-snug break-words" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + s.absen + '. ' + escapeHtml(s.nama) + '</div>' +
                 '<div class="text-[11px] font-bold ' + (s.mbgStatus === 'taken' ? 'text-emerald-600' : s.mbgStatus === 'absent' ? 'text-rose-600' : 'text-amber-600') + '">' +
                   (s.mbgStatus === 'taken' ? '' + ic('cek') + ' Sudah Ambil' : s.mbgStatus === 'absent' ? '' + ic('tutup') + ' Tidak Dapat' : '' + ic('pasir') + ' Belum Ambil') +
                 '</div></div>' +
@@ -16715,7 +16770,7 @@ html.dark #nfSheet { background: rgba(15,23,42,.98); color: #f1f5f9; }
     if (dariKetukan === true) {
       try {
         var u = window.__DEUA_URL;
-        if (u && window.top !== window) { window.top.location.href = u + (window.state && state.modeMenfess ? '?page=menfess' : ''); return; }
+        if (u && window.top !== window) { window.top.location.href = u + (window.deuaHalamanQuery ? deuaHalamanQuery() : ''); return; }
       } catch (e) {}
     }
     try { location.reload(); } catch (e) {}
@@ -17450,6 +17505,14 @@ html.theme-glass.theme-glass.lgm-clear:root body button.surface-sub.rounded-full
 .mk-btn[aria-pressed="true"]{outline:2px solid #0a84ff;outline-offset:1px}
 .mk-sw{width:100%;height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),inset 2px 2px 3px -2px #fff}
 @media (prefers-reduced-motion:reduce){html.theme-glass[class*="lgm-"] body::before{animation:none}}
+/* ===== PERBAIKAN: embed (Spotify, YouTube, dll.) tampak blur/bergelombang di Chromium =====
+   Pembiasan kaca (backdrop-filter dengan filter SVG #lgRefrak / #lgRefract) ikut menggeser dan mengaburkan iframe lintas-situs
+   di dalam kartu. Kartu yang berisi iframe memakai kaca blur biasa (tanpa pembiasan), jadi pemutar tetap tajam. */
+html.theme-glass:root body :is(.surface-card, #dynamicModalBody):has(iframe),
+html.theme-glass.theme-glass[class*="lgm-"]:root body :is(.surface-card, #lgNav, #lgNavPub, #dynamicModalBody):has(iframe) {
+  -webkit-backdrop-filter: blur(10px) saturate(150%);
+  backdrop-filter: blur(10px) saturate(150%);
+}
 </style>
 <style id="lgLatarWarna">
 /* ===== LATAR POLOS (putih) / GRADIEN PILIHAN KETUA KELAS, tanpa animasi =====
@@ -22442,5 +22505,59 @@ window.deuaSesi = function (jenis, aktif, judul) {
   } catch (e) {}
 };
 </script>
+<style id="deuaDesktop">
+/* ===== DEUA Desktop: tata letak PC (>=1024px). Hanya geometri & struktur; warna mengikuti tema aktif. ===== */
+@media (min-width: 1024px) {
+  html { --dk-rail: 264px; --dk-line: rgba(100,116,139,.22); --dk-panel: rgba(255,255,255,.74); }
+  html.dark { --dk-line: rgba(255,255,255,.12); --dk-panel: rgba(15,23,42,.72); }
+
+  /* ---------- PORTAL: rel samping penuh tinggi + bilah atas rata ---------- */
+  html body #appView { padding-left: var(--dk-rail); padding-bottom: 3rem; }
+  html body #appView #desktopNavPills {
+    left: 0; top: 0; bottom: 0; width: var(--dk-rail); border-radius: 0; border: 0; border-right: 1px solid var(--dk-line);
+    padding: 84px 12px 18px; background: var(--dk-panel); box-shadow: none; z-index: 40;
+    -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+    scrollbar-width: thin; }
+  html body #appView #desktopNavPills::before {
+    content: "DEUA"; position: absolute; left: 0; top: 0; width: var(--dk-rail); height: 68px; display: flex; align-items: center; padding: 0 22px 0 66px;
+    font-weight: 900; font-size: 17px; letter-spacing: .02em; border-bottom: 1px solid var(--dk-line); background: var(--dk-panel); z-index: 1; }
+  html body #appView #desktopNavPills::after {
+    content: "D"; position: absolute; left: 20px; top: 14px; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 900; font-size: 20px; background: linear-gradient(135deg, #0ea5e9, #4f46e5); z-index: 2; box-shadow: 0 8px 18px -8px rgba(37,99,235,.8); }
+  html body #appView .sb-judul { padding: 16px 12px 6px; }
+  html body #appView .sb-item { padding: 10px 12px; border-radius: 12px; }
+
+  html body #appView > header { padding: 0; }
+  html body #appView > header > div:first-child {
+    max-width: none; border-radius: 0 !important; border-width: 0 0 1px !important; height: 68px; padding: 0 32px;
+    -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); box-shadow: none !important; }
+  html body #appView > header > div:first-child:not([class*="bg-"]) { background: var(--dk-panel); }
+
+  html body #appView > #mainContent { max-width: 1440px; margin: 0 auto; padding: 28px 32px 0; }
+  html body #mainContent .max-w-6xl { max-width: none; }
+  html body #mainContent > div > .grid, html body #mainContent .space-y-4 { gap: 20px; }
+  html body #mainContent .surface-card { border-radius: 22px; }
+
+  /* ---------- PUBLIK: bilah atas penuh + hero dua kolom ---------- */
+  html body #publicView > header { padding: 0; }
+  html body #publicView > header > div:first-child {
+    max-width: none; border-radius: 0 !important; border-width: 0 0 1px !important; padding: 12px max(32px, calc((100% - 1240px) / 2)); box-shadow: none !important;
+    -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
+  html body #publicView > header > div:first-child:not([class*="bg-"]) { background: var(--dk-panel); }
+  html body #publicView > main { max-width: 1240px; padding-top: 28px; padding-bottom: 64px; }
+
+  html body #publicView > main > section:first-child {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 56px; align-items: center; text-align: left; padding: 40px 52px; }
+  html body #publicView > main > section:first-child > * { grid-column: 1; justify-self: start; }
+  html body #publicView > main > section:first-child h1 { font-size: 3rem; line-height: 1.08; }
+  html body #publicView > main > section:first-child #heroDesc { margin-left: 0; margin-right: 0; max-width: 34rem; font-size: 15px; line-height: 1.65; }
+  html body #publicView > main > section:first-child > nav#lgNavPub { grid-column: 2; grid-row: 1 / span 5; justify-self: center; align-self: center; width: 100%; max-width: 520px; }
+  html body #publicView > main > section:first-child > div.mt-3 { margin-top: 18px; }
+}
+@media (min-width: 1600px) {
+  html body #appView > #mainContent { max-width: 1560px; }
+  html body #publicView > main { max-width: 1320px; }
+}
+</style>
 </body>
 </html>

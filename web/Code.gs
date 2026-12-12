@@ -18,8 +18,9 @@ const SHEET_NAMES = {
 // DEFAULT_SISWA (NISN & sandi) ada di file terpisah DataSiswa.gs, yang TIDAK boleh masuk GitHub.
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.api) return apiGet_(e); // API cPanel (Api.gs)
   const page = String((e && e.parameter && e.parameter.page) || '').toLowerCase();
-  const judul = page === 'menfess' ? 'Menfess DEUA' : (page === 'login' ? 'Masuk Portal DEUA' : 'DEUA');
+  const judul = judulHalaman_(page);   // daftar judul ada di Api.gs
   const out = HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(judul)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
@@ -38,7 +39,7 @@ function doGet(e) {
 // Kalau yang diubah hanya Code.gs / Sosial.gs (Index.html tetap), naikkan VERSI_KODE di bawah
 // supaya pengunjung yang sedang membuka website tetap diminta memuat ulang.
 // =====================================================================
-const VERSI_KODE = '2';
+const VERSI_KODE = '5';
 function appVersi_(segar) {
   const cache = CacheService.getScriptCache();
   if (!segar) {
