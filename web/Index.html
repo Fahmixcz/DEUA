@@ -23398,5 +23398,68 @@ html .lgn-wrap .lgn-card.shake { animation: lgaGoyang 200ms ease-out both; }
   cek();
 })();
 </script>
+<style id="deuaLoginUi">
+/* ===== Tampilan masuk: panel merek + cahaya lembut. Gaya awal (kaca cair, biru ke indigo) dipertahankan. ===== */
+.lgn-wrap { position: relative; isolation: isolate; }
+.lgn-wrap::before { content: ""; position: absolute; inset: -48px -70px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 30% 30% at 32% 32%, rgba(14,165,233,.20), transparent), radial-gradient(ellipse 30% 30% at 70% 70%, rgba(99,102,241,.18), transparent); }
+html.dark .lgn-wrap::before { background: radial-gradient(ellipse 30% 30% at 32% 32%, rgba(14,165,233,.22), transparent), radial-gradient(ellipse 30% 30% at 70% 70%, rgba(99,102,241,.26), transparent); }
+.lgn-brand { display: none; }
+/* ikon kunci: cincin tipis agar terasa menyatu dengan kartu */
+.lgn-lens { box-shadow: 0 14px 30px -12px rgba(37,99,235,.65), 0 0 0 6px rgba(14,165,233,.12); }
+.lgn-primary { position: relative; overflow: hidden; }
+.lgn-primary::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.28) 50%, transparent 65%); transform: translateX(-120%); transition: transform 300ms var(--lg-ease, ease-out); pointer-events: none; }
+@media (hover: hover) { .lgn-primary:not([disabled]):hover::after { transform: translateX(120%); } }
+
+@media (min-width: 1024px) {
+  html body .lgn-wrap { max-width: 980px; display: grid; grid-template-columns: minmax(0, 1fr) 430px; column-gap: 32px; align-items: stretch; padding-top: 8px; }
+  html body .lgn-wrap > .lgn-back { grid-column: 1 / -1; justify-self: start; }
+  html body .lgn-wrap > .lgn-card { grid-column: 2; align-self: center; }
+  .lgn-brand { grid-column: 1; grid-row: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; position: relative; overflow: hidden; border-radius: 32px; padding: 38px 38px 34px; color: #fff;
+    background: linear-gradient(150deg, #0ea5e9 0%, #2563eb 52%, #4f46e5 100%); box-shadow: 0 30px 60px -28px rgba(37,99,235,.7), inset 0 1px 0 rgba(255,255,255,.35); }
+  .lgn-brand::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(360px 240px at 85% 8%, rgba(255,255,255,.22), transparent 70%), radial-gradient(300px 260px at 0% 100%, rgba(15,23,42,.28), transparent 70%); }
+  .lgn-brand > * { position: relative; z-index: 1; }
+  .lgn-brand-mark { position: absolute !important; right: -46px; bottom: -40px; width: 300px; height: 300px; opacity: .13; filter: grayscale(1) brightness(3); pointer-events: none; z-index: 0 !important; }
+  .lgn-brand-top { display: flex; align-items: center; gap: 12px; }
+  .lgn-brand-tile { width: 46px; height: 46px; border-radius: 15px; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 22px -10px rgba(15,23,42,.6); }
+  .lgn-brand-tile img { width: 30px; height: 30px; object-fit: contain; }
+  .lgn-brand-top b { font-size: 18px; font-weight: 900; letter-spacing: .01em; }
+  .lgn-brand-top span { display: block; font-size: 11.5px; opacity: .8; margin-top: 1px; }
+  .lgn-brand h2 { font-size: 2.1rem; line-height: 1.12; font-weight: 900; letter-spacing: -.02em; max-width: 15ch; margin: 0; }
+  .lgn-brand p { font-size: 14px; line-height: 1.6; opacity: .88; max-width: 34ch; margin: 12px 0 0; }
+  .lgn-brand ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .lgn-brand li { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); }
+  .lgn-brand li svg.ikon { width: 18px; height: 18px; flex: none; }
+  .lgn-brand-note { font-size: 11.5px; opacity: .8; line-height: 1.5; }
+  .lgn-wrap.lgn-in .lgn-brand { animation: lgaMasuk 300ms var(--lg-ease, ease-out) both; }
+  .lgn-wrap.lgn-in .lgn-brand li { animation: lgaNaik 200ms var(--lg-ease, ease-out) both; }
+  .lgn-wrap.lgn-in .lgn-brand li:nth-child(1) { animation-delay: 120ms; } .lgn-wrap.lgn-in .lgn-brand li:nth-child(2) { animation-delay: 160ms; } .lgn-wrap.lgn-in .lgn-brand li:nth-child(3) { animation-delay: 200ms; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .lgn-wrap.lgn-in .lgn-brand, .lgn-wrap.lgn-in .lgn-brand li { animation: lgaPudar 100ms ease both !important; animation-delay: 0ms !important; }
+}
+@media (prefers-reduced-motion: reduce) { .lgn-primary::after { transition: none; } }
+</style>
+<script id="deuaLoginUiJs">
+/* Menyisipkan panel merek (teks statis, tanpa data kelas) ke halaman masuk. Hanya tampil di layar lebar. */
+(function () {
+  var host = document.getElementById('publicTabContent'); if (!host || !window.MutationObserver) return;
+  function isi() {
+    var w = host.querySelector('.lgn-wrap'); if (!w || w.querySelector('.lgn-brand')) return;
+    var card = w.querySelector('.lgn-card'); if (!card) return;
+    var logo = window.DEUA_LOGO || '', ik = function (n) { try { return ic(n); } catch (e) { return ''; } };
+    var a = document.createElement('aside'); a.className = 'lgn-brand'; a.setAttribute('aria-label', 'Tentang portal DEUA');
+    a.innerHTML =
+      '<img class="lgn-brand-mark" alt="" src="' + logo + '" />' +
+      '<div class="lgn-brand-top"><span class="lgn-brand-tile"><img alt="" src="' + logo + '" /></span><div><b>DEUA</b><span>SMKN 9 Bandung</span></div></div>' +
+      '<div><h2>Satu tempat untuk semua urusan kelas.</h2><p>Tugas, jadwal, kas, absensi, dan kabar terbaru kelas ada di satu portal.</p></div>' +
+      '<ul><li>' + ik('cekbulat') + 'Tugas dan jadwal tidak ada yang kelewat</li><li>' + ik('uang') + 'Kas kelas yang terbuka untuk anggota</li><li>' + ik('kirim') + 'Menfess dan kenangan bersama teman</li></ul>' +
+      '<div class="lgn-brand-note">Data kelas hanya terlihat setelah masuk dan tidak pernah tampil di halaman publik.</div>';
+    w.insertBefore(a, card);
+  }
+  new MutationObserver(function () { isi(); }).observe(host, { childList: true });
+  isi();
+})();
+</script>
 </body>
 </html>
