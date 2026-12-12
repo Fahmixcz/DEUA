@@ -1,10 +1,15 @@
 # Panduan pemasangan DEUA v3 (cPanel + Apps Script)
 
 ## Isi paket
-Paket ini HANYA berisi file yang berubah atau baru. File lain di proyek Apps Script kamu (DataSiswa.gs, Asisten.gs, Media.gs, dst.) tidak disentuh dan tidak ikut dikirim. `DataSiswa.gs` berisi NISN dan sandi siswa, jadi jangan pernah diunggah ke GitHub atau dibagikan.
+Paket ini berisi SEMUA file untuk bagian `appsscript/` dan `cpanel/`. Satu-satunya yang sengaja tidak ada: `DataSiswa.gs` (NISN dan sandi siswa). Jangan pernah diunggah ke GitHub atau dibagikan; di proyek Apps Script kamu file itu tetap ada, jangan dihapus. Format isinya ada di `appsscript/DataSiswa.contoh.txt`.
 
-| File | Dipasang di | Keterangan |
-|---|---|---|
+**appsscript/** (tempel ke proyek Apps Script, nama file sama)
+`Index.html` (berubah besar: tampilan PC baru, CSS statis tanpa CDN Tailwind, FAQ dan footer publik), `Code.gs` (berubah kecil), `Api.gs` dan `Pemeliharaan.gs` (baru), `Sosial.gs`, `Presentasi.gs`, `Meeting.gs`, `Wayground.gs`, `DeuaMusik.gs` (sama seperti di repo GitHub).
+
+**cpanel/** (lihat `cpanel/TUTORIAL-CPANEL.md` untuk langkah per bagian)
+`index.php`, `.htaccess`, `login/index.php`, `menfess/index.php`.
+
+---|---|---|
 | `Index.html` | Apps Script | Ganti file lama. Berisi link langsung ke tiap halaman. |
 | `Code.gs` | Apps Script | Ganti file lama. Hanya 2 baris berubah (lihat Catatan). |
 | `Api.gs` | Apps Script | **Baru.** API angka yang dibaca index.php. |
