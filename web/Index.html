@@ -23461,5 +23461,43 @@ html.dark .lgn-wrap::before { background: radial-gradient(ellipse 30% 30% at 32%
   isi();
 })();
 </script>
+<style id="deuaLoginIkon">
+/* ===== Ikon halaman masuk: satu gaya "kapsul ikon" untuk SEMUA ikon (tab, kolom, mata, catatan, panel merek). =====
+   Ubah warna/ukuran cukup di variabel di bawah; semuanya ikut berubah serentak. */
+.lgn-wrap, .lgn-brand {
+  --lgi-bg: linear-gradient(135deg, rgba(14,165,233,.18), rgba(99,102,241,.2));
+  --lgi-fg: #2563eb;
+  --lgi-ring: inset 0 0 0 1px rgba(37,99,235,.16);
+  --lgi-on-bg: linear-gradient(135deg, #0ea5e9, #4f46e5);
+  --lgi-on-fg: #fff;
+}
+html.dark .lgn-wrap { --lgi-bg: linear-gradient(135deg, rgba(56,189,248,.2), rgba(129,140,248,.24)); --lgi-fg: #7dd3fc; --lgi-ring: inset 0 0 0 1px rgba(125,211,252,.22); }
+.lgn-brand { --lgi-bg: rgba(255,255,255,.2); --lgi-fg: #fff; --lgi-ring: inset 0 0 0 1px rgba(255,255,255,.3); }
+
+/* kolom isian */
+html body .lgn-wrap .lgn-ic { left: 10px; width: 32px; height: 32px; border-radius: 11px; align-items: center; justify-content: center; background: var(--lgi-bg); color: var(--lgi-fg); box-shadow: var(--lgi-ring); }
+html body .lgn-wrap .lgn-ic svg.ikon { width: 17px; height: 17px; }
+html body .lgn-wrap .lgn-field:focus-within .lgn-ic { background: var(--lgi-on-bg); color: var(--lgi-on-fg); box-shadow: none; }
+html body .lgn-wrap .lgn-input { padding-left: 54px; }
+html body .lgn-wrap .lgn-eye { right: 10px; width: 32px; height: 32px; border-radius: 11px; background: var(--lgi-bg); color: var(--lgi-fg); box-shadow: var(--lgi-ring); }
+html body .lgn-wrap .lgn-eye svg.ikon { width: 17px; height: 17px; }
+html body .lgn-wrap .lgn-eye.on { background: var(--lgi-on-bg); color: var(--lgi-on-fg); box-shadow: none; }
+html body .lgn-wrap .lgn-input.lgn-select, html body .lgn-wrap .lgn-select { padding-right: 44px; }
+
+/* tab */
+html body .lgn-wrap .lgn-seg button svg.ikon{ box-sizing: border-box !important; width: 23px !important; height: 23px !important; padding: 4.5px !important; border-radius: 8px !important; background: var(--lgi-bg) !important; color: var(--lgi-fg) !important; box-shadow: var(--lgi-ring) !important; }
+html body .lgn-wrap .lgn-seg button.on svg.ikon{ background: rgba(255,255,255,.24) !important; color: #fff !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35) !important; }
+@media (max-width: 380px) { html body .lgn-wrap .lgn-seg button svg.ikon{ width: 20px !important; height: 20px !important; padding: 3.5px !important; border-radius: 7px !important; } html body .lgn-wrap .lgn-seg button { gap: 3px !important; } }
+
+/* catatan di bawah form */
+html body .lgn-wrap .lgn-note svg.ikon{ box-sizing: border-box !important; width: 28px !important; height: 28px !important; padding: 6px !important; margin-top: 0 !important; border-radius: 10px !important; background: var(--lgi-bg) !important; color: var(--lgi-fg) !important; box-shadow: var(--lgi-ring) !important; }
+
+/* panel merek (PC) */
+@media (min-width: 1024px) {
+  html body .lgn-brand li svg.ikon{ box-sizing: border-box !important; width: 30px !important; height: 30px !important; padding: 6px !important; border-radius: 10px !important; background: var(--lgi-bg) !important; color: var(--lgi-fg) !important; box-shadow: var(--lgi-ring) !important; }
+}
+/* ikon besar di atas judul: warna dan cincin mengikuti gaya yang sama */
+.lgn-lens { background: var(--lgi-on-bg); border-radius: 24px; }
+</style>
 </body>
 </html>
