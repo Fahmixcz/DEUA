@@ -23335,5 +23335,68 @@ body.deua-in-app .pub-top, #appView:not(.hidden) ~ .pub-top{display:none}
   };
 })();
 </script>
+<style id="deuaLoginAnim">
+/* ===== Animasi halaman masuk =====
+   Aturan: durasi 100/150/200/300 ms, ease-out saat masuk, hanya transform + opacity, tanpa pantulan, tanpa putaran tak berujung.
+   Animasi hanya jalan saat tampilan masuk berganti (tab/langkah), bukan tiap render ulang, jadi tidak berkedip saat mengetik. */
+:root { --lg-ease: cubic-bezier(.16, 1, .3, 1); }
+.lgn-wrap .lgn-card, .lgn-wrap .lgn-lens, .lgn-wrap .lgn-back { animation: none; }
+
+.lgn-wrap.lgn-in .lgn-back { animation: lgaGeser 200ms var(--lg-ease) both; }
+.lgn-wrap.lgn-in .lgn-card { animation: lgaMasuk 300ms var(--lg-ease) both; }
+.lgn-wrap.lgn-in .lgn-card > * { animation: lgaNaik 200ms var(--lg-ease) both; }
+.lgn-wrap.lgn-in .lgn-card > :nth-child(1) { animation-delay: 40ms; }
+.lgn-wrap.lgn-in .lgn-card > :nth-child(2) { animation-delay: 80ms; }
+.lgn-wrap.lgn-in .lgn-card > :nth-child(3) { animation-delay: 120ms; }
+.lgn-wrap.lgn-in .lgn-card > :nth-child(4) { animation-delay: 160ms; }
+.lgn-wrap.lgn-in .lgn-card > :nth-child(n+5) { animation-delay: 200ms; }
+.lgn-wrap.lgn-in .lgn-lens { animation: lgaLensa 300ms 80ms var(--lg-ease) both; }
+.lgn-wrap.lgn-in .lgn-form > .lgn-label, .lgn-wrap.lgn-in .lgn-form > .lgn-field, .lgn-wrap.lgn-in .lgn-form > .lgn-primary { animation: lgaNaik 200ms var(--lg-ease) both; }
+.lgn-wrap.lgn-in .lgn-form > :nth-child(1) { animation-delay: 120ms; } .lgn-wrap.lgn-in .lgn-form > :nth-child(2) { animation-delay: 150ms; }
+.lgn-wrap.lgn-in .lgn-form > :nth-child(3) { animation-delay: 180ms; } .lgn-wrap.lgn-in .lgn-form > :nth-child(4) { animation-delay: 200ms; }
+.lgn-wrap.lgn-in .lgn-form > :nth-child(n+5) { animation-delay: 220ms; }
+
+@keyframes lgaMasuk { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes lgaNaik { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes lgaGeser { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@keyframes lgaLensa { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+
+/* respons sentuh: tombol utama & tab menekan sedikit (100 ms), tanpa pantulan */
+.lgn-primary, .lgn-seg button, .lgn-eye { transition: transform 100ms var(--lg-ease), opacity 100ms ease; }
+.lgn-primary:active, .lgn-seg button:active { transform: scale(.98); }
+.lgn-eye:active { transform: scale(.92); }
+/* jarum pada ikon: berayun 2 kali lalu berhenti (bukan putaran tanpa akhir) */
+.lgn-ptr { animation-iteration-count: 2; }
+/* gagal masuk: guncangan singkat 200 ms, pesan kesalahan tetap tampil sebagai teks */
+html .lgn-wrap .lgn-card.shake { animation: lgaGoyang 200ms ease-out both; }
+@keyframes lgaGoyang { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lgn-wrap.lgn-in .lgn-back, .lgn-wrap.lgn-in .lgn-card, .lgn-wrap.lgn-in .lgn-card > *, .lgn-wrap.lgn-in .lgn-lens,
+  .lgn-wrap.lgn-in .lgn-form > .lgn-label, .lgn-wrap.lgn-in .lgn-form > .lgn-field, .lgn-wrap.lgn-in .lgn-form > .lgn-primary { animation: lgaPudar 100ms ease both !important; animation-delay: 0ms !important; }
+  html .lgn-wrap .lgn-card.shake, .lgn-ptr { animation: none !important; }
+  .lgn-primary, .lgn-seg button, .lgn-eye { transition: none; }
+  .lgn-primary:active, .lgn-seg button:active, .lgn-eye:active { transform: none; }
+}
+@keyframes lgaPudar { from { opacity: 0; } to { opacity: 1; } }
+</style>
+<script id="deuaLoginAnimJs">
+/* Menandai tampilan masuk yang BARU (mode/langkah berubah) agar animasi hanya diputar sekali per tampilan. */
+(function () {
+  var host = document.getElementById('publicTabContent'); if (!host || !window.MutationObserver) return;
+  var kunci = '', sibuk = false;
+  function cek() {
+    sibuk = false;
+    var w = host.querySelector('.lgn-wrap');
+    if (!w) { kunci = ''; return; }
+    var t = w.querySelector('.lgn-title'), k = (t ? t.textContent : '') + '|' + (w.querySelectorAll('.lgn-seg button.on').length ? [].indexOf.call(w.querySelectorAll('.lgn-seg button'), w.querySelector('.lgn-seg button.on')) : '-');
+    if (k === kunci) return;
+    kunci = k; w.classList.add('lgn-in');
+    setTimeout(function () { w.classList.remove('lgn-in'); }, 700);
+  }
+  new MutationObserver(function () { if (!sibuk) { sibuk = true; Promise.resolve().then(cek); } }).observe(host, { childList: true });
+  cek();
+})();
+</script>
 </body>
 </html>
