@@ -1473,7 +1473,7 @@ img, video { max-width: 100%; height: auto; }
     }
     /* ===== Pelihat foto (zoom) ===== */
     /* Jendela foto: kartu di tengah layar, warna & kaca mengikuti tema yang dipilih (bukan layar hitam penuh) */
-    #fotoViewer { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px;
+    #fotoViewer { touch-action: none; overscroll-behavior: contain; position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px;
       background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%); animation: riseIn 0.25s ease both; }
     #fotoViewer .fv-box { position: relative; width: 100%; max-width: min(94vw, 720px); height: min(82dvh, 640px); border-radius: 36px; overflow: hidden; box-shadow: 0 30px 80px -20px rgba(0,0,0,.55); }
     #fotoViewer .fv-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: zoom-in; background: #0b0f1a; clip-path: inset(8px 8px 84px 8px round 28px); transition: clip-path .35s cubic-bezier(.3,.9,.3,1); }
@@ -11285,6 +11285,13 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       var el = document.getElementById('fotoViewer');
       if (el) el.remove();
       if (fv.onKey) { document.removeEventListener('keydown', fv.onKey); fv.onKey = null; }
+      if (fv.kunci) {
+        var b = document.body;
+        b.style.position = b.style.top = b.style.left = b.style.right = b.style.width = '';
+        b.style.overflow = '';
+        window.scrollTo(0, fv.kunci.y);
+        fv.kunci = null;
+      }
       document.body.style.overflow = '';
     }
 
@@ -11323,7 +11330,19 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
             '<button type="button" class="fv-dl spring-btn" id="fvDl" aria-haspopup="menu" aria-expanded="false">' + ic('unduh') + '<span>Unduh</span></button></div>' +
         '</div>';
       document.body.appendChild(el);
-      document.body.style.overflow = 'hidden';
+      /* Kunci halaman di belakang (iOS/Android): tanpa ini geser & cubit di foto ikut menggeser/memperbesar halaman */
+      if (!fv.kunci) {
+        var bd = document.body, sy = window.pageYOffset || 0;
+        fv.kunci = { y: sy };
+        bd.style.overflow = 'hidden'; bd.style.position = 'fixed'; bd.style.top = (-sy) + 'px';
+        bd.style.left = '0'; bd.style.right = '0'; bd.style.width = '100%';
+      }
+      function tahan(e) {
+        if (e.target.closest && e.target.closest('.fv-cap')) return;   // keterangan panjang boleh digulir
+        if (e.cancelable) e.preventDefault();
+      }
+      el.addEventListener('touchmove', tahan, { passive: false });
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(n) { el.addEventListener(n, function(e) { e.preventDefault(); }, { passive: false }); });
 
       var stage = el.querySelector('#fvStage'), box = el.querySelector('#fvBox');
       var img = el.querySelector('#fvImg');
@@ -23198,7 +23217,7 @@ body.deua-in-app .pub-top, #appView:not(.hidden) ~ .pub-top{display:none}
   function esc(s) { return escapeHtml(String(s == null ? '' : s)); }
 
   var css = D.createElement('style');
-  css.textContent = '.lgn-seg{grid-template-columns:repeat(4,1fr)!important}html body .lgn-seg button{padding:0 4px!important;gap:4px!important;font-size:11.5px!important;min-height:40px}html body .lgn-seg button svg.ikon{width:15px!important;height:15px!important}' +
+  css.textContent = '.lgn-seg{grid-template-columns:repeat(3,1fr)!important}html body .lgn-seg button{padding:0 4px!important;gap:4px!important;font-size:11.5px!important;min-height:40px}html body .lgn-seg button svg.ikon{width:15px!important;height:15px!important}' +
     '.akn-baris{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid rgba(100,116,139,.2)}.akn-baris button{min-height:38px;padding:0 12px;border-radius:12px;font-size:11px;font-weight:800}';
   D.head.appendChild(css);
 
@@ -23206,13 +23225,13 @@ body.deua-in-app .pub-top, #appView:not(.hidden) ~ .pub-top{display:none}
     function t(m, ikon, label) {
       return '<button type="button" role="tab" class="' + (aktif === m ? 'on' : '') + '" aria-selected="' + (aktif === m) + '" onclick="loginMode(\'' + m + '\')">' + ic(ikon) + ' ' + label + '</button>';
     }
-    return '<div class="lgn-seg" role="tablist">' + t('siswa', 'orang', 'Siswa') + t('guru', 'mahkota', 'Guru') + t('admin', 'kunci', 'Admin') + t('daftar', 'masuk', 'Daftar') + '</div>';
+    return '<div class="lgn-seg" role="tablist">' + t('siswa', 'orang', 'Siswa') + t('guru', 'mahkota', 'Guru') + t('daftar', 'masuk', 'Daftar') + '</div>';
   };
   var lm = window.loginMode;
   window.loginMode = function (m) {
+    if (m === 'admin') m = 'siswa';   // login admin sudah dihilangkan dari tampilan
     S.selesai = false;
     lm(m);
-    if (m === 'admin') adminMuat();
   };
 
   function kepala(judul, sub) {
