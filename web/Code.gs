@@ -2630,7 +2630,7 @@ function saveProfilGAS(token, input) {
     let sampul = '';
     if (Object.prototype.hasOwnProperty.call(input, 'sampul')) {
       sampul = String(input.sampul || '').trim();
-      if (sampul && (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(sampul) || sampul.length > MAKS_SAMPUL)) {
+      if (sampul && !/^tema:[1-8]$/.test(sampul) && (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(sampul) || sampul.length > MAKS_SAMPUL)) {
         return { success: false, message: 'Foto sampul tidak valid atau terlalu besar.' };
       }
     } else {

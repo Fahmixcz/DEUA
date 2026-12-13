@@ -501,7 +501,7 @@ function sosialLaporGAS(token, id) {
 // dan hanya untuk siswa yang tidak mematikan "Pengingat ulang tahun" di Privasi (bawaan: nyala).
 // Pengunjung tanpa login tidak pernah menerima data ini.
 // =====================================================================
-const ULTAH_JENDELA = 7;   // pengingat dikirim mulai H-7
+const ULTAH_JENDELA = 366;  // seluruh kalender setahun; banner di Beranda hanya memakai H-7 (diatur di browser)
 
 function ultahBuangCache_() {
   try { CacheService.getScriptCache().remove('ultah_' + tanggalHariIni_()); } catch (e) {}
