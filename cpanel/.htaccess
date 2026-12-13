@@ -1,0 +1,23 @@
+# DEUA-ROUTER
+# Opsional: alamat bersih (deua.my.id/tugas), robots.txt dan sitemap.xml.
+# Tanpa file ini pakai deua.my.id/?page=tugas.
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^favicon\.ico$ index.php?asset=favicon.ico [L]
+RewriteRule ^robots\.txt$ index.php?asset=robots [L]
+RewriteRule ^sitemap\.xml$ index.php?asset=sitemap [L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([A-Za-z0-9_-]+)/?$ index.php?page=$1 [L,QSA]
+</IfModule>
+
+# Mode pemeliharaan: file .maintenance tidak boleh dibuka dari luar.
+<FilesMatch "^\.maintenance$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>

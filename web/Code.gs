@@ -18,8 +18,9 @@ const SHEET_NAMES = {
 // DEFAULT_SISWA (NISN & sandi) ada di file terpisah DataSiswa.gs, yang TIDAK boleh masuk GitHub.
 
 function doGet(e) {
+  if (e && e.parameter && e.parameter.api) return apiGet_(e); // API cPanel (Api.gs)
   const page = String((e && e.parameter && e.parameter.page) || '').toLowerCase();
-  const judul = page === 'menfess' ? 'Menfess DEUA' : (page === 'login' ? 'Masuk Portal DEUA' : 'DEUA');
+  const judul = judulHalaman_(page);   // daftar judul ada di Api.gs
   const out = HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(judul)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
@@ -38,7 +39,7 @@ function doGet(e) {
 // Kalau yang diubah hanya Code.gs / Sosial.gs (Index.html tetap), naikkan VERSI_KODE di bawah
 // supaya pengunjung yang sedang membuka website tetap diminta memuat ulang.
 // =====================================================================
-const VERSI_KODE = '2';
+const VERSI_KODE = '5';
 function appVersi_(segar) {
   const cache = CacheService.getScriptCache();
   if (!segar) {
@@ -2462,8 +2463,9 @@ function deleteMenfessGAS(token, id) {
 // Yang dibagikan ke orang lain HANYA foto/avatar yang dipilih untuk tampil (lihat bacaKartu_).
 // =====================================================================
 const SHEET_PROFIL = 'Profil_Siswa';
-const HEADER_PROFIL = ['Absen', 'Nama', 'Panggilan', 'TanggalLahir', 'Alamat', 'NoHP', 'Instagram', 'Bio', 'Foto', 'UpdatedAt', 'Hobi', 'Avatar', 'Tampil'];
+const HEADER_PROFIL = ['Absen', 'Nama', 'Panggilan', 'TanggalLahir', 'Alamat', 'NoHP', 'Instagram', 'Bio', 'Foto', 'UpdatedAt', 'Hobi', 'Avatar', 'Tampil', 'Sampul'];
 const MAKS_FOTO_PROFIL = 40000;   // batas isi 1 sel Spreadsheet = 50.000 karakter
+const MAKS_SAMPUL = 46000;        // foto sampul (lebar 3:1) juga disimpan di 1 sel
 
 // Cegah rumus Spreadsheet (=, +, -, @ di awal teks)
 function amankanSel_(nilai, maks) {
@@ -2518,7 +2520,7 @@ function lengkapiHeaderProfil_(sheet) {
 function profilKosong_(akun) {
   return {
     absen: akun.absen, nama: akun.nama, panggilan: '', tanggalLahir: '', alamat: '',
-    noHp: '', instagram: '', bio: '', foto: '', updatedAt: '', hobi: '', avatar: null, tampil: 'inisial'
+    noHp: '', instagram: '', bio: '', foto: '', updatedAt: '', hobi: '', avatar: null, tampil: 'inisial', sampul: ''
   };
 }
 
@@ -2542,6 +2544,7 @@ function bacaProfil_(akun) {
     hasil.foto = String(r[8] || '');
     hasil.updatedAt = String(r[9] || '');
     hasil.hobi = String(r[10] || '');
+    hasil.sampul = String(r[13] || '');
     try { hasil.avatar = avatarBersih_(JSON.parse(String(r[11] || 'null'))); } catch (e) { hasil.avatar = null; }
     const tampil = String(r[12] || '');
     // profil lama (belum ada pilihan): pakai foto kalau ada, supaya tampilannya tidak berubah
@@ -2623,6 +2626,17 @@ function saveProfilGAS(token, input) {
       return { success: false, message: 'Foto profil tidak valid atau terlalu besar.' };
     }
 
+    // sampul: hanya diganti kalau browser mengirim kuncinya; kalau tidak, sampul lama dipertahankan
+    let sampul = '';
+    if (Object.prototype.hasOwnProperty.call(input, 'sampul')) {
+      sampul = String(input.sampul || '').trim();
+      if (sampul && !/^tema:[1-8]$/.test(sampul) && (!/^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/.test(sampul) || sampul.length > MAKS_SAMPUL)) {
+        return { success: false, message: 'Foto sampul tidak valid atau terlalu besar.' };
+      }
+    } else {
+      sampul = bacaProfil_(akun).sampul || '';
+    }
+
     const hobi = amankanSel_(input.hobi, 100);
     const avatar = avatarBersih_(input.avatar);
     let tampil = ['foto', 'avatar', 'inisial'].indexOf(input.tampil) > -1 ? input.tampil : '';
@@ -2645,7 +2659,8 @@ function saveProfilGAS(token, input) {
       now,
       hobi,
       avatar ? JSON.stringify(avatar) : '',
-      tampil
+      tampil,
+      sampul
     ];
 
     // cari baris milik siswa ini; kalau belum ada, tulis di baris baru
@@ -2663,6 +2678,7 @@ function saveProfilGAS(token, input) {
     range.setNumberFormat('@');          // semua sel teks, supaya tanggal & angka 0 di depan tidak berubah
     range.setValues([baris]);
     naikVersi_('kartu');
+    ultahBuangCache_();
     addLog_(akun.nama, 'Ubah Profil', 'Memperbarui profil pribadi');
     return { success: true, profil: bacaProfil_(akun) };
   });

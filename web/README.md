@@ -5,6 +5,7 @@
 | `Code.gs` | Server utama (login, data kelas, galeri, dll.) |
 | `DataSiswa.gs` | **Tidak ada di repo** (data pribadi). Lihat `DataSiswa.contoh.txt` |
 | `Sosial.gs`, `Presentasi.gs`, `Meeting.gs`, `Wayground.gs`, `DeuaMusik.gs` | Fitur Teman, Presentasi, Rapat, Wayground, Deua Music |
+| `Api.gs`, `Pemeliharaan.gs` | API ringkasan publik (hanya jumlah) untuk situs cPanel + trigger cache/cadangan/pangkas log. Pasang trigger: jalankan `pasangSemuaTrigger` sekali |
 | `Index.html` | Tampilan web + jembatan ke aplikasi + pilihan hapus latar foto |
 
 ## Memasang di Apps Script
@@ -23,3 +24,7 @@ dan `<html>` mendapat kelas `deua-app` saat berjalan di aplikasi.
 - Halaman memanggil `DeuaNative.sesi(aktif, jenis, judul)` saat Rapat/Presentasi mulai dan selesai.
 - Peserta di latar belakang mengirim `bg:1`; server memberi tenggang 90 detik (`MT_LATAR_MS`).
 - Hapus latar memakai MediaPipe Selfie Segmenter (diunduh dari jsDelivr/Google saat pertama dipakai).
+
+## Situs cPanel (`/cpanel`)
+Satu `index.php` untuk semua halaman (`/kas`, `/tugas`, …), kartu pratinjau per halaman, logo DEUA, mode pemeliharaan.
+Halaman privat tidak membocorkan isi (judul umum, `noindex`). Langkah pasang lengkap: `cpanel/PANDUAN.md`.
