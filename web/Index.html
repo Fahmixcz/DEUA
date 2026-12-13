@@ -3453,7 +3453,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
           <span id="heroTitle">Portal Digital Kelas</span> <span id="heroHighlight" class="bg-gradient-to-r from-sky-500 to-indigo-600 bg-clip-text text-transparent">DEUA</span>
         </h1>
         <p id="heroDesc" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-xl mx-auto mt-2 leading-relaxed">
-          Wali Kelas: <strong>Yana Husnah Ruhyana, S.Pd.</strong> • Kirim pesan anonim di <strong>Menfess DEUA</strong>, jelajahi <strong>Galeri Kenangan</strong>, atau masuk ke portal siswa.
+          Wali Kelas: <strong>Yana Husnah Ruhyana, S.Pd.</strong> • Yuk kirim pesan anonim di <strong>Menfess DEUA</strong>, lihat <strong>Galeri Kenangan</strong>, atau masuk ke portal siswa.
         </p>
 
         <!-- Floating Pill Tab Bar publik: Struktur Kelas, Ruang Favorit, Galeri Kenangan, Menfess, Masuk -->
@@ -3526,12 +3526,12 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       <section id="pubFaq" class="surface-card rounded-[28px] p-4 sm:p-6 pub-faq" aria-labelledby="pubFaqJudul">
         <h2 id="pubFaqJudul" class="text-base sm:text-lg font-extrabold tracking-tight">Pertanyaan yang sering muncul</h2>
         <div class="pub-faq-list">
-          <details><summary>Apa itu portal DEUA?</summary><p>Website kelas DEUA SMKN 9 Bandung: ada struktur kelas, ruang favorit, galeri kenangan, dan Menfess. Fitur kegiatan kelas ada di portal siswa.</p></details>
-          <details><summary>Siapa yang bisa masuk ke portal?</summary><p>Siswa kelas DEUA yang punya akun dari Ketua Kelas. Tugas, kas, absensi, dan data kelas lainnya hanya tampil setelah masuk, tidak pernah di halaman publik ini.</p></details>
-          <details><summary>Bagaimana cara kirim Menfess?</summary><p>Buka tab <b>Menfess</b>, isi tujuan dan pesan, lalu kirim. Nama pengirim tidak ditampilkan dan kata kasar disensor otomatis. Tetap jaga kata-katamu.</p></details>
-          <details><summary>Bagaimana kalau halaman lambat atau tidak muncul?</summary><p>Buka dengan koneksi yang stabil, lalu muat ulang. Pertama kali dibuka bisa lebih lama karena server Google Apps Script sedang bangun; setelah itu lebih cepat.</p></details>
-          <details><summary>Ada aplikasinya?</summary><p>Ada untuk Android, Windows, dan iPhone/iPad. Lihat bagian <b>Aplikasi DEUA</b> di atas.</p></details>
-          <details><summary>Menemukan bug atau ingin memberi saran?</summary><p>Hubungi pembuat website lewat kontak di bagian <b>Tentang Website Ini</b>.</p></details>
+          <details><summary>Apa itu portal DEUA?</summary><p>Website kelas DEUA SMKN 9 Bandung. Di sini ada struktur kelas, ruang favorit, galeri kenangan, dan Menfess. Fitur untuk kegiatan kelas ada di portal siswa setelah kamu masuk.</p></details>
+          <details><summary>Siapa yang bisa masuk ke portal?</summary><p>Siswa kelas DEUA yang sudah punya akun dari Ketua Kelas. Tugas, kas, absensi, dan data kelas lainnya baru kelihatan setelah masuk, jadi tidak muncul di halaman publik ini.</p></details>
+          <details><summary>Bagaimana cara kirim Menfess?</summary><p>Buka tab <b>Menfess</b>, isi tujuan dan pesanmu, lalu kirim. Nama pengirim tidak ditampilkan dan kata kasar disensor otomatis. Tetap jaga ucapanmu ya.</p></details>
+          <details><summary>Bagaimana kalau halaman lambat atau tidak muncul?</summary><p>Coba pakai koneksi yang stabil, lalu muat ulang. Kalau baru pertama dibuka, memang bisa agak lama karena server Google Apps Script sedang bangun. Setelah itu biasanya lebih cepat.</p></details>
+          <details><summary>Ada aplikasinya?</summary><p>Ada, untuk Android, Windows, dan iPhone/iPad. Cek bagian <b>Aplikasi DEUA</b> di atas ya.</p></details>
+          <details><summary>Menemukan bug atau ingin memberi saran?</summary><p>Kabari pembuat website lewat kontak di bagian <b>Tentang Website Ini</b>.</p></details>
         </div>
       </section>
     </main>
@@ -3545,7 +3545,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
           <button type="button" onclick="switchPublicTab('menfess');pubKeAtas()">Menfess</button>
           <button type="button" onclick="switchPublicTab('login');pubKeAtas()">Masuk</button>
         </nav>
-        <p class="pub-foot-note">Data kelas (tugas, kas, absensi) hanya untuk anggota kelas dan tidak ditampilkan di halaman publik.</p>
+        <p class="pub-foot-note">Data kelas seperti tugas, kas, dan absensi hanya bisa dilihat anggota kelas, tidak tampil di halaman publik.</p>
       </div>
     </footer>
     <button type="button" id="pubTop" class="pub-top" aria-label="Kembali ke atas" onclick="pubKeAtas()">↑</button>
@@ -4572,7 +4572,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
           sync.busy = false;
           sync.retry = 0;
           if (res.ditolak && res.ditolak.length) {
-            showToast('Server menolak sebagian perubahan (hak akses tidak cukup): ' + res.ditolak.join(', '), 'error');
+            showToast('Sebagian perubahan ditolak server karena hak aksesmu belum cukup: ' + res.ditolak.join(', '), 'error');
           }
           if (hasPendingSync()) { scheduleSync(); return; }
           persistDirty();
@@ -5317,7 +5317,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
             '<button id="loginBtn" type="submit" class="lgn-primary">Masuk ke Kelas ' + ic('panahkanan') + '</button>' +
           '</form>' +
           googleLoginHtml() +
-          '<div class="lgn-note">' + ic('info') + '<span>Lupa kata sandi? Hubungi <strong>Ketua Kelas (Fahmi)</strong> untuk reset sandi instan.</span></div>' +
+          '<div class="lgn-note">' + ic('info') + '<span>Lupa kata sandi? Kabari <strong>Ketua Kelas (Fahmi)</strong>, nanti sandimu direset langsung.</span></div>' +
         '</div>' +
       '</div>';
     }
@@ -5571,7 +5571,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       var notif = setSaklar('setPopup', 'toa', 'Pop-up notifikasi', 'Pesan singkat muncul saat ada notifikasi baru. Lonceng tetap mencatat semuanya.',
         bacaPref('deua_nf_pop_off') !== '1', 'setUbahPopup()', false);
       notif += setSaklar('setNotifHp', 'lonceng', 'Notifikasi perangkat',
-        izin === null ? 'Perangkat atau browser ini belum mendukungnya.'
+        izin === null ? 'Perangkat atau browser ini belum mendukung fitur ini.'
           : izin === 'denied' ? 'Diblokir. Izinkan dulu lewat pengaturan browser.'
           : 'Diberi tahu saat website terbuka di latar belakang',
         izin === 'granted' && bacaPref('deua_nf_sys_off') !== '1', 'setUbahNotifHp()', izin === null || izin === 'denied');
@@ -8720,7 +8720,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       { key: 'heroTitle', label: 'Judul besar (teks hitam)', max: 60, def: 'Portal Digital Kelas' },
       { key: 'heroHighlight', label: 'Judul besar (teks biru)', max: 30, def: 'DEUA' },
       { key: 'heroDesc', label: 'Deskripsi (apit kata dengan **dua bintang** agar tebal)', max: 300, area: true,
-        def: 'Wali Kelas: **Yana Husnah Ruhyana, S.Pd.** • Kirim pesan anonim di **Menfess DEUA**, jelajahi **Galeri Kenangan**, atau masuk ke portal siswa.' },
+        def: 'Wali Kelas: **Yana Husnah Ruhyana, S.Pd.** • Yuk kirim pesan anonim di **Menfess DEUA**, lihat **Galeri Kenangan**, atau masuk ke portal siswa.' },
       { key: 'favIntro', label: 'Ajakan di Ruang Favorit', max: 250, area: true,
         def: 'Lagu, film, karya, dan hal seru pilihan anak DEUA. Mau ikut berbagi, suka, atau komentar? Login dulu ya.' },
       { key: 'favTitle', label: 'Judul Ruang Favorit', max: 60, def: 'Ruang Favorit DEUA' }
@@ -10620,7 +10620,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
     function submitSharePost(e) {
       if (e) e.preventDefault();
       if (!state.currentUser) {
-        showToast('Fitur ini khusus siswa yang sudah login!', 'error');
+        showToast('Fitur ini khusus siswa yang sudah masuk.', 'error');
         return false;
       }
       var cat = document.getElementById('shCategory').value;
@@ -11216,7 +11216,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       if (draftUpload) { showToast('Tunggu unggahan file selesai dulu.', 'info'); return false; }
       var url = draftPhoto || document.getElementById('memUrl').value.trim();
       if (!url) {
-        showToast('Pilih file foto atau isi URL gambar terlebih dahulu.', 'error');
+        showToast('Pilih foto atau isi link gambar dulu ya.', 'error');
         return false;
       }
       var btn = document.getElementById('memSave');
@@ -12833,7 +12833,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
     }
 
     function saveDraftGroupSet() {
-      if (!canManageGroups()) { showToast('Hanya pengurus yang dapat menyimpan arsip kelompok.', 'error'); return; }
+      if (!canManageGroups()) { showToast('Hanya pengurus yang bisa menyimpan arsip kelompok.', 'error'); return; }
       var gb = state.groupBuilder;
       var nonEmpty = (gb.groups || []).filter(function(g) { return g.members && g.members.length > 0; });
       if (nonEmpty.length === 0) { showToast('Acak kelompok dulu sebelum menyimpan.', 'error'); return; }
@@ -14411,7 +14411,7 @@ html.motion-lean #mainContent .surface-card {
           throw mk('expired', res.message || 'Sesi habis, silakan login lagi.', { res: res, method: method });
         }
         if (opts.raw) return res;
-        if (res === null || res === undefined) throw mk('server', 'Server mengirim jawaban kosong.', { method: method });
+        if (res === null || res === undefined) throw mk('server', 'Server tidak mengirim jawaban. Coba lagi ya.', { method: method });
         if (typeof res === 'object' && res.success === false) throw mk('rejected', res.message || 'Server menolak permintaan.', { res: res, method: method });
         return res;
       }
@@ -14773,7 +14773,7 @@ html.motion-lean #mainContent .surface-card {
         AppState.commit('rollback');
         if (fn('renderApp') && gagal[0].spec.render !== false) W.renderApp();
         if (!Api.isStale(e) && fn('showToast')) W.showToast((gagal[0].spec.pesanGagal ? gagal[0].spec.pesanGagal + ' ' : '') + Api.explain(e), 'error');
-        gagal.forEach(function (g, i) { g.selesai({ ok: false, error: i === 0 ? e : { code: 'dibatalkan', message: 'Dibatalkan karena operasi sebelumnya gagal.' } }); });
+        gagal.forEach(function (g, i) { g.selesai({ ok: false, error: i === 0 ? e : { code: 'dibatalkan', message: 'Dibatalkan karena langkah sebelumnya gagal.' } }); });
         L.sibuk = false;
         delete lanes[kunci];
       });
@@ -15772,7 +15772,7 @@ html.motion-lean #mainContent .surface-card {
   // Satu pintu ke server. Balasan yang datang setelah logout / ganti akun diabaikan.
   function panggil(metode, args, ok, gagal, diam) {
     if (!isGAS || !sessionToken || !saya()) {
-      if (!diam) showToast('Fitur Teman hanya aktif setelah login di web app.', 'error');
+      if (!diam) showToast('Fitur Teman baru aktif setelah kamu masuk di web app.', 'error');
       if (gagal) gagal(null);
       return;
     }
@@ -17237,7 +17237,7 @@ html.dark #nfSheet { background: rgba(15,23,42,.98); color: #f1f5f9; }
       var u = siswa();
       el.innerHTML = '<div class="nf-kosong">Belum ada notifikasi.<br>' + (u
         ? 'Postingan baru, komentar, suka, sapaan, dan pengikut akan muncul di sini.'
-        : 'Postingan baru di kelas akan muncul di sini. Masuk untuk melihat pesan, suka, dan pengikut.') + '</div>';
+        : 'Postingan baru dari kelas akan muncul di sini. Masuk dulu untuk melihat pesan, suka, dan pengikutmu.') + '</div>';
     } else {
       el.innerHTML = st.items.map(function (n, i) {
         return '<button type="button" class="nf-it' + (n.baca ? '' : ' baru') + '" onclick="deuaNotif.klik(' + i + ')">' +
@@ -19799,7 +19799,7 @@ html.dark .wg-tab button[aria-pressed="true"]{color:#ddd6fe}
 
   function panggil(metode, args, ok, gagal, diam) {
     if (!isGAS || !sessionToken || !saya()) {
-      if (!diam) showToast('Wayground hanya aktif setelah login di web app.', 'error');
+      if (!diam) showToast('Wayground baru aktif setelah kamu masuk di web app.', 'error');
       if (gagal) gagal(null);
       return;
     }
@@ -20984,7 +20984,7 @@ html.dark .wg-tab button[aria-pressed="true"]{color:#ddd6fe}
 <script id="pptJs">
 (function(){'use strict';
 var $=function(s){return document.querySelector('#pptRoot '+s)};
-var LOBI="<div id=\"pplobi\" class=\"lobi\">\n  <h1>Presentasi kelas</h1>\n  <p class=\"sub\">Unggah slide, presentasikan, lalu serahkan kendali ke siapa pun yang Anda percaya.</p>\n  <section class=\"kt\" id=\"ppps\"><h3>Presentasikan</h3>\n    <label class=\"dz\" id=\"ppdz\"><input id=\"ppfi\" type=\"file\" accept=\".pptx,.pdf,application/pdf,image/*\" multiple hidden>Pilih atau seret berkas <b>.pptx</b>, <b>PDF</b>, atau gambar slide</label>\n    <p class=\"sub\" id=\"ppds\">Belum ada slide.</p>\n    <div class=\"prev\" id=\"ppprev\"></div>\n    <input id=\"ppjd\" placeholder=\"Judul presentasi\" maxlength=\"80\" aria-label=\"Judul presentasi\">\n    <div class=\"baris\"><button class=\"b\" id=\"ppdemo\">Pakai slide contoh</button><button class=\"b p\" id=\"ppmulai\" disabled>Mulai presentasi</button></div></section>\n  <section class=\"kt\"><h3>Gabung sebagai penonton</h3>\n    <div class=\"baris\"><input id=\"ppkd\" maxlength=\"5\" placeholder=\"Kode sesi\" autocapitalize=\"characters\" aria-label=\"Kode sesi\"><button class=\"b\" id=\"ppgab\">Gabung</button></div></section>\n</div>",APP="<div class=\"app\" id=\"ppapp\">\n  <header class=\"top\"><h1 id=\"ppjudul\"></h1><span class=\"kode\" id=\"ppkd2\"></span><span class=\"tag\" id=\"ppperan\"></span><span class=\"avs\" id=\"ppav\"></span><span class=\"sub\" id=\"ppon\"></span><span class=\"kon\" id=\"ppkon\" title=\"Koneksi\"></span>\n    <button class=\"b s\" data-a=\"panel\" aria-label=\"Panel\">Panel <span class=\"bdg\" id=\"ppnb\"></span></button></header>\n  <div class=\"pentas\"><div class=\"layar\" id=\"pplayar\"><div class=\"kanvas\" id=\"ppkanvas\"><div id=\"ppisi\"></div><div class=\"dot\" id=\"ppdot\"></div></div>\n    <div class=\"hm\" id=\"pphm\">Layar dihentikan sementara oleh presenter</div><div id=\"pprx\"></div>\n    <button class=\"balik\" id=\"ppbalik\" data-a=\"balik\"></button></div></div>\n  <div class=\"ctl\">\n    <button class=\"b\" data-a=\"sebelum\" id=\"ppbs\" aria-label=\"Slide sebelumnya\">‹</button><span class=\"hal\" id=\"pphal\"></span><button class=\"b\" data-a=\"lanjut\" id=\"ppbl\" aria-label=\"Slide berikutnya\">›</button>\n    <button class=\"b\" data-op data-a=\"laser\" id=\"ppbla\">Laser</button><button class=\"b\" data-op data-a=\"hitam\" id=\"ppbhm\">Hitamkan</button>\n    <button class=\"b\" data-pen id=\"ppminta\">Minta kendali</button>\n    <span class=\"rxbar\" id=\"pprxbar\"><button class=\"b\" data-a=\"reaksi\" data-d=\"👍\">👍</button><button class=\"b\" data-a=\"reaksi\" data-d=\"👏\">👏</button><button class=\"b\" data-a=\"reaksi\" data-d=\"😮\">😮</button><button class=\"b\" data-a=\"reaksi\" data-d=\"❓\">❓</button><button class=\"b\" data-a=\"reaksi\" data-d=\"❤️\">❤️</button></span>\n    <button class=\"b\" data-a=\"rxbar\" id=\"ppbrx\" aria-label=\"Reaksi\">😊</button>\n    <button class=\"b ctlpanel\" data-a=\"panel\">Panel</button>\n    <button class=\"b\" data-a=\"fs\" id=\"ppfs\">Layar penuh</button></div>\n  <aside class=\"panel\" id=\"pppanel\"><div class=\"tabs\" id=\"pptabs\"></div><div class=\"pb\" id=\"pppb\"></div>\n    <div style=\"padding:8px\"><button class=\"b tutup\" style=\"width:100%\" data-a=\"panel\">Tutup panel</button></div></aside>\n</div>",LB=[];
+var LOBI="<div id=\"pplobi\" class=\"lobi\">\n  <h1>Presentasi kelas</h1>\n  <p class=\"sub\">Unggah slide, presentasikan, lalu serahkan kendali ke orang yang kamu percaya.</p>\n  <section class=\"kt\" id=\"ppps\"><h3>Presentasikan</h3>\n    <label class=\"dz\" id=\"ppdz\"><input id=\"ppfi\" type=\"file\" accept=\".pptx,.pdf,application/pdf,image/*\" multiple hidden>Pilih atau seret berkas <b>.pptx</b>, <b>PDF</b>, atau gambar slide</label>\n    <p class=\"sub\" id=\"ppds\">Belum ada slide.</p>\n    <div class=\"prev\" id=\"ppprev\"></div>\n    <input id=\"ppjd\" placeholder=\"Judul presentasi\" maxlength=\"80\" aria-label=\"Judul presentasi\">\n    <div class=\"baris\"><button class=\"b\" id=\"ppdemo\">Pakai slide contoh</button><button class=\"b p\" id=\"ppmulai\" disabled>Mulai presentasi</button></div></section>\n  <section class=\"kt\"><h3>Gabung sebagai penonton</h3>\n    <div class=\"baris\"><input id=\"ppkd\" maxlength=\"5\" placeholder=\"Kode sesi\" autocapitalize=\"characters\" aria-label=\"Kode sesi\"><button class=\"b\" id=\"ppgab\">Gabung</button></div></section>\n</div>",APP="<div class=\"app\" id=\"ppapp\">\n  <header class=\"top\"><h1 id=\"ppjudul\"></h1><span class=\"kode\" id=\"ppkd2\"></span><span class=\"tag\" id=\"ppperan\"></span><span class=\"avs\" id=\"ppav\"></span><span class=\"sub\" id=\"ppon\"></span><span class=\"kon\" id=\"ppkon\" title=\"Koneksi\"></span>\n    <button class=\"b s\" data-a=\"panel\" aria-label=\"Panel\">Panel <span class=\"bdg\" id=\"ppnb\"></span></button></header>\n  <div class=\"pentas\"><div class=\"layar\" id=\"pplayar\"><div class=\"kanvas\" id=\"ppkanvas\"><div id=\"ppisi\"></div><div class=\"dot\" id=\"ppdot\"></div></div>\n    <div class=\"hm\" id=\"pphm\">Layar dihentikan sementara oleh presenter</div><div id=\"pprx\"></div>\n    <button class=\"balik\" id=\"ppbalik\" data-a=\"balik\"></button></div></div>\n  <div class=\"ctl\">\n    <button class=\"b\" data-a=\"sebelum\" id=\"ppbs\" aria-label=\"Slide sebelumnya\">‹</button><span class=\"hal\" id=\"pphal\"></span><button class=\"b\" data-a=\"lanjut\" id=\"ppbl\" aria-label=\"Slide berikutnya\">›</button>\n    <button class=\"b\" data-op data-a=\"laser\" id=\"ppbla\">Laser</button><button class=\"b\" data-op data-a=\"hitam\" id=\"ppbhm\">Hitamkan</button>\n    <button class=\"b\" data-pen id=\"ppminta\">Minta kendali</button>\n    <span class=\"rxbar\" id=\"pprxbar\"><button class=\"b\" data-a=\"reaksi\" data-d=\"👍\">👍</button><button class=\"b\" data-a=\"reaksi\" data-d=\"👏\">👏</button><button class=\"b\" data-a=\"reaksi\" data-d=\"😮\">😮</button><button class=\"b\" data-a=\"reaksi\" data-d=\"❓\">❓</button><button class=\"b\" data-a=\"reaksi\" data-d=\"❤️\">❤️</button></span>\n    <button class=\"b\" data-a=\"rxbar\" id=\"ppbrx\" aria-label=\"Reaksi\">😊</button>\n    <button class=\"b ctlpanel\" data-a=\"panel\">Panel</button>\n    <button class=\"b\" data-a=\"fs\" id=\"ppfs\">Layar penuh</button></div>\n  <aside class=\"panel\" id=\"pppanel\"><div class=\"tabs\" id=\"pptabs\"></div><div class=\"pb\" id=\"pppb\"></div>\n    <div style=\"padding:8px\"><button class=\"b tutup\" style=\"width:100%\" data-a=\"panel\">Tutup panel</button></div></aside>\n</div>",LB=[];
 
 /* ================= PEMBACA .PPTX (hanya di sisi host) =================
    .pptx dibaca menjadi model elemen (posisi, ukuran, isi, warna, font, gambar) yang digambar ulang di setiap perangkat,
@@ -21512,7 +21512,7 @@ function terap(s,u,a,d){
  case'slide':if(!op)return MOP;s.i=Math.max(0,Math.min(s.n-1,Number(d)|0));s.hm=false;break;
  case'hitam':if(!op)return MOP;s.hm=!!d;break;
  case'laser':if(!op)return MOP;s.ls=d?{x:d.x,y:d.y,t:n}:null;break;
- case'minta':if(tamu||op)return'Anda tidak perlu meminta kendali.';if(!s.tm)return'Host sedang menutup permintaan kendali.';if(s.m.indexOf(id)<0)s.m.push(id);break;
+ case'minta':if(tamu||op)return'Kamu tidak perlu minta kendali.';if(!s.tm)return'Host sedang menutup permintaan kendali.';if(s.m.indexOf(id)<0)s.m.push(id);break;
  case'batalMinta':s.m=s.m.filter(function(x){return x!==id});break;
  case'setuju':case'tolak':case'jadiOp':if(!h)return MH;d=R(d);s.m=s.m.filter(function(x){return x!==d});if(a!=='tolak'&&s.o.indexOf(d)<0&&d!==s.h)s.o.push(d);break;
  case'cabut':if(!h)return MH;s.o=s.o.filter(function(x){return x!==R(d)});break;
@@ -21674,7 +21674,7 @@ function panel(paksa){
   var sw=function(k,t,s){return'<div class="at"><div>'+t+'<small>'+s+'</small></div><button type="button" id="ppsw-'+k+'" role="switch" aria-checked="'+!!S[k]+'" aria-label="'+t+'" data-lgs-auto data-ppsw="'+k+'" class="no-elastic shrink-0"'+(h?'':' disabled')+'>'+(window.LgSwitch?LgSwitch.html():'')+'</button></div>'};
   html=(h?'':'<p class="sub">Hanya host yang bisa mengubah pengaturan ini.</p>')+
    sw('bebas','Semua peserta jadi operator','Siapa pun boleh pindah slide dan memakai laser.')+sw('go','Guru otomatis operator','Akun guru yang bergabung langsung bisa mengoperasikan.')+
-   sw('bn','Penonton boleh membuka slide sendiri','Penonton bisa melihat slide lain tanpa mengganggu presenter.')+sw('tm','Terima permintaan kendali','Penonton bisa meminta jadi operator, Anda yang menyetujui.')+
+   sw('bn','Penonton boleh membuka slide sendiri','Penonton bisa melihat slide lain tanpa mengganggu presenter.')+sw('tm','Terima permintaan kendali','Penonton bisa minta jadi operator, kamu yang menyetujui.')+
    '<div class="baris" style="margin-top:10px"><button class="b" data-a="salin">Salin kode</button><button class="b" data-a="keluar">Keluar</button>'+(h?'<button class="b x" data-a="akhiri">'+(konfirm?'Ketuk lagi untuk mengakhiri':'Akhiri sesi')+'</button>':'')+'</div>'}
  pb.innerHTML=html;pb.scrollTop=sc;
  if(tab==='slide'){isiLazy();tandaiThumb()}
@@ -21787,7 +21787,7 @@ async function olahBerkas(files){
  try{
   if(/\.pdf$/i.test(f0.name)||f0.type==='application/pdf')r=await bacaPdf(f0,st);
   else if(/\.pptx$/i.test(f0.name))r=await bacaPptx(f0,st);
-  else if(/\.(ppt|key|odp)$/i.test(f0.name)){st('Format ini belum bisa dibaca. Simpan sebagai .pptx atau PDF dari aplikasi presentasi Anda, lalu unggah lagi.');return}
+  else if(/\.(ppt|key|odp)$/i.test(f0.name)){st('Format ini belum bisa dibaca. Simpan sebagai .pptx atau PDF dari aplikasi presentasimu, lalu unggah lagi.');return}
   else{
    var imgs=files.filter(function(f){return/^image\//.test(f.type)}),M={},S=[],H=0;
    if(!imgs.length){st('Pilih berkas .pptx, PDF, atau gambar slide.');return}
@@ -22315,7 +22315,7 @@ function loop(){
   if(!r||!r.success){K.out=out.concat(K.out);if(r&&r.expired){keluarLokal('Sesi habis, silakan login lagi.');return}K.gagal++;jadwal(interval());return}
   K.gagal=0;
   if(r.ended){keluarLokal('Rapat telah diakhiri host.');return}
-  if(r.kicked){keluarLokal('Anda dikeluarkan dari rapat.');return}
+  if(r.kicked){keluarLokal('Kamu dikeluarkan dari rapat.');return}
   segar(r);
   jadwal(K.again?40:interval());K.again=0;
  }).catch(function(){K.busy=0;K.out=out.concat(K.out);K.gagal++;ui();jadwal(interval())});
@@ -22396,7 +22396,7 @@ function perintah(){
   if(c.a==='mute'&&M.mic){setMic(false);toast('Host membisukan mikrofon Anda.')}
   else if(c.a==='cam'&&M.cam){setCam(false);toast('Host mematikan kamera Anda.')}
   else if(c.a==='hand'&&K.hand){K.hand=0;soon()}
-  else if(c.a==='kick'){keluarLokal('Anda dikeluarkan dari rapat oleh host.')}
+  else if(c.a==='kick'){keluarLokal('Kamu dikeluarkan dari rapat oleh host.')}
  });
  if(K.scr&&(!K.S.ss||K.S.ss.c!==K.cid)&&Date.now()-(K.scrT||0)>2500)hentiLayar(true);
 }
@@ -22725,7 +22725,7 @@ function rekam(){
   mr.ondataavailable=function(e){if(e.data&&e.data.size)parts.push(e.data)};
   mr.onstop=function(){var b=new Blob(parts,{type:mr.mimeType||'video/webm'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Rapat-'+K.kode+'-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'')+(b.type.indexOf('mp4')>=0?'.mp4':'.webm');document.body.appendChild(a);a.click();setTimeout(function(){a.remove();URL.revokeObjectURL(a.href)},4000)};
   K.rec={mr:mr,dest:dest,t:setInterval(function(){gambarRec(cx)},66)};mr.start(2000);
-  toast('Merekam di perangkat Anda. Peserta lain tidak diberi tahu otomatis.');topbar();tombolDock();
+  toast('Rekaman disimpan di perangkatmu. Peserta lain tidak diberi tahu otomatis.');topbar();tombolDock();
  }catch(e){K.rec=null;toast('Gagal memulai rekaman.')}
 }
 function gambarRec(cx){
@@ -22741,7 +22741,7 @@ function cc(){
  if(K.capOn){K.capOn=0;try{K.cc&&K.cc.stop()}catch(e){}K.cc=null;K.cap='';teksLangsung();tombolDock();return}
  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  K.capOn=1;tombolDock();
- if(!SR){toast('Mengenali suara Anda butuh Chrome/Edge. Anda tetap bisa membaca teks peserta lain.');return}
+ if(!SR){toast('Pengenalan suara butuh Chrome atau Edge. Kamu tetap bisa membaca teks peserta lain.');return}
  var r=new SR();r.lang='id-ID';r.continuous=true;r.interimResults=true;
  r.onresult=function(e){if(!M.mic)return;var t='';for(var i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;K.cap=t.slice(-140);K.capT=Date.now()};
  r.onend=function(){if(K.capOn&&K.on)setTimeout(function(){try{r.start()}catch(e){}},300)};
@@ -22752,7 +22752,7 @@ function cc(){
 /* ---------- modal ---------- */
 function modal(h){var m=$('#mtMd');m.innerHTML=h?'<div class="mt-md" data-mt="tutupM"><div class="mt-mc gl">'+h+'</div></div>':''}
 function modalKeluar(){
- modal('<h3>Tinggalkan rapat?</h3><p class="sub">'+(K.me.host?'Anda host. Anda bisa meninggalkan rapat (rapat tetap berjalan) atau mengakhirinya untuk semua orang.':'Anda bisa bergabung lagi selama rapat masih berlangsung.')+'</p><button class="btn" data-mt="keluarOk">Tinggalkan rapat</button>'+(K.me.host?'<button class="btn r" data-mt="akhiriOk">Akhiri untuk semua</button>':'')+'<button class="btn" data-mt="tutupM">Batal</button>');
+ modal('<h3>Tinggalkan rapat?</h3><p class="sub">'+(K.me.host?'Kamu host-nya. Kamu bisa keluar dari rapat (rapat tetap jalan) atau mengakhirinya untuk semua orang.':'Kamu bisa gabung lagi selama rapat masih berjalan.')+'</p><button class="btn" data-mt="keluarOk">Tinggalkan rapat</button>'+(K.me.host?'<button class="btn r" data-mt="akhiriOk">Akhiri untuk semua</button>':'')+'<button class="btn" data-mt="tutupM">Batal</button>');
 }
 function modalSet(){
  var opt=function(l,cur){return l.map(function(d,i){return'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===cur?' selected':'')+'>'+esc(d.label||('Perangkat '+(i+1)))+'</option>'}).join('')};
@@ -23273,7 +23273,7 @@ body.deua-in-app .pub-top, #appView:not(.hidden) ~ .pub-top{display:none}
       isi = kepala('Pendaftaran terkirim', 'Akunmu aktif setelah disetujui Ketua Kelas. Coba masuk lagi nanti.') +
         '<button type="button" class="lgn-primary" onclick="loginDaftarSub(\'masuk\')">Ke halaman masuk</button>';
     } else if (daftar) {
-      isi = kepala('Daftar Akun', 'Untuk non-siswa/tamu. Perlu persetujuan Ketua Kelas') + seg +
+      isi = kepala('Daftar Akun', 'Untuk yang bukan siswa atau tamu. Akunmu disetujui Ketua Kelas dulu') + seg +
         '<form onsubmit="return handleDaftar(event)" class="lgn-form"><label for="dfNama" class="lgn-label">Nama Lengkap</label>' + kolom('orang', 'dfNama', 'text', 'Nama lengkap', 'maxlength="60" autocomplete="name"') +
         '<label for="dfPass" class="lgn-label">Kata Sandi (min. 4)</label>' + kolom('kunci', 'dfPass', 'password', 'Buat kata sandi', 'minlength="4" maxlength="50" autocomplete="new-password"') +
         '<label for="dfPass2" class="lgn-label">Ulangi Kata Sandi</label>' + kolom('kunci', 'dfPass2', 'password', 'Ulangi kata sandi', 'autocomplete="new-password"') +
@@ -23452,9 +23452,9 @@ html.dark .lgn-wrap::before { background: radial-gradient(ellipse 30% 30% at 32%
     a.innerHTML =
       '<img class="lgn-brand-mark" alt="" src="' + logo + '" />' +
       '<div class="lgn-brand-top"><span class="lgn-brand-tile"><img alt="" src="' + logo + '" /></span><div><b>DEUA</b><span>SMKN 9 Bandung</span></div></div>' +
-      '<div><h2>Satu tempat untuk semua urusan kelas.</h2><p>Tugas, jadwal, kas, absensi, dan kabar terbaru kelas ada di satu portal.</p></div>' +
-      '<ul><li>' + ik('cekbulat') + 'Tugas dan jadwal tidak ada yang kelewat</li><li>' + ik('uang') + 'Kas kelas yang terbuka untuk anggota</li><li>' + ik('kirim') + 'Menfess dan kenangan bersama teman</li></ul>' +
-      '<div class="lgn-brand-note">Data kelas hanya terlihat setelah masuk dan tidak pernah tampil di halaman publik.</div>';
+      '<div><h2>Satu tempat untuk semua urusan kelas.</h2><p>Tugas, jadwal, kas, absensi, sampai kabar terbaru kelas, semuanya ada di satu portal.</p></div>' +
+      '<ul><li>' + ik('cekbulat') + 'Tugas dan jadwal tidak ada yang kelewat</li><li>' + ik('uang') + 'Kas kelas yang terbuka untuk semua anggota</li><li>' + ik('kirim') + 'Menfess dan kenangan bersama teman</li></ul>' +
+      '<div class="lgn-brand-note">Data kelas baru bisa dilihat setelah masuk dan tidak pernah tampil di halaman publik.</div>';
     w.insertBefore(a, card);
   }
   new MutationObserver(function () { isi(); }).observe(host, { childList: true });
