@@ -23497,6 +23497,60 @@ html body .lgn-wrap .lgn-note svg.ikon{ box-sizing: border-box !important; width
 /* ikon besar di atas judul: warna dan cincin mengikuti gaya yang sama */
 .lgn-lens { background: var(--lgi-on-bg); border-radius: 24px; }
 </style>
+<style id="deuaLoginPro">
+/* ===== Perapihan halaman masuk (lanjutan): satu kartu di PC, banner merek ringkas di HP, fokus & status tombol yang jelas ===== */
+
+/* --- HP & tablet: banner merek ringkas di atas form (sebelumnya merek hilang di layar kecil) --- */
+@media (max-width: 1023.98px) {
+  html body .lgn-wrap > .lgn-brand { display: flex; align-items: center; gap: 14px; position: relative; overflow: hidden; margin: 0 0 14px; padding: 16px 18px; border-radius: 28px; color: #fff;
+    background: linear-gradient(150deg, #0ea5e9 0%, #2563eb 55%, #4f46e5 100%); box-shadow: 0 22px 40px -26px rgba(37,99,235,.75), inset 0 1px 0 rgba(255,255,255,.35); }
+  html body .lgn-wrap > .lgn-brand::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(220px 140px at 92% 0%, rgba(255,255,255,.24), transparent 70%); }
+  .lgn-brand > * { position: relative; z-index: 1; }
+  .lgn-brand-mark, .lgn-brand ul, .lgn-brand-note, .lgn-brand p { display: none !important; }
+  .lgn-brand-top { flex: none; }
+  .lgn-brand-top > div { display: none; }
+  .lgn-brand-tile { width: 52px; height: 52px; border-radius: 17px; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 22px -10px rgba(15,23,42,.6); }
+  .lgn-brand-tile img { width: 34px; height: 34px; object-fit: contain; }
+  .lgn-brand h2 { margin: 0; font-size: 1.05rem; line-height: 1.25; font-weight: 900; letter-spacing: -.01em; }
+  .lgn-brand h2::after { content: "SMKN 9 Bandung \2022  Portal Kelas DEUA"; display: block; margin-top: 3px; font-size: 11.5px; font-weight: 600; opacity: .82; letter-spacing: 0; }
+  html body .lgn-wrap > .lgn-back { margin-bottom: 10px; }
+}
+
+/* --- PC: panel merek + form menjadi SATU kartu utuh, tinggi sama, tanpa celah --- */
+@media (min-width: 1024px) {
+  html body .lgn-wrap { max-width: 1040px; grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr); column-gap: 0; row-gap: 0; }
+  html body .lgn-wrap > .lgn-back { margin-bottom: 18px; }
+  html body .lgn-wrap > .lgn-brand { grid-row: 2; border-radius: 36px 0 0 36px; box-shadow: none; padding: 44px 44px 38px; }
+  html body .lgn-wrap > .lgn-card { grid-column: 2; grid-row: 2; align-self: stretch; max-width: none; margin: 0; border-radius: 0 36px 36px 0; padding: 40px 44px 30px;
+    display: flex; flex-direction: column; justify-content: center; box-shadow: 0 50px 90px -48px rgba(30,64,175,.55); }
+  html body .lgn-wrap > .lgn-brand::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background-image: radial-gradient(rgba(255,255,255,.28) 1.2px, transparent 1.4px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(135deg, #000, transparent 62%); mask-image: linear-gradient(135deg, #000, transparent 62%); }
+  html body .lgn-brand li { padding: 12px 14px; }
+}
+
+/* --- isian: fokus jelas (cincin lembut), nilai kosong terlihat sebagai petunjuk, bukan data --- */
+html body .lgn-wrap .lgn-field:focus-within .lgn-input { border-color: rgba(37,99,235,.55); box-shadow: 0 0 0 4px rgba(37,99,235,.16), 0 10px 24px -14px rgba(37,99,235,.55); }
+html.dark body .lgn-wrap .lgn-field:focus-within .lgn-input { border-color: rgba(125,211,252,.6); box-shadow: 0 0 0 4px rgba(56,189,248,.18); }
+html body .lgn-wrap select.lgn-select:invalid { color: #64748b; font-weight: 600; }
+html.dark body .lgn-wrap select.lgn-select:invalid { color: #94a3b8; }
+
+/* --- tombol: status memeriksa terlihat (putar kecil), tidak sekadar berganti teks --- */
+html body .lgn-wrap .lgn-primary[disabled] { cursor: progress; opacity: .92; }
+html body .lgn-wrap .lgn-primary[disabled]::before { content: ""; width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; animation: lgpPutar 700ms linear infinite; }
+@keyframes lgpPutar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { html body .lgn-wrap .lgn-primary[disabled]::before { animation: none; border-top-color: rgba(255,255,255,.4); } }
+</style>
+<script id="deuaLoginProJs">
+/* Setelah memilih nama, kursor langsung pindah ke kolom kata sandi (satu langkah lebih singkat). */
+(function () {
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t || t.id !== 'loginNama' || !t.value) return;
+    var p = document.getElementById('loginPass');
+    if (p && !p.value) { try { p.focus({ preventScroll: true }); } catch (x) { p.focus(); } }
+  });
+})();
+</script>
 <style id="deuaFiturCss">
 /* ===== Sampul profil ===== */
 .pf-top{padding:0 !important}
