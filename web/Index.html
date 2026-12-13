@@ -6901,16 +6901,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       }
 
       return '<div class="max-w-2xl mx-auto space-y-4">' +
-        '<div class="surface-card rounded-[30px] p-5 sm:p-6 flex items-center gap-4">' +
-          '<div id="profilFoto" class="w-20 h-20 rounded-full bg-gradient-to-br from-sky-500 to-indigo-600 text-white font-extrabold text-xl flex items-center justify-center overflow-hidden shrink-0">' +
-            profilGambarKecil(d, u.nama) + '</div>' +
-          '<div class="min-w-0">' +
-            '<h2 class="text-lg font-extrabold leading-tight break-words">' + escapeHtml(u.nama) + '</h2>' +
-            '<div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">' + escapeHtml(u.jabatan) + ' • Absen ' + escapeHtml(u.absen) + '</div>' +
-            (chips ? '<div class="flex flex-wrap gap-1.5 mt-2">' + chips + '</div>' : '') +
-            (profilData.updatedAt ? '<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Terakhir diperbarui: ' + escapeHtml(profilData.updatedAt) + '</div>' : '') +
-          '</div>' +
-        '</div>' +
+        deuaSampul.kartuAtas(d, u, chips) +
 
         '<form onsubmit="return submitProfil(event)" class="surface-card rounded-[30px] p-5 sm:p-6 space-y-4">' +
           '<div><h3 class="text-base font-extrabold">' + ic('pensil') + ' Edit Profil Saya</h3>' +
@@ -6920,7 +6911,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
             : !serverPunya('sosialRingkasGAS')
             ? '<p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">' + ic('gembok') + ' Alamat, No HP, dan tanggal lahir hanya bisa dilihat kamu.</p></div>'
             : '<p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">' + ic('gembok') + ' <strong>Selalu privat:</strong> alamat, No HP, tanggal lahir lengkap, dan umur. ' +
-              'Nama panggilan terlihat siswa yang login. Bio, hobi, Instagram, serta tanggal + bulan ulang tahun (tanpa tahun) <strong>baru tampil di kartu profilmu kalau kamu menyalakannya</strong> di Pengaturan Privasi (bawaannya mati).</p>' +
+              'Nama panggilan terlihat siswa yang login. Bio, hobi, Instagram, serta tanggal + bulan ulang tahun (tanpa tahun) <strong>baru tampil di kartu profilmu kalau kamu menyalakannya</strong> di Pengaturan Privasi (bawaannya mati). Pengingat ulang tahun untuk teman (nama dan tanggal-bulan saja, tanpa tahun dan umur) bawaannya nyala dan bisa kamu matikan di Privasi.</p>' +
               '<div class="flex flex-wrap gap-2 mt-2.5">' +
                 '<button type="button" onclick="sosBukaProfil(' + Number(u.absen) + ')" class="spring-btn min-h-[38px] px-3.5 py-2 rounded-2xl surface-sub text-[11px] font-extrabold">' + ic('mata') + ' Lihat kartu profilku</button>' +
                 '<button type="button" onclick="sosBukaTab(\'privasi\')" class="spring-btn min-h-[38px] px-3.5 py-2 rounded-2xl surface-sub text-[11px] font-extrabold">' + ic('gembok') + ' Pengaturan privasi</button>' +
@@ -6962,7 +6953,8 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
         hobi: ambil('hobi'),
         foto: (profilDraft || profilData).foto || '',
         avatar: (profilDraft || profilData).avatar || null,
-        tampil: (profilDraft || profilData).tampil || ''
+        tampil: (profilDraft || profilData).tampil || '',
+        sampul: (profilDraft || profilData).sampul || ''
       };
       if (input.tanggalLahir && input.tanggalLahir > hariIniLokal()) {
         showToast('Tanggal lahir tidak boleh di masa depan.', 'error');
@@ -12477,6 +12469,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       var kasSaldo = getTotalKasSaldo();
 
       return '<div class="space-y-4">' +
+        (window.deuaUltah ? deuaUltah.html() : '') +
         '<div class="surface-card rounded-[30px] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">' +
           '<div>' +
             '<span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 mb-1.5">Hari ' + day + ' • DEUA</span>' +
@@ -16148,6 +16141,7 @@ html.motion-lean #mainContent .surface-card {
     ['hobi', 'Hobi', 'Hobimu tampil di kartu profil.'],
     ['instagram', 'Instagram', 'Username Instagram tampil sebagai tautan.'],
     ['ultah', 'Tanggal & bulan ulang tahun', 'Hanya tanggal dan bulan. Tahun lahir dan umur tidak pernah tampil.'],
+    ['ultahKelas', 'Pengingat ulang tahun', 'Teman sekelas diingatkan di hari ulang tahunmu. Hanya nama dan tanggal-bulan yang terlihat, tanpa tahun dan umur. Matikan kalau tidak mau.'],
     ['daftar', 'Daftar pengikut & mengikuti', 'Teman bisa melihat siapa saja yang mengikutimu dan yang kamu ikuti.']
   ];
   var SAPA = [
@@ -16186,7 +16180,7 @@ html.motion-lean #mainContent .surface-card {
         '<div class="surface-sub rounded-2xl p-3.5 text-[11px] leading-relaxed space-y-1">' +
           '<div><strong>' + ic('gembok') + ' Selalu privat:</strong> sandi, NISN, alamat, nomor HP, tanggal lahir lengkap dan umur, serta siapa yang menyimpan atau memblokirmu.</div>' +
           '<div><strong>' + ic('mata') + ' Terlihat siswa yang login:</strong> nama, jabatan, panggilan, foto/avatar pilihanmu, jumlah postingan, pengikut, mengikuti, dan apresiasi.</div>' +
-          '<div><strong>' + ic('kunci') + ' Pilihanmu (bawaan mati):</strong> yang kamu nyalakan di bawah.</div>' +
+          '<div><strong>' + ic('kunci') + ' Pilihanmu:</strong> semua bawaannya mati, kecuali pengingat ulang tahun (nyala, bisa kamu matikan).</div>' +
           '<div>Pengunjung tanpa login tidak bisa melihat profil sosial sama sekali.</div>' +
         '</div>' +
         '<div class="space-y-2">' + kotakToggle + '</div>' +
@@ -16281,8 +16275,9 @@ html.motion-lean #mainContent .surface-card {
   function profilHtml(p) {
     var w = WARNA[p.warna] || WARNA.hijau;
     var banner = p.gaya === 'warna' ? 'background:linear-gradient(135deg,' + w[0] + ',' + w[1] + ')' : 'background:rgba(148,163,184,.28)';
+    if (window.deuaSampul && deuaSampul.ok(p.sampul)) banner = 'background:#0f172a url(' + p.sampul + ') center/cover no-repeat';
     var kepala = '<div data-sos-profil="1" class="relative">' +
-      '<div class="-mx-5 -mt-5 sm:-mx-6 sm:-mt-6 h-24" style="' + banner + '"></div>' +
+      '<div class="-mx-5 -mt-5 sm:-mx-6 sm:-mt-6 h-24 sm:h-28" style="' + banner + '"></div>' +
       '<div class="absolute top-3 right-3">' + tombolTutup() + '</div>' +
       '<div class="-mt-11 flex items-end"><span class="rounded-full p-1 bg-white dark:bg-slate-800 shadow-lg">' + avatar(p.absen, p.nama, 80) + '</span></div>' +
       '<h3 class="text-lg font-extrabold leading-tight break-words mt-2">' + escapeHtml(p.nama) + '</h3>';
@@ -17200,6 +17195,7 @@ html.dark #nfSheet { background: rgba(15,23,42,.98); color: #f1f5f9; }
   /* ---------- tampilan: lonceng + panel ---------- */
   var IK = {
     post: '<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',
+    ultah: '<path d="M4 12h16v9H4z"/><path d="M4 16c2.700 2 5.300-2 8 0s5.300-2 8 0M8 12V8.500M12 12V8.500M16 12V8.500"/>',
     galeri: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>',
     menfess: '<rect x="3" y="5.5" width="18" height="13" rx="3.5"/><path d="M3.8 7.8L12 13.4l8.2-5.6"/>',
     komentar: '<path d="M4 5.5h16v10.5H9.5L5.5 20v-4H4z"/>',
@@ -17275,6 +17271,7 @@ html.dark #nfSheet { background: rgba(15,23,42,.98); color: #f1f5f9; }
       else if (n.tujuan === 'share') { u ? switchTab('share') : switchPublicTab('favorit'); }
       else if (n.tujuan === 'galeri') { u ? switchTab('kenangan') : switchPublicTab('kenangan'); }
       else if (n.tujuan === 'menfess') { u ? switchTab('menfess') : switchPublicTab('menfess'); }
+      else if (n.tujuan === 'beranda') { if (u) switchTab('beranda'); }
     } catch (e) {}
   }
   function klik(i) {
@@ -17285,7 +17282,7 @@ html.dark #nfSheet { background: rgba(15,23,42,.98); color: #f1f5f9; }
   function bersih() { var st = muat(); st.items = []; simpan(); render(); isiDaftar(); }
   function izin() { try { Notification.requestPermission().then(function () { isiDaftar(); }); } catch (e) {} }
 
-  window.deuaNotif = { buka: buka, tutup: tutup, klik: klik, bacaSemua: bacaSemua, bersih: bersih, izin: izin, sosRingkas: sosRingkas, periksa: periksa };
+  window.deuaNotif = { buka: buka, tutup: tutup, klik: klik, bacaSemua: bacaSemua, bersih: bersih, izin: izin, sosRingkas: sosRingkas, periksa: periksa, sisip: sisip };
 
   // waktu relatif di panel ikut diperbarui
   setInterval(function () { if (S.buka) isiDaftar(); }, 60000);
@@ -23499,5 +23496,273 @@ html body .lgn-wrap .lgn-note svg.ikon{ box-sizing: border-box !important; width
 /* ikon besar di atas judul: warna dan cincin mengikuti gaya yang sama */
 .lgn-lens { background: var(--lgi-on-bg); border-radius: 24px; }
 </style>
+<style id="deuaFiturCss">
+/* ===== Sampul profil ===== */
+.pf-top{padding:0 !important}
+.pf-cover{position:relative;height:clamp(120px,26vw,200px);background:linear-gradient(135deg,#38bdf8,#6366f1 55%,#a855f7);background-size:cover;background-position:center;overflow:hidden}
+.pf-orb{position:absolute;border-radius:50%;background:rgba(255,255,255,.18)}
+.pf-orb.o1{width:180px;height:180px;right:-40px;top:-70px}
+.pf-orb.o2{width:90px;height:90px;left:12%;bottom:-40px;background:rgba(255,255,255,.12)}
+.pf-cover::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(to top,rgba(15,23,42,.28),transparent);pointer-events:none}
+.pf-cov-act{position:absolute;right:12px;top:12px;z-index:2;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pf-cov-act button{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.55);color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
+.pf-body{display:flex;gap:16px;align-items:flex-start;padding:0 20px 20px}
+.pf-ava{margin-top:-48px;flex:none;width:96px;height:96px;border-radius:50%;border:4px solid #fff;background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:#fff;font-weight:800;font-size:28px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 10px 24px -10px rgba(15,23,42,.45);position:relative;z-index:1}
+.dark .pf-ava{border-color:#1e293b}
+.pf-id{padding-top:10px;min-width:0;flex:1}
+@media (max-width:420px){.pf-body{padding:0 16px 16px;gap:12px}.pf-ava{width:80px;height:80px;margin-top:-40px;font-size:24px}}
+#spView{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;position:relative;overflow:hidden;border-radius:20px;background:#0f172a;margin:0 auto}
+/* ===== Pengingat ulang tahun ===== */
+.ul-card{position:relative;overflow:hidden;border-radius:30px;padding:18px 20px;background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(244,114,182,.20) 60%,rgba(168,85,247,.16));border:1px solid rgba(251,191,36,.35)}
+.ul-row{display:flex;align-items:center;gap:12px}
+.ul-ic{width:46px;height:46px;border-radius:16px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;box-shadow:0 10px 20px -10px rgba(236,72,153,.7)}
+.ul-ic svg{width:24px;height:24px}
+.ul-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ul-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.55);font-size:12px;font-weight:800}
+.dark .ul-chip{background:rgba(15,23,42,.5)}
+.ul-chip small{font-weight:700;opacity:.7}
+.ul-chip.h0{background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff}
+.ul-chip.h0 small{opacity:.9}
+.ul-saya{background:linear-gradient(135deg,#f59e0b,#ec4899 55%,#8b5cf6);color:#fff;border:0}
+.ul-saya h3,.ul-saya p{color:#fff}
+.ul-pesta{position:relative;text-align:center;padding:8px 4px 4px;overflow:hidden}
+.ul-big{width:86px;height:86px;margin:0 auto 12px;border-radius:28px;display:grid;place-items:center;background:linear-gradient(135deg,#f59e0b,#ec4899 55%,#8b5cf6);color:#fff;box-shadow:0 18px 36px -14px rgba(236,72,153,.75)}
+.ul-big svg{width:46px;height:46px}
+.ul-kfn{position:absolute;top:-10px;width:8px;height:14px;border-radius:2px;opacity:0;animation:ulJatuh 2.6s ease-in forwards}
+@keyframes ulJatuh{0%{opacity:0;transform:translate3d(0,0,0) rotate(0)}12%{opacity:1}100%{opacity:0;transform:translate3d(var(--dx),330px,0) rotate(var(--r))}}
+@media (prefers-reduced-motion:reduce){.ul-kfn{display:none}}
+</style>
+<script id="deuaFitur">
+(function () {
+  'use strict';
+  var JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/;
+  function $(id) { return document.getElementById(id); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  /* =================== SAMPUL PROFIL =================== */
+  var MAKS = 44000;                 // sedikit di bawah batas server (46.000)
+  var SP = null, SP_URL = '';
+
+  function ukuranView() { var w = Math.max(240, Math.min(420, (window.innerWidth || 360) - 72)); return { w: w, h: Math.round(w / 3) }; }
+
+  function kartuAtas(d, u, chips) {
+    var ada = !!(d.sampul && JPEG.test(d.sampul));
+    var kotor = !!(profilDraft && (profilDraft.sampul || '') !== (profilData.sampul || ''));
+    return '<div class="surface-card rounded-[30px] pf-top overflow-hidden">' +
+      '<div class="pf-cover"' + (ada ? ' style="background-image:url(' + d.sampul + ')"' : '') + '>' +
+        (ada ? '' : '<span class="pf-orb o1"></span><span class="pf-orb o2"></span>') +
+        '<div class="pf-cov-act">' +
+          '<button type="button" onclick="document.getElementById(\'pfSampulFile\').click()">' + ic('kamera') + ' ' + (ada ? 'Ganti sampul' : 'Tambah foto sampul') + '</button>' +
+          (ada ? '<button type="button" onclick="deuaSampul.hapus()" aria-label="Hapus sampul">' + ic('tutup') + ' Hapus</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<input id="pfSampulFile" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="deuaSampul.pilih(this)" />' +
+      '<div class="pf-body">' +
+        '<div id="profilFoto" class="pf-ava">' + profilGambarKecil(d, u.nama) + '</div>' +
+        '<div class="pf-id">' +
+          '<h2 class="text-lg font-extrabold leading-tight break-words">' + escapeHtml(u.nama) + '</h2>' +
+          '<div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">' + escapeHtml(u.jabatan) + ' • Absen ' + escapeHtml(u.absen) + '</div>' +
+          (chips ? '<div class="flex flex-wrap gap-1.5 mt-2">' + chips + '</div>' : '') +
+          (kotor ? '<div class="text-[11px] font-bold text-amber-700 dark:text-amber-300 mt-2">Sampul berubah, tekan <strong>Simpan Profil</strong> di bawah supaya tersimpan.</div>'
+                 : (profilData.updatedAt ? '<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Terakhir diperbarui: ' + escapeHtml(profilData.updatedAt) + '</div>' : '')) +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function pilih(input) {
+    var f = input.files && input.files[0];
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { showToast('File harus berupa gambar (JPG, PNG, atau WebP).', 'error'); input.value = ''; return; }
+    var url = URL.createObjectURL(f);
+    input.value = '';
+    buka(url);
+  }
+
+  function jepit() {
+    var v = ukuranView(), s = skala(), hw = SP.w * s / 2, hh = SP.h * s / 2;
+    SP.cx = Math.min(hw, Math.max(v.w - hw, SP.cx));
+    SP.cy = Math.min(hh, Math.max(v.h - hh, SP.cy));
+  }
+  function skala() { var v = ukuranView(); return Math.max(v.w / SP.w, v.h / SP.h) * SP.z; }
+  function gambar() {
+    var el = $('spImg'); if (!el || !SP) return;
+    var s = skala();
+    el.style.width = (SP.w * s) + 'px'; el.style.height = (SP.h * s) + 'px';
+    el.style.transform = 'translate(' + (SP.cx - SP.w * s / 2) + 'px,' + (SP.cy - SP.h * s / 2) + 'px)';
+  }
+
+  function buka(src) {
+    var img = new Image();
+    img.onload = function () {
+      if (SP_URL) { try { URL.revokeObjectURL(SP_URL); } catch (e) {} }
+      SP_URL = src;
+      var v = ukuranView();
+      SP = { img: img, w: img.naturalWidth || img.width, h: img.naturalHeight || img.height, z: 1, cx: v.w / 2, cy: v.h / 2, ptr: null };
+      jepit();
+      $('dynamicModalBody').innerHTML =
+        '<div class="flex items-center justify-between mb-3"><h3 class="text-base font-extrabold">' + ic('kamera') + ' Atur Foto Sampul</h3>' +
+        '<button type="button" onclick="closeModal(\'dynamicModal\')" aria-label="Tutup" class="w-9 h-9 rounded-full surface-sub text-xs font-extrabold">' + ic('tutup') + '</button></div>' +
+        '<p class="text-[11px] text-slate-500 dark:text-slate-400 mb-3 text-center">Geser foto untuk mengatur posisi. Pakai slider untuk memperbesar.</p>' +
+        '<div id="spView" style="width:' + v.w + 'px;height:' + v.h + 'px"><img id="spImg" alt="" draggable="false" style="position:absolute;left:0;top:0;max-width:none;pointer-events:none;transform-origin:0 0" /></div>' +
+        '<div class="flex items-center gap-3 mt-4 px-2"><span class="text-[11px] font-extrabold">−</span><input id="spZoom" type="range" min="1" max="4" step="0.01" value="1" class="flex-1 accent-sky-600" aria-label="Perbesar" /><span class="text-[11px] font-extrabold">+</span></div>' +
+        '<div class="flex justify-end gap-2 mt-4"><button type="button" onclick="closeModal(\'dynamicModal\')" class="min-h-[44px] px-4 py-2 rounded-2xl surface-sub text-xs font-extrabold">Batal</button>' +
+        '<button type="button" onclick="deuaSampul.terapkan()" class="spring-btn min-h-[44px] px-5 py-2 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-extrabold shadow-lg">Pakai sampul</button></div>';
+      document.getElementById('dynamicModal').classList.remove('hidden');
+      $('spImg').src = img.src; gambar();
+      var vw = $('spView');
+      vw.addEventListener('pointerdown', function (e) { SP.ptr = { x: e.clientX, y: e.clientY }; try { vw.setPointerCapture(e.pointerId); } catch (x) {} vw.style.cursor = 'grabbing'; });
+      vw.addEventListener('pointermove', function (e) { if (!SP.ptr) return; SP.cx += e.clientX - SP.ptr.x; SP.cy += e.clientY - SP.ptr.y; SP.ptr = { x: e.clientX, y: e.clientY }; jepit(); gambar(); });
+      var lepas = function () { SP.ptr = null; vw.style.cursor = 'grab'; };
+      vw.addEventListener('pointerup', lepas); vw.addEventListener('pointercancel', lepas);
+      vw.addEventListener('wheel', function (e) { e.preventDefault(); zoom(SP.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+      $('spZoom').addEventListener('input', function () { zoom(parseFloat(this.value)); });
+    };
+    img.onerror = function () { try { URL.revokeObjectURL(src); } catch (e) {} showToast('Foto tidak bisa dibuka. Coba format JPG atau PNG.', 'error'); };
+    img.src = src;
+  }
+  function zoom(z) {
+    var v = ukuranView(), s0 = skala();
+    z = Math.max(1, Math.min(4, z));
+    // zoom ke tengah bingkai
+    var rasio = (Math.max(v.w / SP.w, v.h / SP.h) * z) / s0;
+    SP.cx = v.w / 2 + (SP.cx - v.w / 2) * rasio; SP.cy = v.h / 2 + (SP.cy - v.h / 2) * rasio;
+    SP.z = z; jepit(); gambar();
+    var el = $('spZoom'); if (el && parseFloat(el.value) !== z) el.value = z;
+  }
+
+  function terapkan() {
+    if (!SP) return;
+    var v = ukuranView(), s = skala(), hasil = '';
+    [[720, 240], [600, 200], [480, 160]].some(function (u) {
+      var c = document.createElement('canvas'); c.width = u[0]; c.height = u[1];
+      var x = c.getContext('2d'), f = u[0] / v.w;
+      x.fillStyle = '#0f172a'; x.fillRect(0, 0, u[0], u[1]);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(SP.img, (SP.cx - SP.w * s / 2) * f, (SP.cy - SP.h * s / 2) * f, SP.w * s * f, SP.h * s * f);
+      for (var q = 0.8; q >= 0.3; q -= 0.07) {
+        var d = c.toDataURL('image/jpeg', q);
+        if (d.length <= MAKS) { hasil = d; return true; }
+      }
+      return false;
+    });
+    if (!hasil) { showToast('Foto terlalu rumit untuk dikecilkan. Coba foto lain.', 'error'); return; }
+    closeModal('dynamicModal');
+    setProfilDraft('sampul', hasil);
+    renderApp();
+    showToast('Sampul siap. Tekan Simpan Profil supaya tersimpan.', 'info');
+  }
+  function hapus() { setProfilDraft('sampul', ''); renderApp(); }
+
+  window.deuaSampul = { kartuAtas: kartuAtas, pilih: pilih, terapkan: terapkan, hapus: hapus, ok: function (s) { return !!(s && JPEG.test(s)); } };
+
+  /* =================== PENGINGAT ULANG TAHUN =================== */
+  var U = { data: null, mulai: 0, tgl: '', busy: false };
+  function siswaLogin() { var u = window.state && state.currentUser; return !!(u && !u.tamu && !u.guru); }
+
+  function labelHari(n) { return n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : n + ' hari lagi'; }
+  function sapaTombol(absen) {
+    return (window.sosBukaProfil && window.serverPunya && serverPunya('sosialRingkasGAS'))
+      ? ' onclick="sosBukaProfil(' + Number(absen) + ',true)" role="button" tabindex="0"' : '';
+  }
+
+  function html() {
+    var d = U.data;
+    if (!d || !siswaLogin() || state.lihatPublik) return '';
+    var saya = Number(state.currentUser.absen);
+    var daftar = (d.daftar || []).filter(function (x) { return Number(x.absen) !== saya; });
+    var out = '';
+    if (d.saya) {
+      out += '<div class="ul-card ul-saya"><div class="ul-row"><span class="ul-ic" style="background:rgba(255,255,255,.22)">' + ic('kue') + '</span>' +
+        '<div><h3 class="text-base font-extrabold leading-tight">Selamat ulang tahun, ' + escapeHtml(getShortCallName(state.currentUser.nama)) + '!</h3>' +
+        '<p class="text-xs mt-0.5">Semoga sehat, bahagia, dan makin sukses. Dari seluruh anak DEUA.</p></div></div></div>';
+    }
+    if (daftar.length) {
+      var hari0 = daftar.filter(function (x) { return x.selisih === 0; });
+      var judul = hari0.length
+        ? 'Hari ini ulang tahun ' + hari0.slice(0, 2).map(function (x) { return escapeHtml(getShortCallName(x.nama)); }).join(' & ') + (hari0.length > 2 ? ' dan ' + (hari0.length - 2) + ' lainnya' : '')
+        : 'Ulang tahun teman sebentar lagi';
+      var sub = hari0.length ? 'Ketuk namanya untuk membuka profil dan kirim ucapan.' : 'Siapkan ucapanmu ya.';
+      var chips = daftar.slice(0, 6).map(function (x) {
+        return '<span class="ul-chip' + (x.selisih === 0 ? ' h0' : '') + '"' + sapaTombol(x.absen) + '>' + ic('kue') + escapeHtml(getShortCallName(x.nama)) + ' <small>' + labelHari(x.selisih) + ' • ' + escapeHtml(x.tanggal) + '</small></span>';
+      }).join('');
+      if (daftar.length > 6) chips += '<span class="ul-chip"><small>+' + (daftar.length - 6) + ' lainnya</small></span>';
+      out += '<div class="ul-card"><div class="ul-row"><span class="ul-ic">' + ic('pesta') + '</span><div class="min-w-0"><h3 class="text-sm sm:text-base font-extrabold leading-tight">' + judul + '</h3>' +
+        '<p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">' + sub + '</p></div></div><div class="ul-chips">' + chips + '</div></div>';
+    }
+    return out ? '<div class="space-y-3">' + out + '</div>' : '';
+  }
+
+  function pesta() {
+    var n = state.currentUser ? getShortCallName(state.currentUser.nama) : '';
+    var konf = '';
+    for (var i = 0; i < 22; i++) {
+      var w = ['#f59e0b', '#ec4899', '#8b5cf6', '#38bdf8', '#34d399'][i % 5];
+      konf += '<span class="ul-kfn" style="left:' + (Math.random() * 96) + '%;background:' + w + ';--dx:' + Math.round((Math.random() - .5) * 120) + 'px;--r:' + Math.round(Math.random() * 540) + 'deg;animation-delay:' + (Math.random() * .9).toFixed(2) + 's"></span>';
+    }
+    $('dynamicModalBody').innerHTML = '<div class="ul-pesta">' + konf +
+      '<div class="ul-big">' + ic('kue') + '</div>' +
+      '<h3 class="text-xl font-extrabold">Selamat ulang tahun, ' + escapeHtml(n) + '!</h3>' +
+      '<p class="text-xs text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">Semoga panjang umur, sehat selalu, dan semua impianmu satu per satu terwujud. Dari seluruh anak DEUA, dengan sayang.</p>' +
+      '<button type="button" onclick="closeModal(\'dynamicModal\')" class="spring-btn mt-5 min-h-[46px] px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-pink-500 text-white text-sm font-extrabold shadow-lg">Terima kasih!</button></div>';
+    document.getElementById('dynamicModal').classList.remove('hidden');
+  }
+
+  function kabarkan(d) {
+    var hariIni = d.tanggal;
+    // 1) ucapan untuk yang berulang tahun: sekali per hari, setelah sempat melihat halaman
+    if (d.saya && lsGet('deua_ultah_pesta') !== hariIni) {
+      lsSet('deua_ultah_pesta', hariIni);
+      setTimeout(function () { try { var m = $('dynamicModal'); if (m && m.classList.contains('hidden') && siswaLogin()) pesta(); } catch (e) {} }, 900);
+    }
+    // 2) lonceng notifikasi: hari ini & besok, sekali per orang per tahun
+    if (!window.deuaNotif || !deuaNotif.sisip) return;
+    var seen = []; try { seen = JSON.parse(lsGet('deua_ultah_notif') || '[]'); } catch (e) {}
+    var saya = Number(state.currentUser.absen), baru = [];
+    (d.daftar || []).forEach(function (x) {
+      if (Number(x.absen) === saya || x.selisih > 1) return;
+      var id = 'ultah:' + x.absen + ':' + hariIni.slice(0, 4) + ':' + x.selisih;
+      if (seen.indexOf(id) > -1) return;
+      seen.push(id);
+      baru.push({ id: id, tipe: 'ultah', tujuan: 'beranda', waktu: Date.now(),
+        judul: x.selisih === 0 ? 'Ulang tahun hari ini' : 'Ulang tahun besok',
+        teks: getShortCallName(x.nama) + (x.selisih === 0 ? ' berulang tahun hari ini. Jangan lupa ucapkan ya!' : ' berulang tahun besok.') });
+    });
+    if (baru.length) { deuaNotif.sisip(baru); lsSet('deua_ultah_notif', JSON.stringify(seen.slice(-60))); }
+  }
+
+  function ambil() {
+    if (U.busy || !window.isGAS || !window.sessionToken || !siswaLogin()) return;
+    if (typeof serverPunya === 'function' && !serverPunya('ultahKelasGAS')) return;
+    U.busy = true;
+    google.script.run
+      .withSuccessHandler(function (res) {
+        U.busy = false;
+        if (!res || !res.success) return;
+        var baru = JSON.stringify(res);
+        var beda = baru !== (U.data ? JSON.stringify(U.data) : '');
+        U.data = res; U.mulai = Date.now(); U.tgl = res.tanggal;
+        try { kabarkan(res); } catch (e) {}
+        if (beda && state.activeTab === 'beranda' && typeof isSafeToRender === 'function' && isSafeToRender()) renderApp();
+      })
+      .withFailureHandler(function () { U.busy = false; })
+      .ultahKelasGAS(sessionToken);
+  }
+
+  // mulai setelah login; ulang tiap 30 menit atau saat tab kembali dibuka di hari berbeda
+  setInterval(function () {
+    if (!siswaLogin()) { U.data = null; U.mulai = 0; return; }
+    if (document.hidden) return;
+    if (!U.data || Date.now() - U.mulai > 30 * 60000) ambil();
+    // profil dimuat di belakang layar supaya halaman Profil langsung terbuka
+    try { if (!profilData && !profilLoading && !profilGagal && typeof loadProfil === 'function') loadProfil(); } catch (e) {}
+  }, 2500);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && U.data && Date.now() - U.mulai > 10 * 60000) ambil(); });
+
+  window.deuaUltah = { html: html, ambil: ambil, pesta: pesta, data: function () { return U.data; } };
+})();
+</script>
+
 </body>
 </html>

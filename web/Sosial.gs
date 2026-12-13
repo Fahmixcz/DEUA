@@ -128,6 +128,7 @@ function sosPrivasiBersih_(p) {
     hobi: p.hobi === true,
     instagram: p.instagram === true,
     ultah: p.ultah === true,
+    ultahKelas: p.ultahKelas !== false,   // pengingat ulang tahun untuk teman sekelas (bawaan NYALA, bisa dimatikan pemilik)
     daftar: p.daftar === true,
     sapa: ['semua', 'teman', 'tutup'].indexOf(p.sapa) > -1 ? p.sapa : SOS_BAWAAN_SAPA,
     gaya: p.gaya === 'bersih' ? 'bersih' : 'warna',
@@ -219,6 +220,7 @@ function sosBangunProfil_(viewer, target) {
     instagram: buka('instagram', pr.instagram),
     ultah: buka('ultah', sosUltah_(pr.tanggalLahir)),
     gaya: pv.gaya, warna: pv.warna,
+    sampul: String(pr.sampul || ''),
     stat: {
       pengikut: rel.filter(r => r.jenis === 'ikuti' && r.ke === target.absen).length,
       mengikuti: rel.filter(r => r.jenis === 'ikuti' && r.dari === target.absen).length,
@@ -374,6 +376,7 @@ function sosialSimpanPrivasiGAS(token, input) {
     const lama = sosBacaPrivasi_(viewer.absen);
     const baru = sosPrivasiBersih_(Object.assign({}, input || {}, { lihat: lama.lihat }));
     sosTulisPrivasi_(viewer.absen, baru);
+    ultahBuangCache_();
     addLog_(viewer.nama, 'Ubah Privasi Profil', 'Memperbarui pengaturan privasi');
     return { success: true, profil: sosBangunProfil_(viewer, viewer) };
   });
@@ -489,5 +492,78 @@ function sosialLaporGAS(token, id) {
     addLog_(akun.nama, 'Laporan Sapaan', 'Dari ' + (pengirim ? pengirim.nama : s.dari) + ': ' + s.isi.slice(0, 140));
     s.sheet.deleteRow(s.baris);
     return { success: true, message: 'Laporan terkirim ke admin kelas.' };
+  });
+}
+
+// =====================================================================
+// PENGINGAT ULANG TAHUN (hanya untuk yang sudah login)
+// Dasar: tanggal lahir di Profil_Siswa. Yang dikirim ke teman HANYA nama + "tanggal bulan" (tanpa tahun & umur)
+// dan hanya untuk siswa yang tidak mematikan "Pengingat ulang tahun" di Privasi (bawaan: nyala).
+// Pengunjung tanpa login tidak pernah menerima data ini.
+// =====================================================================
+const ULTAH_JENDELA = 7;   // pengingat dikirim mulai H-7
+
+function ultahBuangCache_() {
+  try { CacheService.getScriptCache().remove('ultah_' + tanggalHariIni_()); } catch (e) {}
+}
+
+// Hari ke depan sampai ulang tahun berikutnya (0 = hari ini). 29 Feb dirayakan 28 Feb di tahun non-kabisat.
+function ultahSelisih_(bulan, tgl, hariIni) {
+  const th = Number(hariIni.slice(0, 4));
+  const kabisat = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const tglEf = y => (bulan === 2 && tgl === 29 && !kabisat(y)) ? 28 : tgl;
+  const msHari = 86400000;
+  const awal = Date.UTC(th, Number(hariIni.slice(5, 7)) - 1, Number(hariIni.slice(8, 10)));
+  let t = Date.UTC(th, bulan - 1, tglEf(th));
+  if (t < awal) t = Date.UTC(th + 1, bulan - 1, tglEf(th + 1));
+  return Math.round((t - awal) / msHari);
+}
+
+function ultahDaftar_() {
+  const hariIni = tanggalHariIni_();
+  const cache = CacheService.getScriptCache();
+  const kunci = 'ultah_' + hariIni;
+  try { const hit = cache.get(kunci); if (hit) return JSON.parse(hit); } catch (e) {}
+
+  const hasil = [];
+  const sheet = getSS().getSheetByName(SHEET_PROFIL);
+  if (sheet && sheet.getLastRow() > 1) {
+    const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getValues();
+    const matikan = {};
+    const sp = getSS().getSheetByName(SHEET_SOS_PRIVASI);
+    if (sp && sp.getLastRow() > 1) {
+      sp.getRange(2, 1, sp.getLastRow() - 1, 2).getValues().forEach(r => {
+        try { if (JSON.parse(r[1]).ultahKelas === false) matikan[Number(r[0])] = true; } catch (e) {}
+      });
+    }
+    const nama = {};
+    sosSemuaSiswa_().forEach(a => { nama[a.absen] = a.nama; });
+    rows.forEach(r => {
+      const absen = Number(r[0]);
+      if (!absen || !nama[absen] || matikan[absen]) return;
+      const tgl = r[3] instanceof Date ? Utilities.formatDate(r[3], 'Asia/Jakarta', 'yyyy-MM-dd') : String(r[3] || '').trim();
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tgl);
+      if (!m) return;
+      const bulan = Number(m[2]), hari = Number(m[3]);
+      const selisih = ultahSelisih_(bulan, hari, hariIni);
+      if (selisih > ULTAH_JENDELA) return;
+      hasil.push({ absen: absen, nama: nama[absen], selisih: selisih, tanggal: hari + ' ' + SOS_BULAN[bulan - 1] });
+    });
+    hasil.sort((a, b) => a.selisih - b.selisih || a.absen - b.absen);
+  }
+  try { cache.put(kunci, JSON.stringify(hasil), 1800); } catch (e) {}
+  return hasil;
+}
+
+function ultahKelasGAS(token) {
+  return sosSesi_(token, akun => {
+    const hariIni = tanggalHariIni_();
+    const semua = ultahDaftar_();
+    // ulang tahun saya sendiri: selalu diketahui pemiliknya, walau pengingat untuk teman dimatikan
+    let saya = false;
+    const pr = bacaProfil_(akun);
+    const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(pr.tanggalLahir || '');
+    if (m) saya = ultahSelisih_(Number(m[1]), Number(m[2]), hariIni) === 0;
+    return { success: true, tanggal: hariIni, saya: saya, daftar: semua, jendela: ULTAH_JENDELA };
   });
 }
