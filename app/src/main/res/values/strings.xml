@@ -12,7 +12,6 @@
     <string name="download_started">Mengunduh %1$s…</string>
     <string name="download_failed">Gagal mengunduh berkas.</string>
     <string name="external_app_unavailable">Tidak ada aplikasi yang dapat membuka tautan ini.</string>
-    <string name="watermark_text">@fhhmi.r</string>
     <string name="update_available_title">Pembaruan Aplikasi Tersedia</string>
     <string name="update_available_message">Versi terbaru (%1$s) sudah tersedia. Unduh pembaruan untuk mendapatkan versi terkini.</string>
     <string name="update_download_action">Unduh Pembaruan</string>

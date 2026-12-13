@@ -426,9 +426,6 @@ private fun WebPortalScreenContent(
   val contentInsets =
     WindowInsets.systemBars.union(WindowInsets.displayCutout).union(WindowInsets.imeAnimationTarget)
 
-  val watermarkColor =
-    if (effectiveDark) Color.White.copy(alpha = 0.42f) else Color.Black.copy(alpha = 0.38f)
-
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     containerColor = MaterialTheme.colorScheme.surface,
@@ -495,21 +492,6 @@ private fun WebPortalScreenContent(
           }
         )
       }
-
-      Text(
-        text = stringResource(R.string.watermark_text),
-        style =
-          MaterialTheme.typography.labelSmall.copy(
-            fontSize = 11.sp,
-            letterSpacing = 0.6.sp,
-            fontWeight = FontWeight.Medium,
-          ),
-        color = watermarkColor,
-        modifier =
-          Modifier.align(Alignment.BottomCenter)
-            .padding(bottom = 6.dp)
-            .testTag("bottom_watermark"),
-      )
 
       val webDialog = uiState.webDialogPrompt
       if (webDialog != null) {
