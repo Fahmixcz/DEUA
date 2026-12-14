@@ -172,7 +172,6 @@ fun createConfiguredWebView(
 
       override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
-        dismissAppsScriptWarningBanner(view, url)
         if (!isPopup) {
           MeetingSession.clear(context) // halaman dimuat ulang: sesi lama sudah tidak ada
           callbacks.onPageStarted(view?.canGoBack() == true)
@@ -732,16 +731,6 @@ private fun dismissAppsScriptWarningBanner(view: WebView?, url: String?) {
         }
       }
 
-      function injectCropCss() {
-        if (document.getElementById('deuaCropCss')) return;
-        var st = document.createElement('style');
-        st.id = 'deuaCropCss';
-        st.textContent = '#warning,#warning-bar,#warning-bar-table,.warning-bar,[data-warning-bar]{display:none!important;height:0!important}' +
-          'html,body{margin:0!important;padding:0!important;background:transparent!important}' +
-          '#sandboxFrame{top:0!important;height:100%!important}';
-        (document.head || document.documentElement).appendChild(st);
-      }
-      injectCropCss();
       ensureWebFeatureShims();
       ensureMobileViewport();
 

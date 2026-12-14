@@ -1,7 +1,4 @@
-## Tampilan lebih bersih, ringan, dan portal terbaru
+## Perbaikan: halaman web kembali tampil
 
-- Layar penuh tanpa penutup: tulisan di bagian bawah layar dihapus, dan banner Apps Script dipotong sejak halaman mulai dimuat (seperti di aplikasi Windows).
-- Layar pembuka baru yang lebih elegan dan ringan: logo, bilah progres tipis, satu animasi (animasi radar dan partikel dihapus supaya tidak lag).
-- Cubit dan geser di foto tidak lagi memperbesar atau menggeser seluruh halaman.
-- Portal terbaru: pengingat ulang tahun, sampul profil dengan foto atau tema, login lebih rapi, dan teks lebih natural.
-- Login Admin dihilangkan dari tampilan.
+- Memperbaiki halaman web yang tidak muncul di aplikasi (penyebabnya pemotongan banner yang terlalu agresif; dikembalikan ke cara yang sudah terbukti).
+- Tetap ada: layar penuh tanpa tulisan penutup, layar pembuka ringan, zoom bawaan WebView dimatikan, portal terbaru.
