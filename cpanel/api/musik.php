@@ -1,7 +1,7 @@
 <?php
 /**
  * Endpoint Musik DEUA (POST JSON: {token, aksi, ...}).
- * Aksi: cari, link, tambah, daftar, suara, hapus.
+ * Aksi: cari, tren, link, tambah, daftar, suara, hapus.
  * Tidak ada unduhan/konversi: lagu hanya diputar lewat pemutar resmi YouTube / SoundCloud / Spotify di browser.
  * API Key YouTube hanya dibaca di sini (config.php) dan tidak pernah dikirim ke browser.
  */
@@ -28,6 +28,7 @@ function sampulAman(string $u): string {
     if ($host === $ok) return mb_substr($u, 0, 300);
   }
   if (preg_match('/^i\d*\.sndcdn\.com$/', $host)) return mb_substr($u, 0, 300);
+  if (preg_match('/^(cdn|cdnt|e-cdns)-images\.dzcdn\.net$/', $host)) return mb_substr($u, 0, 300);
   return '';
 }
 
@@ -48,6 +49,7 @@ function kenaliLink(string $url): ?array {
   if ($host === 'soundcloud.com' && preg_match('#^/([A-Za-z0-9_-]+)/(?!sets/|likes|reposts|followers|following|tracks$)([A-Za-z0-9_-]+)/?$#', $path, $m)) {
     return ['soundcloud', 'https://soundcloud.com/' . $m[1] . '/' . $m[2]];
   }
+  if ($host === 'deezer.com' && preg_match('#/track/(\d{1,12})#', $path, $m)) return ['deezer', $m[1]];
   if ($host === 'open.spotify.com') {
     $path = preg_replace('#^/intl-[a-z]{2,5}/#', '/', $path);
     if (preg_match('#^/(track|album|playlist|episode)/([A-Za-z0-9]{22})#', $path, $m)) return ['spotify', $m[1] . '/' . $m[2]];
@@ -56,7 +58,45 @@ function kenaliLink(string $url): ?array {
 }
 
 /** Ambil judul/artis/sampul lewat oEmbed publik (tanpa kunci, tidak memakai kuota YouTube API). */
+function barisDeezer(array $t, array $label = []): ?array {
+  if (empty($t['id']) || empty($t['title'])) return null;
+  return ['sumber' => 'deezer', 'kode' => (string)(int)$t['id'], 'judul' => potong((string)$t['title'], 160), 'artis' => potong((string)($t['artist']['name'] ?? ''), 120),
+          'sampul' => sampulAman((string)($t['album']['cover_medium'] ?? '')), 'detik' => (int)($t['duration'] ?? 0), 'label' => $label];
+}
+
+/** Pencarian & tangga lagu Deezer: API publik tanpa akun/kunci. Diputar lewat widget resmi Deezer. */
+function cariDeezer(string $q): array {
+  $r = http_get('https://api.deezer.com/search?limit=20&q=' . rawurlencode($q));
+  if (!$r || ($r['kode'] ?? 0) !== 200 || !isset($r['json']['data'])) throw new RuntimeException('DEEZER');
+  $out = [];
+  foreach ($r['json']['data'] as $t) { if (($t['type'] ?? '') === 'track' && ($x = barisDeezer($t))) $out[] = $x; }
+  return $out;
+}
+
+function laguTerkini(): array {
+  $c = cfg();
+  $id = (int)($c['deezer_playlist_hits'] ?? 0);
+  if (!$id) {   // cari playlist tangga lagu Indonesia milik Deezer; kalau tidak ada, pakai tangga global
+    $r = http_get('https://api.deezer.com/search/playlist?limit=10&q=' . rawurlencode('Top Indonesia'));
+    foreach (($r['json']['data'] ?? []) as $pl) {
+      if ((int)($pl['nb_tracks'] ?? 0) >= 20 && stripos((string)($pl['user']['name'] ?? ''), 'deezer') !== false) { $id = (int)$pl['id']; break; }
+    }
+  }
+  $url = $id ? "https://api.deezer.com/playlist/$id/tracks?limit=30" : 'https://api.deezer.com/chart/0/tracks?limit=30';
+  $r = http_get($url);
+  if ((!$r || !isset($r['json']['data'])) && $id) $r = http_get('https://api.deezer.com/chart/0/tracks?limit=30');
+  if (!$r || !isset($r['json']['data'])) throw new RuntimeException('DEEZER');
+  $out = [];
+  foreach ($r['json']['data'] as $t) { if ($x = barisDeezer($t, ['Hits'])) $out[] = $x; }
+  return $out;
+}
+
 function metadata(string $sumber, string $kode): ?array {
+  if ($sumber === 'deezer') {
+    $r = http_get('https://api.deezer.com/track/' . (int)$kode);
+    $x = ($r && ($r['kode'] ?? 0) === 200 && !isset($r['json']['error'])) ? barisDeezer($r['json']) : null;
+    return $x ? ['judul' => $x['judul'], 'artis' => $x['artis'], 'sampul' => $x['sampul'], 'detik' => $x['detik']] : null;
+  }
   if ($sumber === 'youtube') {
     $r = http_get('https://www.youtube.com/oembed?format=json&url=' . rawurlencode('https://www.youtube.com/watch?v=' . $kode));
     $j = $r['json'] ?? null;
@@ -140,6 +180,13 @@ if ($aksi === 'cari') {
   $sel->execute([$kh, time() - (int)$c['cache_cari_detik']]);
   if ($row = $sel->fetch()) keluar(['ok' => true, 'hasil' => json_decode($row['hasil'], true), 'cache' => true]);
 
+  $pakaiYt = !empty($c['youtube_key']) && strpos((string)$c['youtube_key'], 'GANTI') !== 0;
+  if (!$pakaiYt) {
+    try { $hasil = cariDeezer($q); } catch (RuntimeException $e) { keluar(['ok' => false, 'pesan' => 'Pencarian sedang bermasalah. Coba lagi nanti atau tempel link.'], 502); }
+    db()->prepare('REPLACE INTO musik_cache (kueri_hash, kueri, hasil, dibuat) VALUES (?, ?, ?, ?)')
+      ->execute([$kh, mb_substr($norm, 0, 120), json_encode($hasil, JSON_UNESCAPED_UNICODE), time()]);
+    keluar(['ok' => true, 'hasil' => $hasil, 'cache' => false]);
+  }
   // Pengaman kuota harian: berhenti memanggil YouTube kalau sudah melewati batas buatan kita
   if (hitungan('yt_api_hari', 86400) >= (int)$lim['cari_api_per_hari'] || hitungan('yt_kuota_habis', 86400) > 0) {
     keluar(['ok' => false, 'pesan' => 'Kuota pencarian hari ini sudah habis. Coba lagi besok, atau tempel link lagunya.', 'kuota' => true], 429);
@@ -153,6 +200,17 @@ if ($aksi === 'cari') {
   }
   db()->prepare('REPLACE INTO musik_cache (kueri_hash, kueri, hasil, dibuat) VALUES (?, ?, ?, ?)')
     ->execute([$kh, mb_substr($norm, 0, 120), json_encode($hasil, JSON_UNESCAPED_UNICODE), time()]);
+  keluar(['ok' => true, 'hasil' => $hasil, 'cache' => false]);
+}
+
+if ($aksi === 'tren') {
+  $kh = sha1('::tren');
+  $sel = db()->prepare('SELECT hasil FROM musik_cache WHERE kueri_hash = ? AND dibuat > ?');
+  $sel->execute([$kh, time() - 6 * 3600]);
+  if ($row = $sel->fetch()) keluar(['ok' => true, 'hasil' => json_decode($row['hasil'], true), 'cache' => true]);
+  try { $hasil = laguTerkini(); } catch (RuntimeException $e) { keluar(['ok' => false, 'pesan' => 'Tangga lagu belum bisa dimuat. Coba lagi nanti.'], 502); }
+  db()->prepare('REPLACE INTO musik_cache (kueri_hash, kueri, hasil, dibuat) VALUES (?, ?, ?, ?)')
+    ->execute([$kh, '::tren', json_encode($hasil, JSON_UNESCAPED_UNICODE), time()]);
   keluar(['ok' => true, 'hasil' => $hasil, 'cache' => false]);
 }
 
@@ -172,13 +230,14 @@ if ($aksi === 'tambah') {
   $k = null;
   if ($sumber === 'youtube' && preg_match('/^[A-Za-z0-9_-]{11}$/', $kode)) $k = ['youtube', $kode];
   elseif ($sumber === 'soundcloud') { $k = kenaliLink($kode); if ($k && $k[0] !== 'soundcloud') $k = null; }
+  elseif ($sumber === 'deezer' && preg_match('/^\d{1,12}$/', $kode)) $k = ['deezer', $kode];
   elseif ($sumber === 'spotify' && preg_match('#^(track|album|playlist|episode)/[A-Za-z0-9]{22}$#', $kode)) $k = ['spotify', $kode];
   if (!$k) keluar(['ok' => false, 'pesan' => 'Data lagu tidak valid.'], 400);
   $total = (int)db()->query('SELECT COUNT(*) FROM musik_lagu')->fetchColumn();
   if ($total >= (int)$lim['maks_lagu']) keluar(['ok' => false, 'pesan' => 'Playlist kelas penuh. Minta pengurus menghapus lagu lama.'], 409);
   $m = metadata($k[0], $k[1]);
   if (!$m) keluar(['ok' => false, 'pesan' => 'Lagu tidak bisa diputar di situs lain.'], 404);
-  $detik = ($k[0] === 'youtube') ? max(0, min(65535, (int)($b['detik'] ?? 0))) : 0;
+  $detik = ($k[0] === 'youtube') ? max(0, min(65535, (int)($b['detik'] ?? 0))) : (($k[0] === 'deezer') ? min(65535, (int)($m['detik'] ?? 0)) : 0);
   $ins = db()->prepare('INSERT IGNORE INTO musik_lagu (sumber, kode, judul, artis, sampul, detik, oleh, dibuat) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
   $ins->execute([$k[0], $k[1], $m['judul'], $m['artis'], $m['sampul'], $detik, $u['absen'], time()]);
   $baru = $ins->rowCount() > 0;

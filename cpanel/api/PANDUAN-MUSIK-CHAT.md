@@ -58,3 +58,20 @@ Hasil `{ok:true, lagu:[]}` berarti rantai cPanel ↔ Apps Script ↔ MySQL sudah
 - Tahap ini hanya server. Tampilan Musik & Chat di `Index.html` dikerjakan di tahap 2.
 - Kode PHP sudah lolos pemeriksaan sintaks dan uji fungsi murni (pengenal link, penilaian hasil, sensor), tetapi belum dijalankan terhadap MySQL dan YouTube sungguhan karena tidak tersedia di lingkungan pengembangan. Uji langkah 6 di atas setelah dipasang.
 - Token dikirim ke Apps Script lewat parameter URL (server ke server, HTTPS). Itu sama aman dengan token di aplikasi, tetapi jangan membagikan log eksekusi Apps Script.
+
+---
+
+## Alternatif tanpa Google Cloud (Deezer)
+
+Kunci YouTube **tidak wajib**. Jika `youtube_key` di `config.php` kosong atau masih `GANTI_...`:
+- kolom cari memakai API publik **Deezer** (tanpa akun/kunci);
+- bagian **Lagu Terkini** menampilkan tangga lagu hits/viral (playlist "Top Indonesia" milik Deezer, cadangan: tangga global), disimpan 6 jam;
+- lagu diputar lewat widget resmi Deezer (cuplikan 30 detik; penuh bila pendengar login Deezer);
+- link YouTube, SoundCloud, Spotify, dan Deezer tetap bisa ditempel.
+
+Opsional: isi `deezer_playlist_hits` dengan ID playlist Deezer pilihanmu (angka di URL playlist).
+
+**Sudah terlanjur memasang schema lama?** Jalankan di phpMyAdmin (tab SQL):
+```sql
+ALTER TABLE musik_lagu MODIFY sumber ENUM('youtube','soundcloud','spotify','deezer') NOT NULL;
+```

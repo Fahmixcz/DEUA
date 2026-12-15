@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS musik_cache (
 
 CREATE TABLE IF NOT EXISTS musik_lagu (
   id        INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  sumber    ENUM('youtube','soundcloud','spotify') NOT NULL,
+  sumber    ENUM('youtube','soundcloud','spotify','deezer') NOT NULL,
   kode      VARCHAR(255) NOT NULL,          -- youtube: 11 karakter | soundcloud: URL | spotify: track/ID
   judul     VARCHAR(160) NOT NULL,
   artis     VARCHAR(120) NOT NULL DEFAULT '',
