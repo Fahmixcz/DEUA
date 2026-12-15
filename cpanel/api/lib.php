@@ -118,7 +118,13 @@ function masuk(array $b): array {
   $res = http_get($c['gas_url'] . '?' . http_build_query(['api' => 1, 'aksi' => 'sesi', 'kunci' => $c['gas_kunci'], 'token' => $token]), 12);
   $d = $res['json']['data'] ?? null;
   if (!$res || empty($res['json']['ok']) || !is_array($d) || empty($d['absen'])) {
-    keluar(['ok' => false, 'kedaluwarsa' => true, 'pesan' => 'Sesi tidak valid atau sudah habis. Silakan login lagi.'], 401);
+    // Bedakan masalah pemasangan (bukan salah pengguna) dari sesi yang memang habis; kode ini tidak membuka rahasia apa pun.
+    if (!$res) keluar(['ok' => false, 'kode' => 'GAS_TAK_TERJANGKAU', 'pesan' => 'Server tidak bisa menghubungi Apps Script. Periksa gas_url di config.php (harus URL /exec).'], 502);
+    if (!is_array($res['json'])) keluar(['ok' => false, 'kode' => 'GAS_BUKAN_JSON', 'pesan' => 'Apps Script tidak membalas JSON (HTTP ' . ($res['kode'] ?? 0) . '). Pastikan Web App di-deploy: jalankan sebagai Saya, akses Siapa saja, dan gas_url benar.'], 502);
+    $kodeGas = (string)($res['json']['error']['kode'] ?? '');
+    if ($kodeGas === 'AKSI_TIDAK_ADA') keluar(['ok' => false, 'kode' => 'GAS_LAMA', 'pesan' => 'Api.gs di Apps Script belum versi terbaru. Tempel Api.gs baru lalu Deploy > Kelola deployment > Edit > Versi baru.'], 502);
+    if ($kodeGas === 'DITOLAK') keluar(['ok' => false, 'kode' => 'KUNCI_BEDA', 'pesan' => 'gas_kunci di config.php tidak sama dengan CPANEL_KUNCI di Apps Script.'], 502);
+    keluar(['ok' => false, 'kode' => 'SESI', 'kedaluwarsa' => true, 'pesan' => 'Sesi tidak valid atau sudah habis. Silakan login lagi.'], 401);
   }
   $absen = (int)$d['absen'];
   $nama = mb_substr((string)$d['nama'], 0, 80);
