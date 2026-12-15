@@ -110,7 +110,10 @@ fun createConfiguredWebView(
     mediaPlaybackRequiresUserGesture = false
     mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
     cacheMode = WebSettings.LOAD_DEFAULT
+    // Tile di luar layar digambar lebih dulu: mengurangi kotak-kotak kecil saat scroll/ngelag.
+    @Suppress("DEPRECATION") if (android.os.Build.VERSION.SDK_INT >= 23) offscreenPreRaster = true
   }
+  webView.setLayerType(View.LAYER_TYPE_HARDWARE, null)
 
   val bridge =
     DeuaWebBridge(
