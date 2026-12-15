@@ -15,11 +15,13 @@ function apiGet_(e) {
   const aksi = String((e && e.parameter && e.parameter.aksi) || 'ringkas').toLowerCase();
   try {
     if (aksi === 'ping') return apiOk_({ pong: true }, 'NA');
+    if (aksi === 'sesi') return apiSesi_(e);     // dipakai server cPanel (Musik & Chat); butuh kunci bersama
+    if (aksi === 'siswa') return apiSiswa_(e);
     if (aksi === 'ringkas') {
       const r = apiRingkasCache_(false);
       return apiOk_(r.data, r.cache);
     }
-    return apiError_('AKSI_TIDAK_ADA', 'Aksi tidak dikenal. Pakai: ping, ringkas.');
+    return apiError_('AKSI_TIDAK_ADA', 'Aksi tidak dikenal.');
   } catch (err) {
     if (err && err.kode === 'TERLALU_SERING') return apiError_('TERLALU_SERING', 'Terlalu banyak permintaan, coba lagi sebentar.');
     return apiError_('SERVER', 'API gagal memproses permintaan.');
@@ -106,4 +108,49 @@ function judulHalaman_(page) {
   const j = JUDUL_HALAMAN[page];
   if (!j) return 'DEUA';
   return (page === 'login' || page === 'menfess') ? j : j + ' · DEUA';
+}
+
+
+// =====================================================================
+// Jembatan ke cPanel untuk fitur Musik & Chat.
+// Dipanggil SERVER-KE-SERVER oleh /api/musik.php dan /api/chat.php, dan hanya dijawab kalau 'kunci' cocok
+// dengan Script Property CPANEL_KUNCI. Jalankan aturKunciCpanel() SEKALI dari editor untuk membuatnya.
+// Yang keluar hanya: absen, nama, dan apakah dia pengurus. Tidak pernah sandi/NISN.
+// =====================================================================
+const API_PROP_KUNCI = 'CPANEL_KUNCI';
+
+function aturKunciCpanel() {
+  const kunci = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  PropertiesService.getScriptProperties().setProperty(API_PROP_KUNCI, kunci);
+  Logger.log('SALIN kunci ini ke config.php (gas_kunci), lalu hapus log ini:\n' + kunci);
+}
+
+function apiKunciValid_(k) {
+  const asli = PropertiesService.getScriptProperties().getProperty(API_PROP_KUNCI) || '';
+  k = String(k || '');
+  if (asli.length < 32 || k.length !== asli.length) return false;
+  let beda = 0;
+  for (let i = 0; i < asli.length; i++) beda |= asli.charCodeAt(i) ^ k.charCodeAt(i);   // perbandingan waktu-tetap
+  return beda === 0;
+}
+
+function apiSesi_(e) {
+  const p = (e && e.parameter) || {};
+  if (!apiKunciValid_(p.kunci)) return apiError_('DITOLAK', 'Tidak diizinkan.');
+  const akun = akunDariToken_(String(p.token || ''));
+  if (!akun || akun.tamu || akun.absen > BATAS_SISWA) return apiError_('SESI', 'Sesi tidak valid.');
+  return apiOk_({ absen: akun.absen, nama: akun.nama, kelola: ketuaAtauGuru_(akun) }, 'NA');
+}
+
+function apiSiswa_(e) {
+  const p = (e && e.parameter) || {};
+  if (!apiKunciValid_(p.kunci)) return apiError_('DITOLAK', 'Tidak diizinkan.');
+  const cache = CacheService.getScriptCache();
+  let daftar = null;
+  try { const hit = cache.get('api_siswa_v1'); if (hit) daftar = JSON.parse(hit); } catch (er) {}
+  if (!daftar) {
+    daftar = bacaAkun_().filter(a => a.absen <= BATAS_SISWA).map(a => ({ absen: a.absen, nama: a.nama }));
+    try { cache.put('api_siswa_v1', JSON.stringify(daftar), 300); } catch (er) {}
+  }
+  return apiOk_(daftar, 'NA');
 }

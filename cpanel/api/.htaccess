@@ -1,0 +1,5 @@
+# Blokir file internal; hanya musik.php dan chat.php yang boleh dibuka dari browser.
+<FilesMatch "^(config(\.sample)?\.php|lib\.php|bersih\.php|schema\.sql)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes
