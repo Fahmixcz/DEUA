@@ -17,7 +17,9 @@ return [
   'gas_kunci' => 'GANTI_KUNCI_DARI_APPS_SCRIPT',
 
   // YouTube Data API v3. Hanya ada di sini (server). Tidak pernah dikirim ke browser.
+  // Boleh dikosongkan / dibiarkan 'GANTI...': pencarian otomatis memakai Deezer (tanpa akun Google).
   'youtube_key' => 'GANTI_API_KEY_YOUTUBE',
+  'deezer_playlist_hits' => 0,   // opsional: ID playlist Deezer untuk tangga lagu (0 = cari otomatis 'Top Indonesia', cadangan: tangga global)
 
   // Asal halaman yang boleh memanggil API ini (CORS). Awalan '#' = regex.
   'origins' => [
