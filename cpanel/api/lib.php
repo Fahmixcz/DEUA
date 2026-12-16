@@ -101,7 +101,7 @@ function hitungan(string $kunci, int $detik): int {
 }
 
 /**
- * Verifikasi token sesi siswa ke Apps Script (hasilnya disimpan 2 menit sebagai sidik SHA-256).
+ * Verifikasi token sesi siswa ke Apps Script (hasilnya disimpan 10 menit sebagai sidik SHA-256).
  * Mengembalikan ['absen'=>int,'nama'=>string,'kelola'=>bool].
  */
 function masuk(array $b): array {
@@ -124,7 +124,7 @@ function masuk(array $b): array {
   $nama = mb_substr((string)$d['nama'], 0, 80);
   $kelola = !empty($d['kelola']) ? 1 : 0;
   db()->prepare('REPLACE INTO sesi_cache (token_hash, absen, nama, kelola, kadaluarsa) VALUES (?, ?, ?, ?, ?)')
-    ->execute([$h, $absen, $nama, $kelola, time() + 120]);
+    ->execute([$h, $absen, $nama, $kelola, time() + 600]);
   if (random_int(1, 50) === 1) db()->exec('DELETE FROM sesi_cache WHERE kadaluarsa < ' . (time() - 3600));
   return ['absen' => $absen, 'nama' => $nama, 'kelola' => (bool)$kelola];
 }

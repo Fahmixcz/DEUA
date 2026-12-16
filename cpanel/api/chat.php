@@ -118,7 +118,7 @@ if ($aksi === 'tarik') {
     $online = (int)$o->fetchColumn();
   }
   // ringkas belum dibaca di kamar lain (untuk lencana)
-  $jeda = ($pesan || $mengetik) ? 1800 : 3500;
+  $jeda = ($pesan || $mengetik) ? 1100 : 2800;
   keluar(['ok' => true, 'pesan' => $pesan, 'dihapus' => $hapus, 'mengetik' => $mengetik, 'dibaca' => $dibaca, 'online' => $online, 'jeda' => $jeda]);
 }
 

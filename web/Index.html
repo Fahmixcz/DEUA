@@ -24226,7 +24226,7 @@ html.dark .mc-lbl { color: #86efac; } html.dark .mc-lbl.warn { color: #fcd34d; }
   // =====================================================================
   //  CHAT
   // =====================================================================
-  var C = { rooms: [], siswa: [], online: {}, saya: 0, kode: null, judul: '', lawan: 0, jenis: '', msgs: [], last: 0, dibaca: 0, mengetik: [], onlineLawan: false, onlineJumlah: 0,
+  var C = { cache: {}, rooms: [], siswa: [], online: {}, saya: 0, kode: null, judul: '', lawan: 0, jenis: '', msgs: [], last: 0, dibaca: 0, mengetik: [], onlineLawan: false, onlineJumlah: 0,
             balas: null, pilih: 0, timer: 0, tRooms: 0, ketikT: 0, bacaT: 0, nyata: false, memuat: false, cari: '', view: 'list', sibuk: false, gagal: 0 };
 
   function namaSiswa(a) { for (var i = 0; i < C.siswa.length; i++) if (C.siswa[i].absen === a) return C.siswa[i].nama; return 'Teman'; }
@@ -24246,7 +24246,8 @@ html.dark .mc-lbl { color: #86efac; } html.dark .mc-lbl.warn { color: #fcd34d; }
     var el = $('mcRoot'); if (!el) return;
     el.addEventListener('click', chatKlik);
     var cari = $('mcCari'); if (cari) cari.addEventListener('input', function () { C.cari = cari.value; daftarGambar(); });
-    muatKamar(true);
+    if (C.rooms.length) daftarGambar();   // tampil langsung dari data yang sudah diambil lebih dulu
+    muatKamar(!C.rooms.length);
     C.tRooms = setInterval(function () { if (!aktif('chat')) { clearInterval(C.tRooms); return; } if (!document.hidden) muatKamar(false); }, 15000);
     if (C.kode) { chatBukaKamar(C.kode, true); }
   }
@@ -24315,6 +24316,8 @@ html.dark .mc-lbl { color: #86efac; } html.dark .mc-lbl.warn { color: #fcd34d; }
 
   function chatBukaKamar(kode, tanpaReset) {
     C.kode = kode; C.view = 'conv'; C.msgs = []; C.last = 0; C.dibaca = 0; C.mengetik = []; C.balas = null; C.pilih = 0; C.gagal = 0;
+    var tersimpan = C.cache[kode]; C.segar = !!tersimpan;
+    if (tersimpan) { C.msgs = tersimpan.msgs.slice(); C.last = tersimpan.last; C.dibaca = tersimpan.dibaca || 0; }
     var r = C.rooms.filter(function (x) { return x.kamar === kode; })[0];
     C.jenis = (kode === 'kelas') ? 'kelas' : 'pribadi';
     C.lawan = (kode === 'kelas') ? 0 : Number(kode.slice(2));
@@ -24334,6 +24337,7 @@ html.dark .mc-lbl { color: #86efac; } html.dark .mc-lbl.warn { color: #fcd34d; }
     ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !window.matchMedia('(pointer: coarse)').matches) { e.preventDefault(); chatKirim(); } });
     box.addEventListener('scroll', function () { var b = $('mcBawah'); if (b) { b.classList.toggle('on', !dekatBawah()); if (dekatBawah()) { var n = b.querySelector('.mc-badge'); if (n) n.remove(); } } });
     daftarGambar();
+    if (C.msgs.length) pesanGambar(true);   // pesan tersimpan tampil seketika, lalu disegarkan
     clearTimeout(C.timer); chatTarik(true);
   }
 
@@ -24343,7 +24347,7 @@ html.dark .mc-lbl { color: #86efac; } html.dark .mc-lbl.warn { color: #fcd34d; }
   function chatTarik(awal) {
     if (!aktif('chat') || !C.kode || C.sibuk) return;
     var kode = C.kode; C.sibuk = true;
-    panggil('chat', { aksi: 'tarik', kamar: kode, setelah: C.last }).then(function (j) {
+    panggil('chat', { aksi: 'tarik', kamar: kode, setelah: (awal && C.segar) ? 0 : C.last }).then(function (j) {
       C.sibuk = false;
       if (kode !== C.kode || !aktif('chat')) return;
       var jeda = 3500;
@@ -24354,6 +24358,7 @@ html.dark .mc-lbl { color: #86efac; } html.dark .mc-lbl.warn { color: #fcd34d; }
       } else {
         C.gagal = 0; jeda = j.jeda || 3500;
         var perubahan = false, nyataBaru = false;
+        if (awal && C.segar) { C.msgs = []; C.last = 0; C.segar = false; perubahan = true; }   // ganti data tersimpan dengan data server
         (j.pesan || []).forEach(function (p) {
           if (!C.msgs.some(function (m) { return m.id === p.id; })) {
             // buang pesan sementara milik sendiri yang cocok
@@ -24367,6 +24372,7 @@ html.dark .mc-lbl { color: #86efac; } html.dark .mc-lbl.warn { color: #fcd34d; }
         C.mengetik = j.mengetik || [];
         C.onlineLawan = (C.jenis === 'pribadi') ? !!j.online : false; C.onlineJumlah = (C.jenis === 'kelas') ? Number(j.online || 0) : 0;
         if (C.msgs.length > 250) C.msgs = C.msgs.slice(-200);
+        C.cache[kode] = { msgs: C.msgs.filter(function (m) { return !m.temp; }).slice(-60), last: C.last, dibaca: C.dibaca };
         statusGambar();
         if (perubahan || awal) { var stick = awal || dekatBawah(); pesanGambar(stick, nyataBaru && !stick); }
         if (nyataBaru && !document.hidden && dekatBawah()) tandaiBaca();
@@ -24454,6 +24460,7 @@ html.dark .mc-lbl { color: #86efac; } html.dark .mc-lbl.warn { color: #fcd34d; }
       if (!C.msgs.some(function (m) { return m.id === j.pesan.id; })) C.msgs.push(j.pesan);
       if (j.pesan.id > C.last) C.last = j.pesan.id;
       pesanGambar(true); muatKamar(false);
+      clearTimeout(C.timer); C.timer = setTimeout(function () { chatTarik(false); }, 700);   // cek balasan lebih cepat setelah mengirim
     });
   }
   function ketikKabar() {
@@ -24476,6 +24483,25 @@ html.dark .mc-lbl { color: #86efac; } html.dark .mc-lbl.warn { color: #fcd34d; }
       if (!siap() || !boleh() || document.hidden || aktif('chat')) return;
       panggil('chat', { aksi: 'kamar' }).then(function (j) { if (j.ok) { C.rooms = j.kamar || []; C.siswa = j.siswa || C.siswa; C.saya = j.saya; badgeNav(); } });
     }, 30000);
+    // Pemanasan: sambungan ke server + verifikasi sesi + daftar percakapan diambil sebelum menu dibuka
+    try { var pc = document.createElement('link'); pc.rel = 'preconnect'; pc.href = API.replace(/\/api\/?$/, ''); document.head.appendChild(pc); } catch (e) {}
+    var coba = 0, hangat = setInterval(function () {
+      if (++coba > 20) { clearInterval(hangat); return; }
+      if (!siap() || !boleh()) return;
+      clearInterval(hangat);
+      panggil('chat', { aksi: 'kamar' }).then(function (j) { if (j.ok) { C.rooms = j.kamar || []; C.siswa = j.siswa || []; C.saya = j.saya; badgeNav(); } });
+      setTimeout(function () { muatDaftar(); }, 1500);
+    }, 1500);
+    document.addEventListener('pointerover', prefetchMenu, { passive: true });
+    document.addEventListener('touchstart', prefetchMenu, { passive: true });
+  }
+  var pfAkhir = 0;
+  function prefetchMenu(e) {
+    var el = e.target && e.target.closest && e.target.closest('[data-tab="musik"],[data-tab="chat"]');
+    if (!el || !siap() || !boleh() || Date.now() - pfAkhir < 20000) return;
+    pfAkhir = Date.now();
+    if (el.dataset.tab === 'musik') { muatDaftar(); if (!M.tren.length) muatTren(); }
+    else muatKamar(false);
   }
 
   // =====================================================================
@@ -24500,15 +24526,17 @@ html.dark .mc-lbl { color: #86efac; } html.dark .mc-lbl.warn { color: #fcd34d; }
     el.addEventListener('click', musikKlik);
     $('mcCariForm').addEventListener('submit', function (e) { e.preventDefault(); musikCari(); });
     playerGambar(); hasilGambar(); trenGambar();
+    if (M.lagu.length) playlistGambar();   // tampil seketika dari data yang sudah diambil lebih dulu
     muatDaftar().then(function () { trenGambar(); });
     muatTren();
   }
 
   function muatDaftar() {
     return panggil('musik', { aksi: 'daftar' }).then(function (j) {
+      if (j.ok) { M.lagu = j.lagu || []; M.kelola = !!j.kelola; }
       var l = $('mcPlaylist'); if (!l) return;
       if (!j.ok) { l.innerHTML = '<div class="mc-err">' + esc(galat(j)) + '</div>'; return; }
-      M.lagu = j.lagu || []; M.kelola = !!j.kelola; playlistGambar();
+      playlistGambar();
     });
   }
 
