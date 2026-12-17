@@ -8,6 +8,10 @@ object WebPortalConfig {
   const val TARGET_URL =
     "https://script.google.com/macros/s/AKfycbycqOT1PR3s36QSPw6upN8OSfbQdrsjqlYKj3z89prwyFNvXap3W65BlnxrrLedSBq6/exec"
 
+  /** Alamat pertama yang dibuka; pintasan "Kirim Menfess" langsung ke halaman menfess. */
+  fun urlAwal(halaman: String?): String =
+    if (halaman == "menfess") TARGET_URL + (if ('?' in TARGET_URL) "&" else "?") + "page=menfess" else TARGET_URL
+
   private val IN_APP_SCHEMES = setOf("http", "https", "about", "blob", "data", "javascript")
   private val EXTERNAL_APP_SCHEMES = setOf("tel", "mailto", "sms", "geo", "whatsapp", "market")
 

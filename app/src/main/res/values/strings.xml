@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">DEUA</string>
+    <string name="shortcut_menfess_short">Kirim Menfess</string>
+    <string name="shortcut_menfess_long">Kirim menfess anonim</string>
     <string name="loading_tagline">PORTAL DIGITAL</string>
     <string name="loading_connecting">Menghubungkan ke server…</string>
     <string name="loading_rendering">Memuat antarmuka web…</string>
