@@ -17,6 +17,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,13 +76,29 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.R
 
+/** Latar gradien senada dengan layar loading di web, supaya peralihan dari aplikasi ke web mulus. */
+@Composable
+private fun deuaLatar(gelap: Boolean): Brush =
+  if (gelap) Brush.verticalGradient(listOf(Color(0xFF020617), Color(0xFF0B1B3A)))
+  else Brush.verticalGradient(listOf(Color(0xFFF8FBFF), Color(0xFFEAF1FF)))
+
 /**
- * Layar pembuka: ringan (satu animasi, tanpa partikel/radar) dan bersih.
- * Logo di tengah, bilah progres tipis, teks status singkat.
+ * Layar pembuka: gradien lembut + dua cahaya di sudut, logo di dalam cincin yang berputar,
+ * bilah progres tipis. Hanya dua animasi ringan (putar + napas) agar tetap mulus di HP biasa.
  */
 @Composable
 fun EpicDeuaLoadingOverlay(progress: Int) {
+  val gelap = isSystemInDarkTheme()
+  val aksen = if (gelap) Color(0xFF7DD3FC) else Color(0xFF0284C7)
+  val aksen2 = if (gelap) Color(0xFF818CF8) else Color(0xFF6366F1)
   val transition = rememberInfiniteTransition(label = "deua_loading")
+  val putar by
+    transition.animateFloat(
+      initialValue = 0f,
+      targetValue = 360f,
+      animationSpec = infiniteRepeatable(animation = tween(1500, easing = LinearEasing)),
+      label = "cincin_putar",
+    )
   val napas by
     transition.animateFloat(
       initialValue = 0.97f,
@@ -105,45 +122,84 @@ fun EpicDeuaLoadingOverlay(progress: Int) {
       progress < 75 -> stringResource(R.string.loading_rendering)
       else -> stringResource(R.string.loading_almost_ready)
     }
+  val teksUtama = if (gelap) Color(0xFFF1F5F9) else Color(0xFF0F172A)
+  val teksRedup = if (gelap) Color(0xFF94A3B8) else Color(0xFF64748B)
 
   Box(
-    modifier =
-      Modifier.fillMaxSize()
-        .background(MaterialTheme.colorScheme.surface)
-        .testTag("loading_overlay"),
+    modifier = Modifier.fillMaxSize().background(deuaLatar(gelap)).testTag("loading_overlay"),
     contentAlignment = Alignment.Center,
   ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-      Image(
-        painter = painterResource(R.drawable.deua_app_icon),
-        contentDescription = stringResource(R.string.app_name),
-        contentScale = ContentScale.Fit,
-        modifier = Modifier.size(88.dp).scale(napas).clip(RoundedCornerShape(26.dp)),
+    Canvas(modifier = Modifier.fillMaxSize()) {
+      val r = size.minDimension * 0.85f
+      val c1 = Offset(size.width * 0.1f, size.height * 0.06f)
+      val c2 = Offset(size.width * 0.92f, size.height * 0.94f)
+      drawCircle(
+        brush = Brush.radialGradient(listOf(aksen.copy(alpha = 0.26f), Color.Transparent), center = c1, radius = r),
+        radius = r,
+        center = c1,
       )
-      Spacer(Modifier.height(18.dp))
+      drawCircle(
+        brush = Brush.radialGradient(listOf(aksen2.copy(alpha = 0.24f), Color.Transparent), center = c2, radius = r),
+        radius = r,
+        center = c2,
+      )
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+      Box(modifier = Modifier.size(132.dp), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+          val tebal = 4.dp.toPx()
+          val sisi = size.minDimension - tebal
+          val kiriAtas = Offset(tebal / 2f, tebal / 2f)
+          drawArc(
+            color = aksen.copy(alpha = 0.16f),
+            startAngle = 0f,
+            sweepAngle = 360f,
+            useCenter = false,
+            topLeft = kiriAtas,
+            size = Size(sisi, sisi),
+            style = Stroke(width = tebal),
+          )
+          drawArc(
+            brush = Brush.linearGradient(listOf(aksen, aksen2)),
+            startAngle = putar,
+            sweepAngle = 96f,
+            useCenter = false,
+            topLeft = kiriAtas,
+            size = Size(sisi, sisi),
+            style = Stroke(width = tebal, cap = StrokeCap.Round),
+          )
+        }
+        Image(
+          painter = painterResource(R.drawable.deua_app_icon),
+          contentDescription = stringResource(R.string.app_name),
+          contentScale = ContentScale.Fit,
+          modifier = Modifier.size(86.dp).scale(napas).clip(RoundedCornerShape(26.dp)),
+        )
+      }
+      Spacer(Modifier.height(20.dp))
       Text(
         text = stringResource(R.string.app_name),
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.ExtraBold,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = teksUtama,
       )
       Text(
         text = stringResource(R.string.loading_tagline),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = teksRedup,
         modifier = Modifier.padding(top = 2.dp),
       )
-      Spacer(Modifier.height(28.dp))
+      Spacer(Modifier.height(26.dp))
       LinearProgressIndicator(
         progress = { maju },
         modifier = Modifier.width(150.dp).height(4.dp).clip(RoundedCornerShape(2.dp)),
-        color = MaterialTheme.colorScheme.primary,
-        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        color = aksen,
+        trackColor = aksen.copy(alpha = 0.16f),
       )
       Text(
         text = status,
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = teksRedup,
         textAlign = TextAlign.Center,
         modifier = Modifier.padding(top = 12.dp),
       )
@@ -156,7 +212,7 @@ fun ConnectionErrorOverlay(onRetry: () -> Unit) {
   Box(
     modifier =
       Modifier.fillMaxSize()
-        .background(MaterialTheme.colorScheme.surface)
+        .background(deuaLatar(isSystemInDarkTheme()))
         .padding(24.dp)
         .testTag("connection_error_overlay"),
     contentAlignment = Alignment.Center,

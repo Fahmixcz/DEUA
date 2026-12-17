@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="menfess"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_menfess_short"
+        android:shortcutLongLabel="@string/shortcut_menfess_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.aistudio.portalweb.k7m2px"
+            android:targetClass="com.example.MainActivity">
+            <extra android:name="halaman" android:value="menfess" />
+        </intent>
+    </shortcut>
+</shortcuts>

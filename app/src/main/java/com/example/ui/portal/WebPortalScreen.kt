@@ -81,6 +81,7 @@ private data class PendingDataUrlSave(
 
 @Composable
 fun WebPortalScreen(
+  halamanAwal: String? = null,
   viewModel: WebPortalViewModel = viewModel(),
 ) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -326,7 +327,7 @@ private fun WebPortalScreenContent(
           backgroundColor = surfaceColorArgb,
           isPopup = false,
         )
-        .apply { loadUrl(WebPortalConfig.TARGET_URL) }
+        .apply { loadUrl(WebPortalConfig.urlAwal(halamanAwal)) }
     }
 
   LaunchedEffect(effectiveDark) {

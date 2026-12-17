@@ -10,6 +10,7 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    setContent { WebPortalScreen() }
+    val halaman = intent?.getStringExtra("halaman")
+    setContent { WebPortalScreen(halamanAwal = halaman) }
   }
 }
