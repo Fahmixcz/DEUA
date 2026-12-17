@@ -99,6 +99,7 @@ fun WebPortalScreen(
       uiState = uiState,
       effectiveDark = effectiveDark,
       viewModel = viewModel,
+      halamanAwal = halamanAwal,
     )
   }
 }
@@ -108,6 +109,7 @@ private fun WebPortalScreenContent(
   uiState: WebPortalUiState,
   effectiveDark: Boolean,
   viewModel: WebPortalViewModel,
+  halamanAwal: String? = null,
 ) {
   val context = LocalContext.current
   val lifecycleOwner = LocalLifecycleOwner.current
