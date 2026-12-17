@@ -169,6 +169,17 @@ object NotificationHelper {
         .setAutoCancel(true)
         .setContentIntent(pendingIntent)
 
+    runCatching {
+      val teks = "$safeTitle $safeBody".lowercase()
+      val res =
+        when {
+          Regex("menfess|foto|kenangan|galeri|komentar|suka|momen").containsMatchIn(teks) -> R.drawable.mk_kam
+          Regex("poster|desain|karya|tema|warna").containsMatchIn(teks) -> R.drawable.mk_pal
+          else -> R.drawable.mk_tel
+        }
+      android.graphics.BitmapFactory.decodeResource(context.resources, res)?.let { builder.setLargeIcon(it) }
+    }
+
     if (isImportant) {
       builder.setVibrate(IMPORTANT_PATTERN)
       builder.setCategory(NotificationCompat.CATEGORY_ALARM)
