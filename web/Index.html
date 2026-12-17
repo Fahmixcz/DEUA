@@ -4241,16 +4241,29 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
       return (parts[0][0] + parts[1][0]).toUpperCase();
     }
 
-    function formatRelativeTime(isoStr) {
-      if (!isoStr) return 'Baru saja';
-      var d = new Date(isoStr);
-      if (isNaN(d.getTime())) return String(isoStr);
+    function teksRelatif(d) {
       var diffSec = Math.floor((Date.now() - d.getTime()) / 1000);
       if (diffSec < 60) return 'Baru saja';
       if (diffSec < 3600) return Math.floor(diffSec / 60) + ' mnt lalu';
       if (diffSec < 86400) return Math.floor(diffSec / 3600) + ' jam lalu';
       return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
     }
+    // Dibungkus <time data-ts> supaya teksnya diperbarui sendiri (lihat deuaRelTick), tidak membeku di "Baru saja".
+    function formatRelativeTime(isoStr) {
+      if (!isoStr) return 'Baru saja';
+      var d = new Date(isoStr);
+      if (isNaN(d.getTime())) return String(isoStr);
+      return '<time class="rel-t" data-ts="' + d.getTime() + '">' + teksRelatif(d) + '</time>';
+    }
+    (function () {
+      function tik() {
+        if (document.hidden) return;
+        var l = document.querySelectorAll('time.rel-t[data-ts]');
+        for (var i = 0; i < l.length; i++) { var t = teksRelatif(new Date(Number(l[i].dataset.ts))); if (l[i].textContent !== t) l[i].textContent = t; }
+      }
+      setInterval(tik, 30000);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) tik(); });
+    })();
 
     function isGuru() {
       return !!(state.currentUser && state.currentUser.guru);
@@ -4787,7 +4800,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
         }, 30000);
       google.script.run.withSuccessHandler(jaga.ok).withFailureHandler(jaga.fail).getClassData(sessionToken);
       clearInterval(sync.poller);
-      sync.poller = setInterval(function() { renderIfNeeded(); pollUpdates(false); }, 20000);
+      sync.poller = setInterval(function() { renderIfNeeded(); pollUpdates(false); }, 12000);
     }
 
     function stopSync() {
@@ -17127,6 +17140,12 @@ html.dark #nfSheet { background: rgba(15,23,42,.98); color: #f1f5f9; }
     for (i = 0; i < l.length; i++) if (Number(l[i].absen) === Number(absen)) return String(l[i].nama || '').split(' ')[0];
     return 'Seseorang';
   }
+  /* Waktu kejadian yang sebenarnya (dari server), bukan saat perangkat kebetulan menyadarinya. */
+  function wk(iso, cadangan) {
+    var t = iso ? Date.parse(iso) : NaN;
+    if (!isFinite(t) || t <= 0) return cadangan || Date.now();
+    return Math.min(t, Date.now());
+  }
   function waktuRel(t) {
     var d = Math.max(0, Date.now() - Number(t || 0)), m = Math.floor(d / 60000);
     if (m < 1) return 'Baru saja';
@@ -17169,8 +17188,17 @@ html.dark #nfSheet { background: rgba(15,23,42,.98); color: #f1f5f9; }
     var bel = document.querySelectorAll('.nf-bell');
     for (var i = 0; i < bel.length; i++) { bel[i].classList.remove('nf-baru'); void bel[i].offsetWidth; bel[i].classList.add('nf-baru'); }
     var pesan = masuk.length === 1 ? masuk[0].judul + ': ' + masuk[0].teks : masuk.length + ' notifikasi baru';
-    try { if (window.showToast && !S.buka && lsGet('deua_nf_pop_off') !== '1') showToast(pesan, 'info'); } catch (e) {}
-    sistem(masuk.length === 1 ? masuk[0].judul : 'DEUA', masuk.length === 1 ? masuk[0].teks : pesan);
+    var asli = false;
+    try {   // di aplikasi: notifikasi asli Android (bunyi/getar sesuai pengaturan), bukan toast di dalam halaman
+      var NN = window.DEUA_NATIVE;
+      if (NN && typeof NN.notify === 'function' && lsGet('deua_nf_sys_off') !== '1') {
+        masuk.slice(0, 3).forEach(function (n) { NN.notify(String(n.judul), String(n.teks)); });
+        if (masuk.length > 3) NN.notify('DEUA', (masuk.length - 3) + ' notifikasi lainnya');
+        asli = true;
+      }
+    } catch (e) {}
+    try { if (!asli && window.showToast && !S.buka && lsGet('deua_nf_pop_off') !== '1') showToast(pesan, 'info'); } catch (e) {}
+    if (!asli) sistem(masuk.length === 1 ? masuk[0].judul : 'DEUA', masuk.length === 1 ? masuk[0].teks : pesan);
     if (S.buka) isiDaftar();
   }
   function sistem(judul, teks) {
@@ -17195,26 +17223,26 @@ html.dark #nfSheet { background: rgba(15,23,42,.98); color: #f1f5f9; }
       var id = 'post:' + p.id;
       if (!lihat(id) || diam || milikku(p.authorAbsen)) return;
       baru.push({ id: id, tipe: 'post', judul: 'Postingan baru', tujuan: 'share',
-        teks: (p.authorName || 'Seseorang') + ' membagikan ' + String(p.category || 'sesuatu').toLowerCase() + ': ' + potong(p.title, 60), waktu: Date.now() });
+        teks: (p.authorName || 'Seseorang') + ' membagikan ' + String(p.category || 'sesuatu').toLowerCase() + ': ' + potong(p.title, 60), waktu: wk(p.createdAt) });
     });
     (mm || []).forEach(function (m) {
       if (!m || !m.id) return;
       var id = 'galeri:' + m.id;
       if (!lihat(id) || diam || milikku(m.authorAbsen)) return;
       baru.push({ id: id, tipe: 'galeri', judul: 'Foto kenangan baru', tujuan: 'galeri',
-        teks: (m.author || 'Seseorang') + ' mengunggah: ' + potong(m.title, 60), waktu: Date.now() });
+        teks: (m.author || 'Seseorang') + ' mengunggah: ' + potong(m.title, 60), waktu: wk(m.date ? m.date + 'T12:00:00+07:00' : '') });
     });
     if (sh || mm) st.init = true;
 
     if (mf) {
-      var jml = 0, diamM = !st.initM;
+      var jml = 0, diamM = !st.initM, tMf = 0, idMf = '';
       mf.forEach(function (x) {
         if (!x || !x.id) return;
         if (!lihat('mf:' + x.id) || diamM || milikku(x.authorAbsen)) return;
-        jml++;
+        jml++; var tx = wk(x.createdAt, 0); if (tx >= tMf) { tMf = tx; idMf = x.id; }
       });
       st.initM = true;
-      if (jml) baru.push({ id: 'mfb:' + Date.now(), tipe: 'menfess', judul: 'Menfess baru', tujuan: 'menfess', teks: jml + ' menfess baru dikirim ke kelas.', waktu: Date.now() });
+      if (jml) baru.push({ id: 'mfb:' + (idMf || Date.now()), tipe: 'menfess', judul: 'Menfess baru', tujuan: 'menfess', teks: jml === 1 ? 'Ada 1 menfess baru untuk kelas.' : jml + ' menfess baru dikirim ke kelas.', waktu: tMf || Date.now() });
     }
 
     // postingan milik sendiri: suka & komentar baru dari orang lain
@@ -17234,7 +17262,7 @@ html.dark #nfSheet { background: rgba(15,23,42,.98); color: #f1f5f9; }
           kom.slice(o.c).forEach(function (c, i) {
             if (!c || milikku(c.authorAbsen) || !lihat('kom:' + p.id + ':' + (o.c + i))) return;
             baru.push({ id: 'kom:' + p.id + ':' + (o.c + i), tipe: 'komentar', judul: 'Komentar baru', tujuan: 'share',
-              teks: (c.authorName ? String(c.authorName).split(' ')[0] : 'Seseorang') + ': ' + potong(c.text, 70), waktu: Date.now() });
+              teks: (c.authorName ? String(c.authorName).split(' ')[0] : 'Seseorang') + ': ' + potong(c.text, 70), waktu: wk(c.at) });
           });
         }
         st.snap[p.id] = { l: lk, c: kom.length };
