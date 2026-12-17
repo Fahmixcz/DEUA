@@ -971,7 +971,7 @@ function addCommentShareGAS(token, id, isiKomentar) {
     const isi = teks_(isiKomentar, 200);
     if (!isi) return 'Komentar masih kosong.';
     if (post.comments.length >= 60) return 'Komentar di postingan ini sudah penuh.';
-    post.comments.push({ authorName: akun.nama, authorAbsen: akun.absen, text: isi });
+    post.comments.push({ authorName: akun.nama, authorAbsen: akun.absen, text: isi, at: new Date().toISOString() });
     return '';
   }));
 }
